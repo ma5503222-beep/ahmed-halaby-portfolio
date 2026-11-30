@@ -1,0 +1,157 @@
+/* نظام إجازات الهيئة العامة للتأمين الصحي الشامل — فرع الأقصر */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --blue: #0b4f8a;
+  --blue-dark: #083a66;
+  --gold: #c9a227;
+  --green: #1e7d32;
+  --red: #b3261e;
+  --amber: #8a6d00;
+  --bg: #f2f5f8;
+  --card: #ffffff;
+  --text: #1c2733;
+  --muted: #66788a;
+  --border: #dbe3ea;
+  --radius: 12px;
+}
+body {
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  min-height: 100vh;
+}
+#app { max-width: 960px; margin: 0 auto; padding: 12px 12px 60px; }
+.loading { text-align: center; padding: 80px 20px; color: var(--muted); }
+
+/* ---------- Header ---------- */
+.header {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.header img.logo { width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; }
+.header h1 { font-size: 17px; color: var(--blue); line-height: 1.4; }
+.header p { font-size: 13px; color: var(--muted); }
+.header .spacer { flex: 1; }
+.user-chip {
+  font-size: 13px; background: #e8f0f8; color: var(--blue-dark);
+  border-radius: 20px; padding: 4px 12px; white-space: nowrap;
+}
+
+/* ---------- Banner / notices ---------- */
+.banner {
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 14px;
+  margin-bottom: 14px;
+  border: 1px solid;
+}
+.banner.warn { background: #fff8e1; border-color: #ffe082; color: #6d4c00; }
+.banner.info { background: #e3f2fd; border-color: #90caf9; color: #0d47a1; }
+.banner.error { background: #fdecea; border-color: #f5c6cb; color: var(--red); }
+.banner.ok { background: #e8f5e9; border-color: #a5d6a7; color: var(--green); }
+
+/* ---------- Auth box ---------- */
+.auth-box {
+  max-width: 420px; margin: 30px auto;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px 20px;
+  text-align: center;
+}
+.auth-box img.logo { width: 96px; height: 96px; object-fit: contain; margin-bottom: 8px; }
+.auth-box h2 { color: var(--blue); font-size: 19px; margin-bottom: 4px; }
+.auth-box p.sub { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+.form-group { text-align: right; margin-bottom: 14px; }
+.form-group label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 11px 12px; font-size: 16px;
+  border: 1px solid var(--border); border-radius: 8px;
+  font-family: inherit; background: #fff; color: var(--text);
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  outline: 2px solid var(--blue); border-color: var(--blue);
+}
+.form-error { color: var(--red); font-size: 14px; min-height: 22px; margin-bottom: 8px; }
+.link-btn {
+  background: none; border: none; color: var(--blue);
+  font-size: 14px; cursor: pointer; text-decoration: underline;
+  padding: 6px; font-family: inherit;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-block; border: none; cursor: pointer;
+  font-family: inherit; font-size: 15px; font-weight: 600;
+  padding: 11px 22px; border-radius: 8px; text-align: center;
+}
+.btn-primary { background: var(--blue); color: #fff; width: 100%; }
+.btn-primary:hover { background: var(--blue-dark); }
+.btn-gold { background: var(--gold); color: #fff; }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-green { background: var(--green); color: #fff; }
+.btn-ghost {
+  background: #fff; color: var(--blue);
+  border: 1px solid var(--blue); padding: 8px 16px; font-size: 14px;
+}
+.btn-sm { padding: 6px 12px; font-size: 13px; }
+.btn:disabled { opacity: .55; cursor: wait; }
+
+/* ---------- Tabs ---------- */
+.tabs {
+  display: flex; gap: 6px; overflow-x: auto;
+  margin-bottom: 14px; padding-bottom: 4px;
+}
+.tab {
+  flex-shrink: 0; border: 1px solid var(--border);
+  background: var(--card); color: var(--text);
+  padding: 9px 16px; border-radius: 20px;
+  font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+/* ---------- Cards & tables ---------- */
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+}
+.card h3 { color: var(--blue); font-size: 16px; margin-bottom: 10px; }
+.card h4 { font-size: 15px; margin: 14px 0 8px; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.stat {
+  background: #eef4fa; border-radius: 10px; padding: 12px; text-align: center;
+}
+.stat b { display: block; font-size: 24px; color: var(--blue); }
+.stat span { font-size: 13px; color: var(--muted); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+th { color: var(--muted); font-size: 13px; }
+tr:last-child td { border-bottom: none; }
+.table-wrap { overflow-x: auto; }
+.badge {
+  display: inline-block; padding: 2px 10px; border-radius: 12px;
+  font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.badge.pending { background: #fff3cd; color: var(--amber); }
+.badge.approved { background: #d4edda; color: var(--green); }
+.badge.rejected { background: #f8d7da; color: var(--red); }
+.badge.admin { background: #e8eaf6; color: #283593; }
+.badge.manager { background: #e0f2f1; color: #00695c; }
+.badge.employee { background: #f3e5f5; color: #6a1b9a; }
+.row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.filters select { padding: 8px 10px; font-size: 14px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; background: #fff; }
+.empty { color: var(--muted); text-align: center; padding: 18px; font-size: 14px; }
+.note { font-size: 13px; color: var(--muted); }
+.flex-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.flex-row .form-group { flex: 1; min-width: 140px; margin-bottom: 0; }
+hr.sep { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+@media (max-width: 560px) {
+  .header h1 { font-size: 15px; }
+  .header img.logo { width: 52px; height: 52px; }
+}
