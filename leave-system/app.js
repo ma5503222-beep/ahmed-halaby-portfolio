@@ -331,6 +331,7 @@
 
   /* ----- Login ----- */
   function renderLogin() {
+    document.body.classList.add('auth-page');
     app.innerHTML = headerHtml() + modeBanner() +
       '<div class="auth-box">' +
       '<img class="logo" src="https://uhia.gov.eg/wp-content/uploads/2024/09/logo_uhia.png" alt="شعار الهيئة">' +
@@ -377,6 +378,7 @@
 
   /* ----- First-run admin setup ----- */
   function renderSetupAdmin() {
+    document.body.classList.add('auth-page');
     app.innerHTML = headerHtml() + modeBanner() +
       '<div class="auth-box">' +
       '<img class="logo" src="https://uhia.gov.eg/wp-content/uploads/2024/09/logo_uhia.png" alt="شعار الهيئة">' +
@@ -413,6 +415,7 @@
 
   /* ----- Reset admin (forgot credentials) ----- */
   function renderResetAdmin() {
+    document.body.classList.add('auth-page');
     app.innerHTML = headerHtml() + modeBanner() +
       '<div class="auth-box">' +
       '<img class="logo" src="https://uhia.gov.eg/wp-content/uploads/2024/09/logo_uhia.png" alt="شعار الهيئة">' +
@@ -545,6 +548,7 @@
   }
 
   async function renderMain() {
+    document.body.classList.remove('auth-page');
     app.innerHTML = headerHtml() + modeBanner() + '<div class="loading">جاري تحميل البيانات…</div>';
     el('btn-logout').onclick = doLogout;
     var data;

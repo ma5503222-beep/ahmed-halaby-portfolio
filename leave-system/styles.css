@@ -21,6 +21,27 @@ body {
   line-height: 1.7;
   min-height: 100vh;
 }
+/* ---------- Login page background (soft blue medical) ---------- */
+body.auth-page {
+  background-color: #eef6fd;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='121' viewBox='0 0 140 121'%3E%3Cpath d='M35 1 L105 1 L139 60.5 L105 120 L35 120 L1 60.5 Z' fill='none' stroke='%230b4f8a' stroke-opacity='0.06' stroke-width='1.2'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='120' viewBox='0 0 480 120'%3E%3Cpolyline points='0,60 120,60 140,20 165,100 185,45 205,60 480,60' fill='none' stroke='%230b4f8a' stroke-opacity='0.10' stroke-width='2'/%3E%3C/svg%3E"),
+    radial-gradient(900px 520px at 88% -10%, rgba(11,79,138,.12), transparent 60%),
+    radial-gradient(760px 520px at 8% 108%, rgba(11,79,138,.10), transparent 60%),
+    linear-gradient(155deg, #d8ecff 0%, #f3f9ff 46%, #e9f4fb 100%);
+  background-size: 140px 121px, 480px 120px, auto, auto, auto;
+  background-position: 0 0, left bottom 90px, 0 0, 0 0, 0 0;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-attachment: fixed, fixed, fixed, fixed, fixed;
+}
+body.auth-page .auth-box {
+  box-shadow: 0 12px 36px rgba(11, 79, 138, .16);
+  border-color: #cfe2f2;
+}
+body.auth-page .header {
+  box-shadow: 0 4px 18px rgba(11, 79, 138, .08);
+}
 #app { max-width: 960px; margin: 0 auto; padding: 12px 12px 60px; }
 .loading { text-align: center; padding: 80px 20px; color: var(--muted); }
 
