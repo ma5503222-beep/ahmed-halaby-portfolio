@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="خطوة بخطوة — دليلك البصري بالعربي لتبسيط إجراءات الضرائب والتسجيل لأصحاب المشروعات الصغيرة. نموذج تفاعلي يعرضه أحمد محمد حلبي محمود، مؤسس MindSketch Agency." />
+<link rel="icon" href="data:," />
+<title>خطوة بخطوة — عرض عام</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f7f4;
+    --bg-2:#eef1ea;
+    --surface:#ffffff;
+    --surface-2:#f0f3ec;
+    --ink:#17211c;
+    --ink-2:#45524a;
+    --ink-3:#6b7a70;
+    --line:#dde3d8;
+    --brand:#0d5c46;
+    --brand-2:#0a4636;
+    --brand-soft:#e2efe8;
+    --accent:#c98f1b;
+    --accent-soft:#f7ecd2;
+    --ok:#0d5c46;
+    --warn-bg:#fdf6e0;
+    --warn-line:#e8d48a;
+    --warn-ink:#6d5510;
+    --radius:14px;
+    --shadow:0 10px 30px rgba(23,33,28,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101613;
+      --bg-2:#0c100e;
+      --surface:#18211c;
+      --surface-2:#1e2a23;
+      --ink:#edf2ee;
+      --ink-2:#c3cec6;
+      --ink-3:#93a499;
+      --line:#2b3a31;
+      --brand:#3cb68f;
+      --brand-2:#5cc7a4;
+      --brand-soft:#1d332a;
+      --accent:#e0aa3e;
+      --accent-soft:#3a3018;
+      --ok:#5cc7a4;
+      --warn-bg:#332b12;
+      --warn-line:#6b5a1e;
+      --warn-ink:#ecd27e;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;
+    font-size:17px;line-height:1.75;
+  }
+  h1,h2,h3,.display{font-family:"Cairo","IBM Plex Sans Arabic",sans-serif;line-height:1.35;margin:0}
+  a{color:var(--brand)}
+  button,[role="button"],select,summary,input:not([type="checkbox"]){min-height:44px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+  /* ===== Hero ===== */
+  .hero{
+    background:var(--brand-2);color:#f2f7f3;
+    padding:56px 0 64px;position:relative;overflow:hidden;
+  }
+  @media (prefers-color-scheme: dark){ .hero{background:#0d2c22} }
+  .hero::after{
+    content:"";position:absolute;inset-inline-end:-140px;top:-140px;
+    width:420px;height:420px;border-radius:50%;
+    border:56px solid rgba(255,255,255,.06);pointer-events:none;
+  }
+  .hero .wrap{position:relative;z-index:1}
+  .hero-badge{
+    display:inline-block;background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.25);color:#eaf4ee;
+    padding:4px 14px;border-radius:999px;font-size:.85rem;font-weight:600;
+  }
+  .hero h1{font-size:clamp(2.4rem,7vw,3.9rem);font-weight:900;margin:18px 0 10px}
+  .hero h1 .mark{color:#f0c35c}
+  .hero p.lead{font-size:clamp(1.05rem,2.6vw,1.3rem);color:#d7e8dd;max-width:640px;margin:0 0 28px}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border-radius:10px;padding:10px 22px;font-family:inherit;font-size:1rem;font-weight:700;
+    cursor:pointer;border:1px solid transparent;text-decoration:none;min-height:48px;
+  }
+  .btn-gold{background:#f0c35c;color:#231a02}
+  .btn-gold:hover{background:#e9b845}
+  .btn-ghost{background:transparent;color:#eef6f0;border-color:rgba(255,255,255,.45)}
+  .btn-ghost:hover{background:rgba(255,255,255,.1)}
+  .hero-steps{display:flex;flex-wrap:wrap;gap:10px;margin-top:36px}
+  .hero-steps span{
+    background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);
+    border-radius:10px;padding:8px 14px;font-size:.92rem;color:#e6f0e9;
+  }
+  .hero-steps b{color:#f0c35c;font-family:"Cairo",sans-serif}
+
+  /* ===== Sections ===== */
+  section{padding:56px 0}
+  section.alt{background:var(--bg-2)}
+  .sec-head{max-width:680px;margin-bottom:30px}
+  .sec-head h2{font-size:clamp(1.6rem,4.5vw,2.2rem);font-weight:800;margin-bottom:8px}
+  .sec-head p{color:var(--ink-2);margin:0}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media (max-width:760px){.grid-2{grid-template-columns:1fr}}
+  .panel{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px;box-shadow:var(--shadow);
+  }
+  .panel h3{font-size:1.25rem;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+  .panel ul{margin:0;padding-inline-start:20px;color:var(--ink-2)}
+  .panel ul li{margin-bottom:8px}
+  .panel ul li::marker{color:var(--accent)}
+  .ico{
+    width:38px;height:38px;flex:0 0 38px;border-radius:10px;display:inline-flex;
+    align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand);
+  }
+  .ico svg{width:21px;height:21px}
+
+  /* ===== Demo ===== */
+  .demo-grid{display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start}
+  @media (max-width:860px){.demo-grid{grid-template-columns:1fr}}
+  .form-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+  .form-panel h3{font-size:1.15rem;font-weight:800;margin-bottom:16px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-weight:600;font-size:.95rem;margin-bottom:6px}
+  .field select{
+    width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);
+    background:var(--surface);color:var(--ink);font-family:inherit;font-size:1rem;
+  }
+  .radio-row{display:flex;gap:10px;flex-wrap:wrap}
+  .radio-chip{
+    display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);
+    border-radius:999px;padding:8px 16px;cursor:pointer;font-size:.95rem;min-height:44px;
+    background:var(--surface);
+  }
+  .radio-chip input{accent-color:var(--brand);width:18px;height:18px}
+  .btn-brand{background:var(--brand);color:#fff;width:100%}
+  @media (prefers-color-scheme: dark){.btn-brand{color:#0b1511}}
+  .btn-brand:hover{opacity:.92}
+  .hint{font-size:.85rem;color:var(--ink-3);margin-top:10px}
+
+  .result-empty{
+    background:var(--surface-2);border:1.5px dashed var(--line);border-radius:var(--radius);
+    padding:40px 24px;text-align:center;color:var(--ink-3);
+  }
+  .verdict{
+    background:var(--brand-soft);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 22px;margin-bottom:18px;
+  }
+  .verdict .v-label{font-size:.85rem;font-weight:700;color:var(--brand);letter-spacing:.02em}
+  .verdict h3{font-size:1.35rem;font-weight:800;margin:4px 0 6px}
+  .verdict p{margin:0;color:var(--ink-2);font-size:.97rem}
+  .progress-row{display:flex;align-items:center;gap:14px;margin:18px 0 6px}
+  .progress-track{flex:1;height:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .progress-fill{height:100%;background:var(--brand);width:0%;transition:width .4s ease;border-radius:999px}
+  .progress-num{font-family:"Cairo",sans-serif;font-weight:800;font-size:1.1rem;color:var(--brand);min-width:52px;text-align:center}
+  .steps-list{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+  .step{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 20px;display:flex;gap:14px;align-items:flex-start;
+  }
+  .step.done{opacity:.75}
+  .step.done .step-title{text-decoration:line-through}
+  .step-check{
+    flex:0 0 auto;width:30px;height:30px;margin-top:4px;border-radius:8px;
+    border:2px solid var(--brand);background:transparent;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;color:#fff;padding:0;
+  }
+  .step.done .step-check{background:var(--brand)}
+  .step-check svg{width:17px;height:17px;opacity:0}
+  .step.done .step-check svg{opacity:1}
+  .step-num{
+    flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:var(--accent-soft);
+    color:var(--accent);font-family:"Cairo",sans-serif;font-weight:800;
+    display:inline-flex;align-items:center;justify-content:center;margin-top:2px;
+    border:1px solid var(--line);
+  }
+  .step-body{flex:1;min-width:0}
+  .step-title{font-family:"Cairo",sans-serif;font-weight:800;font-size:1.08rem}
+  .step-desc{color:var(--ink-2);font-size:.95rem;margin:2px 0 8px}
+  .docs{display:flex;flex-wrap:wrap;gap:6px}
+  .docs span{background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 12px;font-size:.83rem;color:var(--ink-2)}
+  .docs .docs-label{background:none;border:none;font-weight:700;color:var(--ink-3);padding-inline:0}
+  .note{
+    background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink);
+    border-radius:var(--radius);padding:14px 18px;font-size:.92rem;margin-top:18px;
+  }
+
+  /* ===== Features ===== */
+  .feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media (max-width:860px){.feat-grid{grid-template-columns:1fr 1fr}}
+  @media (max-width:560px){.feat-grid{grid-template-columns:1fr}}
+  .feat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .feat h3{font-size:1.08rem;font-weight:800;margin:12px 0 6px}
+  .feat p{margin:0;color:var(--ink-2);font-size:.95rem}
+
+  .how{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;counter-reset:how}
+  @media (max-width:860px){.how{grid-template-columns:1fr 1fr}}
+  @media (max-width:520px){.how{grid-template-columns:1fr}}
+  .how-item{padding:6px 2px}
+  .how-item .n{
+    font-family:"Cairo",sans-serif;font-size:2rem;font-weight:900;color:var(--accent);line-height:1;
+  }
+  .how-item h3{font-size:1.05rem;font-weight:800;margin:8px 0 4px}
+  .how-item p{margin:0;color:var(--ink-2);font-size:.94rem}
+
+  /* ===== Founder ===== */
+  .founder{
+    background:var(--surface);border:1px solid var(--line);border-radius:18px;
+    box-shadow:var(--shadow);padding:32px;display:grid;grid-template-columns:150px 1fr;gap:28px;align-items:center;
+  }
+  @media (max-width:640px){.founder{grid-template-columns:1fr;text-align:center;justify-items:center}}
+  .monogram{
+    width:150px;height:150px;border-radius:24px;background:var(--brand-2);color:#f0c35c;
+    display:flex;align-items:center;justify-content:center;
+    font-family:"Cairo",sans-serif;font-size:3.4rem;font-weight:900;
+  }
+  @media (prefers-color-scheme: dark){.monogram{background:#0d2c22}}
+  .founder h3{font-size:clamp(1.4rem,4vw,1.8rem);font-weight:900;margin-bottom:4px}
+  .founder .role-main{color:var(--brand);font-weight:700;margin-bottom:14px}
+  .founder ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}
+  @media (max-width:640px){.founder ul{grid-template-columns:1fr;text-align:right}}
+  .founder ul li{display:flex;gap:10px;align-items:flex-start;color:var(--ink-2);font-size:.98rem}
+  .founder ul li svg{width:19px;height:19px;flex:0 0 19px;margin-top:5px;color:var(--brand)}
+  .founder ul li b{color:var(--ink)}
+
+  .team-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+  @media (max-width:760px){.team-grid{grid-template-columns:1fr}}
+  .team-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;text-align:center}
+  .team-card .t-role{color:var(--accent);font-weight:700;font-size:.9rem}
+  .team-card h3{font-size:1.15rem;font-weight:800;margin:4px 0}
+  .team-card p{margin:0;color:var(--ink-2);font-size:.93rem}
+
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--ink-3);font-size:.9rem}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<!-- ===================== Hero ===================== -->
+<header class="hero">
+  <div class="wrap">
+    <span class="hero-badge">نموذج أولي — عرض عام للجمهور ولجان التقييم</span>
+    <h1>خطوة <span class="mark">بخطوة</span></h1>
+    <p class="lead">دليلك البصري بالعربي لتبسيط إجراءات الضرائب والتسجيل الحكومي: صاحب المشروع الصغير يدخل بيانات مشروعه، فيحصل على مساره الضريبي ورحلة واضحة بالخطوات والمستندات والمواعيد — بدل اللف والسؤال والتوهان.</p>
+    <div class="hero-actions">
+      <a class="btn btn-gold" href="#demo">جرّب النموذج بنفسك</a>
+      <a class="btn btn-ghost" href="#founder">تعرّف على صاحب الفكرة</a>
+    </div>
+    <div class="hero-steps" aria-label="ملخص الرحلة">
+      <span><b>١</b> &nbsp;حدّد نظامك الضريبي</span>
+      <span><b>٢</b> &nbsp;امشِ على خطوات مرئية</span>
+      <span><b>٣</b> &nbsp;جهّز مستنداتك</span>
+      <span><b>٤</b> &nbsp;تابع مواعيدك أول بأول</span>
+    </div>
+  </div>
+</header>
+
+<!-- ===================== Problem / Solution ===================== -->
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>المشكلة والحل</h2>
+      <p>أصحاب المشروعات الصغيرة والمستثمرون الجدد يضيعون بين إجراءات التسجيل والضرائب، ولا يعرفون من أين يبدأون ولا ما المطلوب منهم ولا مواعيد الالتزامات.</p>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          المشكلة
+        </h3>
+        <ul>
+          <li>إجراءات متفرقة على جهات ومواقع كثيرة، بلغة رسمية صعبة على غير المتخصص.</li>
+          <li>صاحب المشروع لا يعرف أي نظام ضريبي ينطبق عليه، ولا ترتيب الخطوات الصحيح.</li>
+          <li>مستندات ناقصة تعني زيارات متكررة وتأخيرًا وغرامات يمكن تجنبها.</li>
+          <li>مواعيد التزامات كثيرة، ونسيان موعد واحد قد يكلّف المشروع كثيرًا.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><polyline points="22 4 12 14 9 11"/></svg></span>
+          الحل: «خطوة بخطوة»
+        </h3>
+        <ul>
+          <li>إدخال بيانات المشروع في دقيقة واحدة، فيتحدد النظام الضريبي المناسب إرشاديًا.</li>
+          <li>كل إجراء يتحول إلى رحلة مرئية: خطوات مرتبة، ولكل خطوة مستنداتها المطلوبة.</li>
+          <li>لوحة متابعة توضح ما تم إنجازه وما تبقّى، ونسبة الإتمام في أي لحظة.</li>
+          <li>تذكيرات قبل المواعيد المهمة، ومساعد ذكي يجيب بالعربي البسيط من مصادر معتمدة.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Demo ===================== -->
+<section class="alt" id="demo">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>جرّب النموذج</h2>
+      <p>أدخل بيانات مشروع تجريبي، وشاهد كيف يبني التطبيق مسارك الضريبي ورحلتك خطوة بخطوة. جرّب مثلًا: نشاط تجاري، حجم أعمال حتى ٢٠ مليون جنيه.</p>
+    </div>
+    <div class="demo-grid">
+      <form class="form-panel" id="bizForm">
+        <h3>بيانات المشروع</h3>
+        <div class="field">
+          <label for="activity">نوع النشاط</label>
+          <select id="activity" name="activity">
+            <option value="تجاري">تجاري (محل / تجارة)</option>
+            <option value="خدمي">خدمي (خدمات للجمهور)</option>
+            <option value="مهني">مهني (مهنة حرة)</option>
+            <option value="صناعي">صناعي (ورشة / مصنع صغير)</option>
+            <option value="تقني">تقني (برمجيات / خدمات رقمية)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="turnover">حجم الأعمال السنوي التقريبي</label>
+          <select id="turnover" name="turnover">
+            <option value="small">أقل من مليون جنيه</option>
+            <option value="mid" selected>من مليون إلى ١٠ ملايين جنيه</option>
+            <option value="upper">من ١٠ إلى ٢٠ مليون جنيه</option>
+            <option value="large">أكثر من ٢٠ مليون جنيه</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>هل لديك سجل تجاري؟</label>
+          <div class="radio-row">
+            <label class="radio-chip"><input type="radio" name="registry" value="yes"> نعم</label>
+            <label class="radio-chip"><input type="radio" name="registry" value="no" checked> لا، ليس بعد</label>
+          </div>
+        </div>
+        <div class="field">
+          <label>هل أنت مسجّل ضريبيًا ولديك ملف؟</label>
+          <div class="radio-row">
+            <label class="radio-chip"><input type="radio" name="taxfile" value="yes"> نعم</label>
+            <label class="radio-chip"><input type="radio" name="taxfile" value="no" checked> لا، ليس بعد</label>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-brand">اعرض مساري والخطوات</button>
+        <p class="hint">النتيجة إرشادية عامة لعرض فكرة النموذج، وليست استشارة ضريبية أو قانونية.</p>
+      </form>
+
+      <div id="resultArea" aria-live="polite">
+        <div class="result-empty" id="resultEmpty">
+          <p style="margin:0;font-size:1.05rem">مسارك سيظهر هنا بعد إدخال بيانات المشروع.</p>
+          <p style="margin:6px 0 0;font-size:.92rem">ستشاهد: النظام الضريبي المقترح، والخطوات مرتبة، والمستندات المطلوبة لكل خطوة، وشريط متابعة لإنجازك.</p>
+        </div>
+        <div id="resultContent" hidden>
+          <div class="verdict">
+            <div class="v-label">النظام الضريبي المقترح — إرشادي</div>
+            <h3 id="verdictTitle"></h3>
+            <p id="verdictText"></p>
+          </div>
+          <div class="progress-row">
+            <span style="font-weight:700">نسبة الإتمام</span>
+            <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+            <span class="progress-num" id="progressNum">٠٪</span>
+          </div>
+          <p class="hint" style="margin:0">علّم على كل خطوة تنجزها لمتابعة تقدمك.</p>
+          <div class="steps-list" id="stepsList"></div>
+          <div class="note">تنبيه: هذه الخطوات والمستندات إرشادية عامة لتوضيح فكرة النموذج الأولي. النسب والمواعيد والإجراءات الرسمية الملزمة تُؤخذ من مصلحة الضرائب المصرية والجهات المختصة، والنسخة الكاملة من التطبيق ستعتمد على المصادر الرسمية المعتمدة فقط.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Features ===================== -->
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>ماذا يقدم التطبيق؟</h2>
+      <p>تجربة مصممة بصريًا لتكون مفهومة لأي صاحب مشروع، حتى لو لم يتعامل مع الضرائب من قبل.</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>
+        <h3>تحديد النظام المناسب</h3>
+        <p>أسئلة بسيطة عن نشاطك وحجم أعمالك، يقابلها تحديد إرشادي للنظام الضريبي الذي قد ينطبق عليك، ومنها النظام المبسط للمشروعات الصغيرة.</p>
+      </div>
+      <div class="feat">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>
+        <h3>رحلة مرئية بالخطوات</h3>
+        <p>كل إجراء معروض كخطوات مرتبة بصريًا، تعرف منها أين أنت الآن وما الخطوة التالية، بدل نصوص رسمية طويلة ومتشعبة.</p>
+      </div>
+      <div class="feat">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+        <h3>قوائم مستندات واضحة</h3>
+        <p>لكل خطوة قائمة بالمستندات المطلوبة، مع إمكانية تصوير المستند بالهاتف وفحص اكتماله قبل الذهاب للجهة المختصة.</p>
+      </div>
+      <div class="feat">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
+        <h3>تذكيرات بالمواعيد</h3>
+        <p>تنبيهات قبل المواعيد المهمة لالتزاماتك، حتى لا يفوتك موعد تقديم أو سداد وتتعرض لغرامات يمكن تجنبها.</p>
+      </div>
+      <div class="feat">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
+        <h3>لوحة متابعة شخصية</h3>
+        <p>شاشة واحدة تلخص حالتك: ما أُنجز، وما تبقّى، ونسبة إتمام رحلتك، ومواعيدك القادمة.</p>
+      </div>
+      <div class="feat">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg></span>
+        <h3>مساعد ذكي بالعربي</h3>
+        <p>في النسخة الكاملة: مساعد يجيب عن أسئلتك بالعربية البسيطة — نصًا وصوتًا وملفات — اعتمادًا على مصادر ضريبية رسمية معتمدة.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== How it works ===================== -->
+<section class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>كيف يعمل؟</h2>
+      <p>أربع خطوات فقط بينك وبين صورة كاملة وواضحة لالتزامات مشروعك.</p>
+    </div>
+    <div class="how">
+      <div class="how-item">
+        <div class="n">٠١</div>
+        <h3>أدخل بيانات مشروعك</h3>
+        <p>نوع النشاط وحجم الأعمال وحالة التسجيل الحالية، في أقل من دقيقة.</p>
+      </div>
+      <div class="how-item">
+        <div class="n">٠٢</div>
+        <h3>اعرف نظامك الضريبي</h3>
+        <p>يظهر لك النظام الذي قد ينطبق عليك إرشاديًا، وسبب اختياره بلغة بسيطة.</p>
+      </div>
+      <div class="how-item">
+        <div class="n">٠٣</div>
+        <h3>امشِ على الرحلة</h3>
+        <p>نفّذ الخطوات بالترتيب، وجهّز مستندات كل خطوة، وعلّم على ما أنجزته.</p>
+      </div>
+      <div class="how-item">
+        <div class="n">٠٤</div>
+        <h3>تابع واطمئن</h3>
+        <p>لوحة متابعة وتذكيرات بالمواعيد تُبقي التزاماتك تحت السيطرة دائمًا.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Founder ===================== -->
+<section id="founder">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>صاحب الفكرة</h2>
+      <p>«خطوة بخطوة» فكرة وتصميم وتطوير يجمع بين خبرة العمل الحكومي وخبرة التصميم وتجربة المستخدم.</p>
+    </div>
+    <div class="founder">
+      <div class="monogram" aria-hidden="true">أ</div>
+      <div>
+        <h3>أحمد محمد حلبي محمود</h3>
+        <p class="role-main">مصمم جرافيك ومصمم UX/UI — مؤسس MindSketch Agency</p>
+        <ul>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            <span><b>جهة العمل:</b> يعمل في الهيئة العامة للتأمين الصحي الشامل</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            <span><b>الوكالة:</b> مؤسس MindSketch Agency للتصميم الجرافيكي</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/></svg>
+            <span><b>الخبرة:</b> مصمم جرافيك بخبرة ٧ سنوات</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            <span><b>التخصص:</b> مصمم UX/UI — تجربة وواجهات استخدام بسيطة وواضحة</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="team-grid" aria-label="فريق المشروع">
+      <div class="team-card">
+        <div class="t-role">قائد الفريق</div>
+        <h3>جمال عبدالناصر</h3>
+        <p>قيادة المشروع وإدارة خطة التنفيذ والعرض أمام لجان التقييم.</p>
+      </div>
+      <div class="team-card">
+        <div class="t-role">المطوّر والتصميم</div>
+        <h3>أحمد محمد حلبي محمود</h3>
+        <p>صاحب الفكرة، وتطوير النموذج، والتصميم البصري وتجربة المستخدم.</p>
+      </div>
+      <div class="team-card">
+        <div class="t-role">متخصص الضرائب</div>
+        <h3>أيمن أبوبكر</h3>
+        <p>مراجعة المحتوى الضريبي ودقة الإرشادات ومطابقتها للمصادر الرسمية.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>خطوة بخطوة — نموذج أولي استرشادي لعرض الفكرة، لا يغني عن الرجوع إلى مصلحة الضرائب المصرية والجهات الرسمية المختصة.</span>
+    <span>تصميم وتطوير: أحمد محمد حلبي محمود — MindSketch Agency</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var form = document.getElementById('bizForm');
+  var resultEmpty = document.getElementById('resultEmpty');
+  var resultContent = document.getElementById('resultContent');
+  var verdictTitle = document.getElementById('verdictTitle');
+  var verdictText = document.getElementById('verdictText');
+  var stepsList = document.getElementById('stepsList');
+  var progressFill = document.getElementById('progressFill');
+  var progressNum = document.getElementById('progressNum');
+
+  var AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+  function toAr(n){ return String(n).replace(/[0-9]/g, function(d){ return AR_DIGITS[+d]; }); }
+
+  function buildSteps(activity, hasRegistry, hasTaxFile){
+    var steps = [];
+    if(!hasRegistry){
+      steps.push({
+        title: 'استخراج السجل التجاري',
+        desc: 'ابدأ بتأسيس الكيان القانوني لمشروعك واستخراج السجل التجاري من الجهة المختصة بنشاطك (' + activity + ').',
+        docs: ['بطاقة الرقم القومي', 'عقد إيجار أو تمليك مقر النشاط', 'عقد تأسيس (إن وجد شركاء)']
+      });
+    } else {
+      steps.push({
+        title: 'مراجعة بيانات السجل التجاري',
+        desc: 'تأكد أن بيانات سجلك التجاري محدثة ومطابقة لنشاطك الفعلي (' + activity + ') ومقر المشروع.',
+        docs: ['السجل التجاري الحالي', 'بطاقة الرقم القومي']
+      });
+    }
+    if(!hasTaxFile){
+      steps.push({
+        title: 'فتح الملف الضريبي',
+        desc: 'توجه إلى مأمورية الضرائب التابع لها مقر نشاطك لفتح ملف ضريبي والحصول على رقم التسجيل الضريبي.',
+        docs: ['السجل التجاري', 'بطاقة الرقم القومي', 'عقد مقر النشاط', 'إيصال مرافق حديث']
+      });
+    } else {
+      steps.push({
+        title: 'تحديث بيانات الملف الضريبي',
+        desc: 'راجع بيانات ملفك الضريبي الحالي وتأكد من تحديث النشاط والعنوان وبيانات التواصل.',
+        docs: ['البطاقة الضريبية', 'السجل التجاري']
+      });
+    }
+    steps.push({
+      title: 'التسجيل في منظومة الفاتورة الإلكترونية',
+      desc: 'سجّل في منظومة الفاتورة والإيصال الإلكتروني وفق الفئة الملزمة لنشاطك، وفعّل وسيلة الإصدار المناسبة لك.',
+      docs: ['رقم التسجيل الضريبي', 'بيانات المفوّض بالتوقيع الإلكتروني']
+    });
+    steps.push({
+      title: 'تجهيز الدفاتر والمستندات المحاسبية',
+      desc: 'نظّم فواتير الشراء والبيع ومستندات مشروعك أولًا بأول، فهي أساس أي التزام ضريبي لاحق.',
+      docs: ['فواتير الشراء والبيع', 'كشوف الحسابات البنكية', 'عقود ومصروفات النشاط']
+    });
+    steps.push({
+      title: 'تقديم الإقرارات ومتابعة المواعيد',
+      desc: 'قدّم إقراراتك في مواعيدها الرسمية عبر البوابة الإلكترونية لمصلحة الضرائب، وتابع لوحة المواعيد والتذكيرات داخل التطبيق.',
+      docs: ['بيانات الدخول لبوابة الضرائب', 'ملخص الإيرادات والمصروفات']
+    });
+    steps.push({
+      title: 'المتابعة الدورية والاستشارة عند الحاجة',
+      desc: 'راجع حالتك الضريبية دوريًا، واستعن بمتخصص ضرائب أو بالمصادر الرسمية عند أي خطوة غير واضحة.',
+      docs: ['رقم التسجيل الضريبي', 'آخر إقرارات مقدمة']
+    });
+    return steps;
+  }
+
+  function updateProgress(){
+    var total = stepsList.querySelectorAll('.step').length;
+    var done = stepsList.querySelectorAll('.step.done').length;
+    var pct = total ? Math.round(done / total * 100) : 0;
+    progressFill.style.width = pct + '%';
+    progressNum.textContent = toAr(pct) + '٪';
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var activity = document.getElementById('activity').value;
+    var turnover = document.getElementById('turnover').value;
+    var hasRegistry = form.querySelector('input[name="registry"]:checked').value === 'yes';
+    var hasTaxFile = form.querySelector('input[name="taxfile"]:checked').value === 'yes';
+
+    if(turnover === 'large'){
+      verdictTitle.textContent = 'النظام الضريبي العام — على الأرجح';
+      verdictText.textContent = 'حجم أعمالك التقريبي يتجاوز حد النظام المبسط المخصص للمشروعات الصغيرة (حتى ٢٠ مليون جنيه سنويًا)، لذا يخضع مشروعك غالبًا للنظام الضريبي العام. هذا تحديد إرشادي — التأكيد النهائي يكون عبر مصلحة الضرائب أو متخصص ضرائب.';
+    } else {
+      verdictTitle.textContent = 'النظام الضريبي المبسط للمشروعات الصغيرة — على الأرجح';
+      verdictText.textContent = 'حجم أعمالك التقريبي (نشاط ' + activity + ') يقع ضمن شريحة المشروعات الصغيرة التي تستهدفها حزمة التيسيرات الضريبية والنظام المبسط (حتى ٢٠ مليون جنيه سنويًا). هذا تحديد إرشادي — التأكيد النهائي يكون عبر مصلحة الضرائب أو متخصص ضرائب.';
+    }
+
+    var steps = buildSteps(activity, hasRegistry, hasTaxFile);
+    stepsList.innerHTML = '';
+    steps.forEach(function(s, i){
+      var el = document.createElement('div');
+      el.className = 'step';
+      var docsHtml = s.docs.map(function(d){ return '<span>' + d + '</span>'; }).join('');
+      el.innerHTML =
+        '<button type="button" class="step-check" aria-label="تعليم الخطوة كمُنجزة">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
+        '</button>' +
+        '<span class="step-num">' + toAr(i + 1) + '</span>' +
+        '<div class="step-body">' +
+          '<div class="step-title">' + s.title + '</div>' +
+          '<p class="step-desc">' + s.desc + '</p>' +
+          '<div class="docs"><span class="docs-label">المستندات:</span>' + docsHtml + '</div>' +
+        '</div>';
+      el.querySelector('.step-check').addEventListener('click', function(){
+        el.classList.toggle('done');
+        updateProgress();
+      });
+      stepsList.appendChild(el);
+    });
+
+    resultEmpty.hidden = true;
+    resultContent.hidden = false;
+    updateProgress();
+    resultContent.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+})();
+</script>
+</body>
+</html>
