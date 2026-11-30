@@ -189,3 +189,12 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
   .tabs { flex-wrap: wrap; overflow-x: visible; }
   .tab { padding: 8px 14px; }
 }
+
+/* Credit footer — small, subtle */
+.credit {
+  text-align: center;
+  font-size: 11px;
+  color: #999;
+  padding: 18px 10px 22px;
+  letter-spacing: .3px;
+}
