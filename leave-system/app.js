@@ -311,11 +311,12 @@
 
   function headerHtml() {
     return '<div class="header">' +
+      '<div class="header-brand">' +
       '<img class="logo" src="https://uhia.gov.eg/wp-content/uploads/2024/09/logo_uhia.png" alt="شعار الهيئة">' +
-      '<div><h1>نظام إجازات الهيئة العامة للتأمين الصحي الشامل</h1><p>فرع الأقصر</p></div>' +
-      '<div class="spacer"></div>' +
-      (currentUser ? '<span class="user-chip">' + esc(currentUser.display_name) + ' • ' + ROLE_LABEL[currentUser.role] + '</span>' : '') +
-      (currentUser ? '<button class="btn btn-danger btn-sm" id="btn-logout">تسجيل الخروج</button>' : '') +
+      '<div class="header-title"><h1>نظام إجازات الهيئة العامة للتأمين الصحي الشامل</h1><p>فرع الأقصر</p></div>' +
+      '</div>' +
+      (currentUser ? '<div class="header-user"><span class="user-chip">' + esc(currentUser.display_name) + ' • ' + ROLE_LABEL[currentUser.role] + '</span>' +
+      '<button class="btn btn-danger btn-sm" id="btn-logout">تسجيل الخروج</button></div>' : '') +
       '</div>';
   }
   function modeBanner() {

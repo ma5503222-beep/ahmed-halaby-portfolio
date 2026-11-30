@@ -33,12 +33,26 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
   margin-bottom: 14px;
 }
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.header-title { min-width: 0; }
 .header img.logo { width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; }
 .header h1 { font-size: 17px; color: var(--blue); line-height: 1.4; }
 .header p { font-size: 13px; color: var(--muted); }
-.header .spacer { flex: 1; }
+.header-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
 .user-chip {
   font-size: 13px; background: #e8f0f8; color: var(--blue-dark);
   border-radius: 20px; padding: 4px 12px; white-space: nowrap;
@@ -151,7 +165,27 @@ tr:last-child td { border-bottom: none; }
 .flex-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .flex-row .form-group { flex: 1; min-width: 140px; margin-bottom: 0; }
 hr.sep { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
-@media (max-width: 560px) {
-  .header h1 { font-size: 15px; }
-  .header img.logo { width: 52px; height: 52px; }
+@media (max-width: 640px) {
+  /* Two-row header: row 1 logo + title centered, row 2 user chip + logout centered */
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 16px 14px;
+  }
+  .header-brand {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+  }
+  .header img.logo { width: 64px; height: 64px; }
+  .header h1 { font-size: 16px; line-height: 1.5; }
+  .header-user {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .user-chip { white-space: normal; text-align: center; line-height: 1.5; }
+  /* Tabs wrap into two lines instead of being clipped off-screen */
+  .tabs { flex-wrap: wrap; overflow-x: visible; }
+  .tab { padding: 8px 14px; }
 }
