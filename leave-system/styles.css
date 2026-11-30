@@ -103,7 +103,11 @@ body {
   display: inline-block; border: none; cursor: pointer;
   font-family: inherit; font-size: 15px; font-weight: 600;
   padding: 11px 22px; border-radius: 8px; text-align: center;
+  transition: transform .15s ease, box-shadow .2s ease, background .2s ease, opacity .2s ease;
+  will-change: transform;
 }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+.btn:active { transform: translateY(0) scale(.97); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 .btn-primary { background: var(--blue); color: #fff; width: 100%; }
 .btn-primary:hover { background: var(--blue-dark); }
 .btn-gold { background: var(--gold); color: #fff; }
@@ -126,13 +130,18 @@ body {
   background: var(--card); color: var(--text);
   padding: 9px 16px; border-radius: 20px;
   font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: transform .15s ease, background .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
+.tab:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,.10); }
+.tab:active { transform: scale(.96); }
 .tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
 
 /* ---------- Cards & tables ---------- */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 .card {
   background: var(--card); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+  animation: fadeUp .3s ease both;
 }
 .card h3 { color: var(--blue); font-size: 16px; margin-bottom: 10px; }
 .card h4 { font-size: 15px; margin: 14px 0 8px; }
