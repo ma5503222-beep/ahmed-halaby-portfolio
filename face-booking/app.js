@@ -171,6 +171,15 @@
   }
   function newId() { return 'id-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e9).toString(36); }
   function validNationalId(s) { return /^\d{14}$/.test(s || ''); }
+  // تاريخ الميلاد من الرقم القومي المصري: الخانة 1 قرن (2=1900، 3=2000)، خانات 2-7 سنة/شهر/يوم
+  function birthdateFromNationalId(nid) {
+    if (!validNationalId(nid)) return null;
+    var century = nid.charAt(0) === '3' ? 2000 : (nid.charAt(0) === '2' ? 1900 : null);
+    if (century === null) return null;
+    var yy = parseInt(nid.substr(1, 2), 10), mm = parseInt(nid.substr(3, 2), 10), dd = parseInt(nid.substr(5, 2), 10);
+    if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
+    return (century + yy) + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+  }
   function euclidean(a, b) {
     var sum = 0;
     for (var i = 0; i < a.length; i++) { var d = a[i] - b[i]; sum += d * d; }
@@ -1370,7 +1379,8 @@
         });
         h += '</tbody></table></div>';
       }
-      h += '<hr class="sep"><h4>إضافة فرد جديد للأسرة</h4>' +
+      h += '<div style="margin-bottom:10px"><button class="btn btn-ghost" id="btn-head-only">👤 تسجيل رب الأسرة فقط (ملف فردي)</button> <span class="note">لشخص يعيش بمفرده — يملأ بيانات رب الأسرة تلقائيًا، وتلتقط بصمته وتحفظه كفرد واحد في الملف.</span></div>' +
+        '<hr class="sep"><h4>إضافة فرد جديد للأسرة</h4>' +
         '<div class="flex-row"><div class="form-group"><label>اسم الفرد</label><input id="nm-name" type="text" placeholder="الاسم بالكامل"></div>' +
         '<div class="form-group"><label>الرقم القومي</label><input id="nm-nid" type="text" inputmode="numeric" maxlength="14" placeholder="14 رقمًا"></div></div>' +
         '<div class="flex-row"><div class="form-group"><label>الصلة برب الأسرة</label><select id="nm-relation">' +
@@ -1633,6 +1643,26 @@
         img.src = URL.createObjectURL(file);
       };
     }
+
+    // --- تسجيل أسرة: ملف فردي (رب الأسرة فقط) ---
+    var bHeadOnly = el('btn-head-only');
+    if (bHeadOnly) bHeadOnly.onclick = function () {
+      var f = enrollState.family;
+      if (!f) return;
+      var already = enrollState.members.some(function (m) { return m.national_id === f.head_national_id; });
+      if (already) { showError('رب الأسرة مسجل بالفعل في هذه الأسرة'); return; }
+      var nameEl = el('nm-name'), nidEl = el('nm-nid'), relEl = el('nm-relation'), birthEl = el('nm-birth');
+      if (nameEl) nameEl.value = f.head_name || '';
+      if (nidEl) nidEl.value = f.head_national_id || '';
+      if (relEl) relEl.value = 'رب الأسرة';
+      if (birthEl) { var bd = birthdateFromNationalId(f.head_national_id); if (bd) birthEl.value = bd; }
+      enrollState.capturingFor = 'new';
+      enrollState.capturedDescriptor = null;
+      var st = el('enroll-status');
+      if (st) { st.textContent = 'تم تعبئة بيانات رب الأسرة — التقط بصمة وجهه بالكاميرا ثم اضغط «حفظ الفرد في الأسرة»'; st.className = 'scan-status info'; }
+      var frame = el('enroll-frame');
+      if (frame && frame.scrollIntoView) frame.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
 
     // --- تسجيل أسرة: حفظ فرد جديد ---
     var bSaveMember = el('btn-save-member');
