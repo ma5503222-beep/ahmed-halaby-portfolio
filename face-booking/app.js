@@ -115,6 +115,25 @@
   /* ---------------- Constants ---------------- */
   var LOGO_URL = 'https://uhia.gov.eg/wp-content/uploads/2024/09/logo_uhia.png';
   var EHA_LOGO_URL = 'https://eha.gov.eg/Assets/images/HCA.svg';
+
+  /* ---------------- الربط مع سيستم الهيئة (الرعاية) — بانتظار موافقة الـ IT ----------------
+     التصميم: سيستم الحجوزات بتاعنا مسؤول عن التعرف بالوش + الحجز فقط.
+     الـ vital والكشف والصيدلية والأسنان والمعمل تفضل في سيستم الرعاية نفسه — مفيش ازدواج
+     ومفيش مصدرين لنفس البيانات.
+     لما إدارة الـ IT توافق: يزودونا بـ endpoint + طريقة المصادقة، ونفعّل pushBookingToExternalSystem
+     فتبعت كل حجز مؤكد لسيستم الرعاية، ويرجع external_ref (رقم الزيارة عندهم) يتسجل على الحجز.
+     لحد ما ده يحصل: الدالة دي بترجع configured:false ومبتعملش أي اتصال خارجي. */
+  var EXTERNAL_SYSTEM = { configured: false, name: 'سيستم الهيئة العامة للرعاية الصحية', endpoint: null, auth: null };
+  function pushBookingToExternalSystem(booking) {
+    // نقطة الربط الوحيدة — تُفعَّل بعد موافقة الـ IT وتوفير الـ endpoint.
+    if (!EXTERNAL_SYSTEM.configured || !EXTERNAL_SYSTEM.endpoint) {
+      return Promise.resolve({ ok: false, reason: 'not_configured', note: 'بانتظار موافقة إدارة الـ IT وتوفير نقطة الربط' });
+    }
+    // TODO (بعد الموافقة): POST الـ payload ده لـ EXTERNAL_SYSTEM.endpoint مع المصادقة المتفق عليها،
+    // والرد المتوقع: رقم الزيارة عندهم → يُحفظ في bookings.external_ref و sync_status='synced'.
+    var payload = { booking_number: booking.booking_number, member_id: booking.member_id, booked_by_member_id: booking.booked_by_member_id, facility_id: booking.facility_id, clinic_id: booking.clinic_id, date: booking.date, time_slot: booking.time_slot, status: booking.status };
+    return Promise.resolve({ ok: false, reason: 'not_implemented', payload: payload });
+  }
   var MODEL_URL = 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights';
   var MATCH_THRESHOLD = 0.6;      // Euclidean distance — أقل = تطابق أقوى
   var CONFIRM_SELF_THRESHOLD = 0.35; // تطابق البصمتين المتتاليتين في تأكيد الحجز
@@ -997,6 +1016,8 @@
         status: 'confirmed', booking_number: num
       });
     });
+    // إرسال الحجز لسيستم الرعاية — حاليًا غير مفعّل (بانتظار موافقة الـ IT) ولا يؤثر على تأكيد الحجز.
+    pushBookingToExternalSystem(booking);
     screen = 'success';
     var patient = memberById(flow.patientId);
     var facilities = await call(function () { return DB.listFacilities(); });
@@ -1015,6 +1036,7 @@
       '<div><span>العيادة</span><b>' + esc(clinicName) + '</b></div>' +
       '<div><span>اليوم</span><b>' + esc(dateLabel(flow.date)) + '</b></div>' +
       '<div><span>الموعد</span><b>' + esc(flow.slot) + '</b></div>' +
+      '<div><span>الربط مع سيستم الرعاية</span><b>بانتظار موافقة الـ IT</b></div>' +
       '</div>' +
       '<div style="margin-top:16px" class="flex-row">' +
       '<button class="btn btn-primary" id="btn-done" style="width:auto">تم — رجوع للرئيسية</button>' +
