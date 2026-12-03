@@ -236,7 +236,11 @@
   var lastBox = null;
 
   function stopCamera() {
-    if (camRAF) { cancelAnimationFrame(camRAF); camRAF = null; }
+    if (camRAF) {
+      try { cancelAnimationFrame(camRAF); } catch (e) {}
+      try { clearTimeout(camRAF); } catch (e) {}
+      camRAF = null;
+    }
     if (camStream) {
       camStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
       camStream = null;
@@ -254,19 +258,52 @@
     camStream = stream;
     videoEl.srcObject = stream;
     await videoEl.play();
-    var loop = async function () {
+    // حلقة كشف مُهدَّأة: كشف واحد كل ~250 مللي ثانية كحد أقصى، وبدون تداخل —
+    // الكشف كل إطار (60/ثانية) كان بيشغّل المعالج على طول وبيخلي التطبيق يعلّق،
+    // خصوصًا على الموبايلات الضعيفة. ولا كشف قبل تحميل النماذج.
+    var detecting = false;
+    var loop = function () {
       if (!camVideo) return;
-      try {
-        var det = await faceapi.detectSingleFace(
-          camVideo, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })
-        ).withFaceLandmarks().withFaceDescriptor();
+      if (!modelsLoaded) { camRAF = setTimeout(loop, 200); return; }
+      if (detecting) { camRAF = setTimeout(loop, 120); return; }
+      detecting = true;
+      faceapi.detectSingleFace(
+        camVideo, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })
+      ).withFaceLandmarks().withFaceDescriptor().then(function (det) {
         lastDetection = det || null;
         drawBox();
         if (onDetect) onDetect(det || null);
-      } catch (e) { /* تجاهل خطأ إطار واحد */ }
-      camRAF = requestAnimationFrame(loop);
+      }).catch(function () { /* تجاهل خطأ إطار واحد */ }).finally(function () {
+        detecting = false;
+        camRAF = setTimeout(loop, 250);
+      });
     };
     loop();
+  }
+
+  // يفتح الكاميرا فورًا ويحمّل نماذج التعرف بالتوازي — الكاميرا تظهر للمستخدم
+  // في الحال، والكشف يبدأ لوحده أول ما النماذج تخلص. قبل كده كان التسلسل
+  // "نماذج (تحميل ~6 ميجا) ثم كاميرا"، فالكاميرا كانت بتتأخر وتظهر كأن
+  // السيستم معلّق. statusEl (اختياري) يُحدَّث برسالة "النت بطيء" لو التحميل طوّل.
+  function openCameraWithModels(videoEl, canvasEl, onDetect, statusEl, onReady, onError) {
+    var slowTimer = null;
+    if (statusEl) {
+      slowTimer = setTimeout(function () {
+        if (!modelsLoaded && statusEl) {
+          statusEl.textContent = 'النت بطيء — نماذج التعرف لسه بتحمّل (أول مرة بس)، استنى شوية…';
+          statusEl.className = 'scan-status info';
+        }
+      }, 15000);
+    }
+    var modelsP = loadModels();
+    var camP = startCamera(videoEl, canvasEl, onDetect);
+    Promise.all([modelsP, camP]).then(function () {
+      if (slowTimer) clearTimeout(slowTimer);
+      if (onReady) onReady();
+    }).catch(function (err) {
+      if (slowTimer) clearTimeout(slowTimer);
+      if (onError) onError(err);
+    });
   }
 
   function drawBox() {
@@ -699,6 +736,9 @@
     };
     var lb = el('btn-logout');
     if (lb) lb.onclick = doLogout;
+    // تحميل نماذج التعرف في الخلفية بعد ثانيتين — عشان لما المستخدم يدوس
+    // أي زرار كاميرا تكون النماذج جاهزة والكاميرا تفتح فورًا (أول مرة بس)
+    setTimeout(function () { loadModels().catch(function () {}); }, 2000);
   }
 
   /* ---------------- تسجيل بصمة وجه فقط (للأسر المستوردة من كشف الوحدة) ---------------- */
@@ -759,15 +799,14 @@
         '<div class="flex-row" style="justify-content:center;margin-top:10px"><button class="btn btn-primary" id="btn-fo-capture" style="width:auto;min-width:220px" disabled>التقاط بصمة وجهي 📷</button></div>';
     }
     var statusEl = el('fo-status'), capBtn = el('btn-fo-capture');
-    loadModels().then(function () {
-      return startCamera(el('fo-cam'), el('fo-canvas'), function (det) {
-        if (det) { statusEl.textContent = 'وجه مكتشف ✓ — اضغط «التقاط بصمة وجهي»'; statusEl.className = 'scan-status ok'; capBtn.disabled = false; }
-        else { statusEl.textContent = 'ابحث عن وجه… ضع الوجه داخل الإطار'; statusEl.className = 'scan-status info'; capBtn.disabled = true; }
-      });
-    }).then(function () {
+    statusEl.textContent = 'بيفتح الكاميرا وبيحمّل نماذج التعرف (أول مرة بس)…';
+    openCameraWithModels(el('fo-cam'), el('fo-canvas'), function (det) {
+      if (det) { statusEl.textContent = 'وجه مكتشف ✓ — اضغط «التقاط بصمة وجهي»'; statusEl.className = 'scan-status ok'; capBtn.disabled = false; }
+      else { statusEl.textContent = 'ابحث عن وجه… ضع الوجه داخل الإطار'; statusEl.className = 'scan-status info'; capBtn.disabled = true; }
+    }, statusEl, function () {
       statusEl.textContent = 'الكاميرا جاهزة — ضع الوجه داخل الإطار';
       statusEl.className = 'scan-status info';
-    }).catch(function (err) {
+    }, function (err) {
       statusEl.textContent = 'تعذر تشغيل الكاميرا — تأكد من السماح بها وأن الموقع يُفتح عبر HTTPS';
       statusEl.className = 'scan-status bad';
       showError(err.message || '');
@@ -819,23 +858,22 @@
     var btn = el('btn-do-scan');
     var hintEl = el('scan-hint');
 
-    loadModels().then(function () {
-      return startCamera(el('cam'), el('cam-canvas'), function (det) {
-        if (det) {
-          statusEl.textContent = 'وجه مكتشف ✓ — اضغط «تعرّف عليّ الآن»';
-          statusEl.className = 'scan-status ok';
-          btn.disabled = false;
-        } else {
-          statusEl.textContent = 'ابحث عن وجه… ضع وجهك داخل الإطار';
-          statusEl.className = 'scan-status info';
-          btn.disabled = true;
-        }
-      });
-    }).then(function () {
+    statusEl.textContent = 'بيفتح الكاميرا وبيحمّل نماذج التعرف (أول مرة بس)…';
+    openCameraWithModels(el('cam'), el('cam-canvas'), function (det) {
+      if (det) {
+        statusEl.textContent = 'وجه مكتشف ✓ — اضغط «تعرّف عليّ الآن»';
+        statusEl.className = 'scan-status ok';
+        btn.disabled = false;
+      } else {
+        statusEl.textContent = 'ابحث عن وجه… ضع وجهك داخل الإطار';
+        statusEl.className = 'scan-status info';
+        btn.disabled = true;
+      }
+    }, statusEl, function () {
       statusEl.textContent = 'الكاميرا جاهزة — ضع وجهك داخل الإطار';
       statusEl.className = 'scan-status info';
       hintEl.textContent = 'تأكد أن وجهك واضح ومضاء جيدًا وأنك تنظر للكاميرا.';
-    }).catch(function (err) {
+    }, function (err) {
       statusEl.textContent = 'تعذر تشغيل الكاميرا أو تحميل النماذج';
       statusEl.className = 'scan-status bad';
       showError(err.message + ' — تأكد من السماح بالكاميرا وأن الاتصال بالإنترنت يعمل، وأن الموقع يُفتح عبر HTTPS.');
@@ -1707,22 +1745,21 @@
       var capBtn = el('btn-capture-face');
       var statusEl = el('enroll-status');
       var scoreEl = el('enroll-score');
-      loadModels().then(function () {
-        return startCamera(camEl, el('enroll-canvas'), function (det) {
-          if (det) {
-            statusEl.textContent = 'وجه مكتشف ✓ — اضغط «التقاط بصمة الوجه»';
-            statusEl.className = 'scan-status ok';
-            capBtn.disabled = false;
-          } else {
-            statusEl.textContent = 'ابحث عن وجه… ضع الوجه داخل الإطار';
-            statusEl.className = 'scan-status info';
-            capBtn.disabled = true;
-          }
-        });
-      }).then(function () {
+      statusEl.textContent = 'بيفتح الكاميرا وبيحمّل نماذج التعرف (أول مرة بس)…';
+      openCameraWithModels(camEl, el('enroll-canvas'), function (det) {
+        if (det) {
+          statusEl.textContent = 'وجه مكتشف ✓ — اضغط «التقاط بصمة الوجه»';
+          statusEl.className = 'scan-status ok';
+          capBtn.disabled = false;
+        } else {
+          statusEl.textContent = 'ابحث عن وجه… ضع الوجه داخل الإطار';
+          statusEl.className = 'scan-status info';
+          capBtn.disabled = true;
+        }
+      }, statusEl, function () {
         statusEl.textContent = 'الكاميرا جاهزة — ضع الوجه داخل الإطار';
         statusEl.className = 'scan-status info';
-      }).catch(function (err) {
+      }, function (err) {
         statusEl.textContent = 'تعذر تشغيل الكاميرا أو تحميل النماذج';
         statusEl.className = 'scan-status bad';
         showError(err.message + ' — تأكد من السماح بالكاميرا وأن الموقع يُفتح عبر HTTPS.');
