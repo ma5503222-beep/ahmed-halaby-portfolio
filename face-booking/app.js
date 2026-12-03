@@ -134,6 +134,33 @@
     var payload = { booking_number: booking.booking_number, member_id: booking.member_id, booked_by_member_id: booking.booked_by_member_id, facility_id: booking.facility_id, clinic_id: booking.clinic_id, date: booking.date, time_slot: booking.time_slot, status: booking.status };
     return Promise.resolve({ ok: false, reason: 'not_implemented', payload: payload });
   }
+
+  /* ---------------- المواعيد المتاحة — مصدرها سيستم الرعاية بعد الربط ----------------
+     مهم جدًا: بعد تفعيل الربط مع سيستم الهيئة، المواعيد المتاحة (الأيام والفترات
+     والمحجوز منها) لازم تيجي من سيستم الرعاية نفسه — هو مصدر الحقيقة الوحيد:
+     جداول عمل العيادات والأطباء، والإجازات، والمواعيد المحجوزة عندهم.
+     القواعد المحلية الحالية (14 يوم، الجمعة إجازة، 9ص–2م كل نصف ساعة، والمحجوز
+     من حجوزاتنا فقط) هي قواعد مؤقتة لحد ما الربط يتفعّل، ويجب عدم استخدامها بعده.
+     نقطة التبديل الوحيدة هي هذه الدالة — كل شاشات الحجز (اختيار اليوم، اختيار
+     الموعد، وإعادة التحقق قبل التثبيت في finalizeBooking) تمر من هنا. */
+  async function getAvailability(facilityId, clinicId, date) {
+    if (EXTERNAL_SYSTEM.configured && EXTERNAL_SYSTEM.endpoint) {
+      // TODO (بعد موافقة الـ IT): استدعاء سيستم الرعاية هنا وإرجاع:
+      // { days: [...الأيام المتاحة...], slots: [...الفترات...], taken: { '09:00': true, ... } }
+      // وأي حجز يُثبَّت لازم يُعاد التحقق منه عندهم قبل التثبيت.
+      throw new Error('الربط مع سيستم الرعاية غير مفعّل بعد');
+    }
+    var days = nextDays(14);
+    var slots = TIME_SLOTS.slice();
+    var taken = {};
+    if (facilityId && clinicId && date) {
+      var dayBookings = await call(function () { return DB.listBookingsByDay(date, facilityId); });
+      dayBookings.forEach(function (b) {
+        if (b.status === 'confirmed' && b.clinic_id === clinicId) taken[b.time_slot] = true;
+      });
+    }
+    return { days: days, slots: slots, taken: taken, source: 'local' };
+  }
   var MODEL_URL = 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights';
   var MATCH_THRESHOLD = 0.6;      // Euclidean distance — أقل = تطابق أقوى
   var CONFIRM_SELF_THRESHOLD = 0.35; // تطابق البصمتين المتتاليتين في تأكيد الحجز
@@ -870,10 +897,8 @@
     try {
       var facilities = await call(function () { return DB.listFacilities(); });
       var clinics = flow.facilityId ? await call(function () { return DB.listClinicsByFacility(flow.facilityId); }) : [];
-      var dayBookings = (flow.facilityId && flow.clinicId && flow.date)
-        ? await call(function () { return DB.listBookingsByDay(flow.date, flow.facilityId); })
-        : [];
-      data = { facilities: facilities, clinics: clinics, dayBookings: dayBookings };
+      var availability = await getAvailability(flow.facilityId, flow.clinicId, flow.date);
+      data = { facilities: facilities, clinics: clinics, availability: availability };
     } catch (err) {
       app.innerHTML = headerHtml() + '<div class="banner error">تعذر تحميل البيانات: ' + esc(err.message) + '</div>';
       return;
@@ -911,19 +936,16 @@
           '<button class="btn btn-primary" id="btn-step-next" style="width:auto">متابعة ← اختيار اليوم</button>';
       }
     } else if (flow.step === 4) {
-      var days = nextDays(14);
-      h += '<p class="note" style="margin-bottom:10px">الأيام الـ 14 التالية (الجمعة إجازة)</p><div class="date-grid">' +
+      var days = data.availability.days;
+      h += '<p class="note" style="margin-bottom:10px">' + (data.availability.source === 'local' ? 'الأيام الـ 14 التالية (الجمعة إجازة)' : 'الأيام المتاحة حسب مواعيد سيستم الرعاية') + '</p><div class="date-grid">' +
         days.map(function (d) {
           return '<button class="date-btn' + (flow.date === d ? ' selected' : '') + '" data-date="' + d + '">' + esc(dateLabel(d)) + '<small>' + esc(d) + '</small></button>';
         }).join('') + '</div>' +
         '<div style="margin-top:14px"><button class="btn btn-primary" id="btn-step-next" style="width:auto">متابعة ← اختيار الموعد</button></div>';
     } else if (flow.step === 5) {
-      var taken = {};
-      data.dayBookings.forEach(function (b) {
-        if (b.status === 'confirmed' && b.clinic_id === flow.clinicId) taken[b.time_slot] = true;
-      });
-      h += '<p class="note" style="margin-bottom:10px">المواعيد المتاحة في ' + esc(facility.name) + ' — ' + esc(clinic.name) + ' — يوم ' + esc(dateLabel(flow.date)) + ' (من 9 صباحًا حتى 2 ظهرًا)</p><div class="slot-grid">' +
-        TIME_SLOTS.map(function (s) {
+      var taken = data.availability.taken;
+      h += '<p class="note" style="margin-bottom:10px">المواعيد المتاحة في ' + esc(facility.name) + ' — ' + esc(clinic.name) + ' — يوم ' + esc(dateLabel(flow.date)) + (data.availability.source === 'local' ? ' (من 9 صباحًا حتى 2 ظهرًا)' : ' (حسب مواعيد سيستم الرعاية)') + '</p><div class="slot-grid">' +
+        data.availability.slots.map(function (s) {
           var isTaken = !!taken[s];
           return '<button class="slot' + (flow.slot === s ? ' selected' : '') + '" data-slot="' + s + '"' + (isTaken ? ' disabled' : '') + '>' + s + (isTaken ? ' ✕' : '') + '</button>';
         }).join('') + '</div>' +
@@ -1003,11 +1025,9 @@
   }
 
   async function finalizeBooking() {
-    // إعادة التحقق أن الموعد ما زال متاحًا قبل التثبيت
-    var dayBookings = await call(function () { return DB.listBookingsByDay(flow.date, flow.facilityId); });
-    var clash = dayBookings.some(function (b) {
-      return b.status === 'confirmed' && b.clinic_id === flow.clinicId && b.time_slot === flow.slot;
-    });
+    // إعادة التحقق أن الموعد ما زال متاحًا قبل التثبيت (من نفس مصدر المواعيد — سيستم الرعاية بعد الربط)
+    var availability = await getAvailability(flow.facilityId, flow.clinicId, flow.date);
+    var clash = !!availability.taken[flow.slot];
     if (clash) {
       app.innerHTML = headerHtml() + modeBanner() +
         '<div class="card" style="text-align:center"><h3>عذرًا، الموعد لم يعد متاحًا</h3>' +
