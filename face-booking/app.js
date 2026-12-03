@@ -614,7 +614,7 @@
   /* ---------------- App state ---------------- */
   var app = document.getElementById('app');
   var currentUser = null;      // موظف مسجل دخوله (null للمواطن)
-  var screen = 'home';         // home | scan | family | wizard | success | mybookings | staff | setup | reset
+  var screen = 'home';         // home | scan | family | wizard | success | mybookings | faceonly | staff | setup | reset
   var kiosk = false;           // وضع الاستقبال (يبقى على شاشة المسح)
   try { kiosk = storeGet('face_kiosk') === '1'; } catch (e) {}
   var staffTab = 'today';
@@ -679,16 +679,18 @@
       '<div class="big-grid">' +
       '<button class="big-btn primary" id="btn-book"><span class="icon">📷</span><b>احجز ببصمة الوجه</b><span>مسح الوجه ← الملف الأسري ← اختيار الموعد</span></button>' +
       '<button class="big-btn gold" id="btn-mybookings"><span class="icon">📋</span><b>حجوزاتي</b><span>اعرض حجوزاتك أو ألغِ حجزًا بمسح وجهك</span></button>' +
+      '<button class="big-btn gold" id="btn-faceonly"><span class="icon">👤</span><b>سجّل بصمة وجهك فقط</b><span>أسرتك مسجلة من كشف الوحدة — فاضل بصمتك بس</span></button>' +
       '</div></div>' +
       '<div class="card"><div class="flex-row" style="justify-content:space-between">' +
       '<button class="btn btn-ghost" id="btn-staff">تسجيل دخول الموظفين</button>' +
       '<button class="btn btn-ghost" id="btn-kiosk">' + (kiosk ? 'إيقاف وضع الاستقبال' : 'تشغيل وضع الاستقبال') + '</button>' +
       '</div>' +
       '<p class="note" style="margin-top:10px">وضع الاستقبال: شاشة ثابتة على مسح الوجه لأجهزة الوحدات والمراكز والمستشفيات. لإيقافه اضغط الزر مرة أخرى.</p>' +
-      '<p class="note">أول مرة؟ يجب تسجيل أسرتك وبصمة وجهك في الاستقبال أولًا (بالرقم القومي) قبل أن يعمل التعرف على الوجه.</p>' +
+      '<p class="note">أول مرة؟ لو أسرتك مسجلة من كشف الوحدة دوس «سجّل بصمة وجهك فقط» وخلّص بصمتك من موبايلك — ولو أسرتك مش مسجلة خالص، سجّلها في الاستقبال بالرقم القومي.</p>' +
       '</div>';
     el('btn-book').onclick = function () { startScan('identify'); };
     el('btn-mybookings').onclick = function () { startScan('mybookings'); };
+    el('btn-faceonly').onclick = function () { renderFaceOnly(); };
     el('btn-staff').onclick = function () { stopCamera(); initStaff(); };
     el('btn-kiosk').onclick = function () {
       kiosk = !kiosk;
@@ -697,6 +699,99 @@
     };
     var lb = el('btn-logout');
     if (lb) lb.onclick = doLogout;
+  }
+
+  /* ---------------- تسجيل بصمة وجه فقط (للأسر المستوردة من كشف الوحدة) ---------------- */
+  var faceOnlyMember = null;
+  function renderFaceOnly() {
+    document.body.classList.remove('auth-page');
+    stopCamera();
+    screen = 'faceonly';
+    app.innerHTML = headerHtml() + modeBanner() + kioskBanner() +
+      '<div class="card" style="text-align:center;max-width:560px;margin:0 auto">' +
+      '<h3 style="font-size:19px">سجّل بصمة وجهك فقط</h3>' +
+      '<p class="note" style="margin-bottom:16px">أسرتك مسجلة بالفعل من كشف الوحدة — كل اللي فاضل بصمة وجهك. اكتب رقمك القومي، هيطلع اسمك، وبعدها التقط بصمتك بالكاميرا. خطوة واحدة بس.</p>' +
+      '<div class="form-error" id="form-error"></div>' +
+      '<div class="form-group" style="text-align:right"><label>الرقم القومي (14 رقمًا)</label>' +
+      '<input id="fo-nid" type="text" inputmode="numeric" maxlength="14" placeholder="14 رقمًا" style="text-align:center;font-size:18px"></div>' +
+      '<button class="btn btn-primary" id="btn-fo-find" style="width:auto;min-width:220px">ابحث عن اسمي</button>' +
+      '<div id="fo-result" style="margin-top:16px"></div>' +
+      '<div class="flex-row" style="justify-content:center;margin-top:14px"><button class="btn btn-ghost" id="btn-fo-home">رجوع للرئيسية</button></div>' +
+      '</div>';
+    el('btn-fo-home').onclick = goHome;
+    el('btn-fo-find').onclick = async function () {
+      stopCamera();
+      var nid = el('fo-nid').value.trim();
+      if (!validNationalId(nid)) { showError('اكتب رقمًا قوميًا صحيحًا (14 رقمًا)'); return; }
+      var btn = el('btn-fo-find'); btn.disabled = true;
+      try {
+        var mem = await call(function () { return DB.getMemberByNationalId(nid); });
+        if (!mem) { showError('الرقم القومي ده مش مسجل في النظام — اتأكد منه، أو روح الاستقبال يسجّلك'); btn.disabled = false; return; }
+        var wd = await call(function () { return DB.listMembersWithDescriptors(); });
+        var hasFace = wd.some(function (m) { return m.id === mem.id; });
+        faceOnlyMember = mem;
+        var res = el('fo-result');
+        res.innerHTML = '<div class="summary" style="text-align:right">' +
+          '<div><span>الاسم</span><b>' + esc(mem.full_name) + '</b></div>' +
+          '<div><span>الصلة</span><b>' + esc(mem.relation) + '</b></div>' +
+          '<div><span>بصمة الوجه</span><b>' + (hasFace ? 'مسجلة ✓' : 'غير مسجلة بعد') + '</b></div></div>' +
+          (hasFace
+            ? '<p class="note" style="margin-top:12px">بصمتك مسجلة بالفعل — تقدر تحجز من البيت على طول. لو عايز تحدّثها، دوس الزرار:</p><button class="btn btn-ghost" id="btn-fo-recapture" style="width:auto">تحديث البصمة</button>'
+            : '<p class="note" style="margin-top:12px">تمام، ده اسمك ✓ — دلوقتي بص للكاميرا ودوس الزرار:</p>' +
+              '<div class="scan-frame" id="fo-frame"><video id="fo-cam" autoplay muted playsinline></video><canvas id="fo-canvas"></canvas></div>' +
+              '<div class="scan-status info" id="fo-status">جاري تجهيز الكاميرا…</div>' +
+              '<div class="flex-row" style="justify-content:center;margin-top:10px"><button class="btn btn-primary" id="btn-fo-capture" style="width:auto;min-width:220px" disabled>التقاط بصمة وجهي 📷</button></div>');
+        if (hasFace) {
+          el('btn-fo-recapture').onclick = function () { showFaceOnlyCamera(); };
+        } else {
+          showFaceOnlyCamera();
+        }
+      } catch (err) { showError('حدث خطأ: ' + err.message); btn.disabled = false; }
+    };
+  }
+
+  function showFaceOnlyCamera() {
+    // يرسم منطقة الكاميرا لو كانت مخفية (حالة تحديث بصمة موجودة)، ثم يشغّلها
+    var res = el('fo-result');
+    if (res && !el('fo-cam')) {
+      res.innerHTML += '<div class="scan-frame" id="fo-frame"><video id="fo-cam" autoplay muted playsinline></video><canvas id="fo-canvas"></canvas></div>' +
+        '<div class="scan-status info" id="fo-status">جاري تجهيز الكاميرا…</div>' +
+        '<div class="flex-row" style="justify-content:center;margin-top:10px"><button class="btn btn-primary" id="btn-fo-capture" style="width:auto;min-width:220px" disabled>التقاط بصمة وجهي 📷</button></div>';
+    }
+    var statusEl = el('fo-status'), capBtn = el('btn-fo-capture');
+    loadModels().then(function () {
+      return startCamera(el('fo-cam'), el('fo-canvas'), function (det) {
+        if (det) { statusEl.textContent = 'وجه مكتشف ✓ — اضغط «التقاط بصمة وجهي»'; statusEl.className = 'scan-status ok'; capBtn.disabled = false; }
+        else { statusEl.textContent = 'ابحث عن وجه… ضع الوجه داخل الإطار'; statusEl.className = 'scan-status info'; capBtn.disabled = true; }
+      });
+    }).then(function () {
+      statusEl.textContent = 'الكاميرا جاهزة — ضع الوجه داخل الإطار';
+      statusEl.className = 'scan-status info';
+    }).catch(function (err) {
+      statusEl.textContent = 'تعذر تشغيل الكاميرا — تأكد من السماح بها وأن الموقع يُفتح عبر HTTPS';
+      statusEl.className = 'scan-status bad';
+      showError(err.message || '');
+    });
+    capBtn.onclick = async function () {
+      var desc = captureLiveDescriptor();
+      if (!desc) { statusEl.textContent = 'لم يتم التقاط وجه واضح — حاول مرة أخرى'; statusEl.className = 'scan-status bad'; return; }
+      capBtn.disabled = true;
+      statusEl.textContent = 'جاري حفظ البصمة…';
+      statusEl.className = 'scan-status info';
+      try {
+        await call(function () { return DB.updateMember(faceOnlyMember.id, { face_descriptor: desc }); });
+        stopCamera();
+        app.innerHTML = headerHtml() + modeBanner() + kioskBanner() +
+          '<div class="card" style="text-align:center;max-width:560px;margin:0 auto">' +
+          '<div style="font-size:52px">✓</div>' +
+          '<h3 style="font-size:20px">تم تسجيل بصمتك يا ' + esc(faceOnlyMember.full_name.split(' ')[0]) + ' ✓</h3>' +
+          '<p class="note" style="margin-bottom:16px">دلوقتي تقدر تحجز من البيت على طول: افتح اللينك، دوس «احجز ببصمة الوجه»، وامسح وشك.</p>' +
+          '<button class="btn btn-primary" id="btn-fo-done" style="width:auto">احجز دلوقتي</button> ' +
+          '<button class="btn btn-ghost" id="btn-fo-home2">رجوع للرئيسية</button></div>';
+        el('btn-fo-done').onclick = function () { startScan('identify'); };
+        el('btn-fo-home2').onclick = goHome;
+      } catch (err) { showError('حدث خطأ أثناء الحفظ: ' + err.message); capBtn.disabled = false; }
+    };
   }
 
   /* ---------------- Face scan screen ---------------- */
