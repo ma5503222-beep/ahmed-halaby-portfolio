@@ -1664,6 +1664,17 @@
       if (frame && frame.scrollIntoView) frame.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
+    // --- تسجيل أسرة: تاريخ الميلاد تلقائيًا من الرقم القومي ---
+    var nidInput = el('nm-nid');
+    if (nidInput) nidInput.addEventListener('input', function () {
+      var v = nidInput.value.trim();
+      var birthEl = el('nm-birth');
+      if (birthEl && !birthEl.value && validNationalId(v)) {
+        var bd = birthdateFromNationalId(v);
+        if (bd) birthEl.value = bd;
+      }
+    });
+
     // --- تسجيل أسرة: حفظ فرد جديد ---
     var bSaveMember = el('btn-save-member');
     if (bSaveMember) bSaveMember.onclick = async function () {
