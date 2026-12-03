@@ -61,8 +61,8 @@ body.auth-page .header {
 .header {
   position: relative;
   overflow: hidden;
-  background: var(--card);
-  border: 1px solid var(--border);
+  background: #033463;
+  border: none;
   border-radius: var(--radius);
   padding: 14px 16px;
   display: flex;
@@ -70,11 +70,12 @@ body.auth-page .header {
   gap: 12px;
   flex-wrap: wrap;
   margin-bottom: 14px;
+  box-shadow: 0 6px 20px rgba(3, 52, 99, .25);
 }
 .header::before {
   content: '';
   position: absolute;
-  top: 0; right: 0; left: 0;
+  bottom: 0; right: 0; left: 0;
   height: 4px;
   background: linear-gradient(90deg, var(--teal), var(--mint) 55%, var(--cyan));
 }
@@ -90,6 +91,10 @@ body.auth-page .header {
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
+  background: #fff;
+  border-radius: 12px;
+  padding: 6px 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
 }
 .header img.logo-eha { height: 52px; width: auto; flex-shrink: 0; }
 .header img.logo-uhia { width: 56px; height: 56px; object-fit: contain; flex-shrink: 0; }
@@ -100,8 +105,8 @@ body.auth-page .header {
   flex-shrink: 0;
 }
 .header-title { min-width: 0; }
-.header h1 { font-size: 17px; color: var(--blue); line-height: 1.4; }
-.header p { font-size: 13px; color: var(--muted); }
+.header h1 { font-size: 17px; color: #fff; line-height: 1.4; }
+.header p { font-size: 13px; color: rgba(255, 255, 255, .78); }
 .header-user {
   display: flex;
   align-items: center;
@@ -197,9 +202,9 @@ body.auth-page .header {
 .big-btn .icon { font-size: 38px; line-height: 1; }
 .big-btn b { font-size: 19px; color: var(--blue); }
 .big-btn span { font-size: 14px; color: var(--muted); }
-.big-btn.primary { background: var(--blue); border-color: var(--blue); }
-.big-btn.primary b, .big-btn.primary span { color: #fff; }
-.big-btn.primary:hover { background: var(--blue-mid); }
+.big-btn.primary { background: linear-gradient(135deg, var(--teal), var(--mint)); border-color: transparent; }
+.big-btn.primary b, .big-btn.primary span { color: var(--blue-dark); }
+.big-btn.primary:hover { background: linear-gradient(135deg, #3cc3a4, #54c78a); }
 .big-btn.gold { border-color: var(--teal); }
 .big-btn.gold b { color: var(--teal-dark); }
 .big-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -219,7 +224,7 @@ body.auth-page .header {
 }
 .tab:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,.10); }
 .tab:active { transform: scale(.96); }
-.tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+.tab.active { background: linear-gradient(135deg, var(--teal), var(--mint)); color: var(--blue-dark); border-color: transparent; }
 
 /* ---------- Cards & tables ---------- */
 @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
