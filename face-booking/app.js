@@ -114,6 +114,7 @@
 
   /* ---------------- Constants ---------------- */
   var LOGO_URL = 'https://uhia.gov.eg/wp-content/uploads/2024/09/logo_uhia.png';
+  var EHA_LOGO_URL = 'https://eha.gov.eg/Assets/images/HCA.svg';
   var MODEL_URL = 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights';
   var MATCH_THRESHOLD = 0.6;      // Euclidean distance — أقل = تطابق أقوى
   var CONFIRM_SELF_THRESHOLD = 0.35; // تطابق البصمتين المتتاليتين في تأكيد الحجز
@@ -581,7 +582,11 @@
   function headerHtml() {
     return '<div class="header">' +
       '<div class="header-brand">' +
-      '<img class="logo" src="' + LOGO_URL + '" alt="شعار الهيئة">' +
+      '<div class="header-logos">' +
+      '<img class="logo logo-eha" src="' + EHA_LOGO_URL + '" alt="شعار الهيئة العامة للرعاية الصحية">' +
+      '<span class="logo-divider"></span>' +
+      '<img class="logo logo-uhia" src="' + LOGO_URL + '" alt="شعار الهيئة العامة للتأمين الصحي الشامل">' +
+      '</div>' +
       '<div class="header-title"><h1>الحجز ببصمة الوجه — الهيئة العامة للتأمين الصحي الشامل</h1><p>فرع الأقصر — وحدات ومراكز ومستشفيات هيئة الرعاية الصحية</p></div>' +
       '</div>' +
       (currentUser ? '<div class="header-user"><span class="user-chip">' + esc(currentUser.display_name) + ' • ' + ROLE_LABEL[currentUser.role] + '</span>' +
@@ -1088,7 +1093,7 @@
     screen = 'staff-login';
     app.innerHTML = headerHtml() + modeBanner() +
       '<div class="auth-box">' +
-      '<img class="logo" src="' + LOGO_URL + '" alt="شعار الهيئة">' +
+      '<div class="auth-logos"><img class="logo logo-eha" src="' + EHA_LOGO_URL + '" alt="شعار الهيئة العامة للرعاية الصحية"><span class="logo-divider"></span><img class="logo logo-uhia" src="' + LOGO_URL + '" alt="شعار الهيئة العامة للتأمين الصحي الشامل"></div>' +
       '<h2>تسجيل دخول الموظفين</h2>' +
       '<p class="sub">نظام الحجز ببصمة الوجه — فرع الأقصر</p>' +
       '<div class="form-error" id="form-error"></div>' +
@@ -1137,7 +1142,7 @@
     screen = 'setup';
     app.innerHTML = headerHtml() + modeBanner() +
       '<div class="auth-box">' +
-      '<img class="logo" src="' + LOGO_URL + '" alt="شعار الهيئة">' +
+      '<div class="auth-logos"><img class="logo logo-eha" src="' + EHA_LOGO_URL + '" alt="شعار الهيئة العامة للرعاية الصحية"><span class="logo-divider"></span><img class="logo logo-uhia" src="' + LOGO_URL + '" alt="شعار الهيئة العامة للتأمين الصحي الشامل"></div>' +
       '<h2>إنشاء حساب المدير العام</h2>' +
       '<p class="sub">أول مرة تفتح النظام — اعمل حسابك كمدير عام، وستدخل به دائمًا.<br>احفظ اسم المستخدم وكلمة السر في مكان آمن.</p>' +
       '<div class="form-error" id="form-error"></div>' +
@@ -1177,7 +1182,7 @@
     screen = 'reset';
     app.innerHTML = headerHtml() + modeBanner() +
       '<div class="auth-box">' +
-      '<img class="logo" src="' + LOGO_URL + '" alt="شعار الهيئة">' +
+      '<div class="auth-logos"><img class="logo logo-eha" src="' + EHA_LOGO_URL + '" alt="شعار الهيئة العامة للرعاية الصحية"><span class="logo-divider"></span><img class="logo logo-uhia" src="' + LOGO_URL + '" alt="شعار الهيئة العامة للتأمين الصحي الشامل"></div>' +
       '<h2>استعادة حساب المدير العام</h2>' +
       '<p class="sub">سيتم تغيير اسم المستخدم وكلمة السر لحساب المدير العام فقط.<br>الأسر والمنشآت والحجوزات المسجلة لن تتأثر.</p>' +
       '<div class="form-error" id="form-error"></div>' +
