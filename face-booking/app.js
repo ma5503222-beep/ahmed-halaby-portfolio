@@ -286,7 +286,7 @@
       if (detecting) { camRAF = setTimeout(loop, 120); return; }
       detecting = true;
       faceapi.detectSingleFace(
-        camVideo, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 })
+        camVideo, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })
       ).then(function (det) {
         lastDetection = det || null;
         if (onDetect) onDetect(det || null);
