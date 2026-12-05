@@ -289,8 +289,8 @@
         camVideo, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 })
       ).then(function (det) {
         lastDetection = det || null;
-        drawBox();
         if (onDetect) onDetect(det || null);
+        drawBox();
       }).catch(function () { /* تجاهل خطأ إطار واحد */ }).finally(function () {
         detecting = false;
         camRAF = setTimeout(loop, 250);
@@ -325,26 +325,31 @@
   }
 
   function drawBox() {
-    if (!camCanvas || !camVideo) return;
-    var ctx = camCanvas.getContext('2d');
-    var w = camVideo.videoWidth || 640, h = camVideo.videoHeight || 480;
-    if (camCanvas.width !== w) { camCanvas.width = w; camCanvas.height = h; }
-    ctx.clearRect(0, 0, w, h);
-    if (lastDetection) {
-      var box = lastDetection.detection.box;
-      lastBox = box;
-      ctx.strokeStyle = '#1e7d32'; ctx.lineWidth = 4;
-      ctx.strokeRect(box.x, box.y, box.width, box.height);
-      ctx.fillStyle = '#1e7d32';
-      ctx.font = 'bold 20px sans-serif';
-      ctx.fillText('وجه مكتشف ✓', box.x, Math.max(22, box.y - 8));
-      var frame = camCanvas.closest ? camCanvas.closest('.scan-frame') : null;
-      if (frame) frame.classList.add('detected');
-    } else {
-      lastBox = null;
-      var frame2 = camCanvas.closest ? camCanvas.closest('.scan-frame') : null;
-      if (frame2) frame2.classList.remove('detected');
-    }
+    try {
+      if (!camCanvas || !camVideo) return;
+      var ctx = camCanvas.getContext('2d');
+      var w = camVideo.videoWidth || 640, h = camVideo.videoHeight || 480;
+      if (camCanvas.width !== w) { camCanvas.width = w; camCanvas.height = h; }
+      ctx.clearRect(0, 0, w, h);
+      if (lastDetection) {
+        // الكشف الكامل (مع landmarks) يحمل الصندوق في .detection.box،
+        // أما كشف البحث (صندوق فقط) فيحمله في .box مباشرة.
+        var box = (lastDetection.detection && lastDetection.detection.box) || lastDetection.box;
+        if (!box) return;
+        lastBox = box;
+        ctx.strokeStyle = '#1e7d32'; ctx.lineWidth = 4;
+        ctx.strokeRect(box.x, box.y, box.width, box.height);
+        ctx.fillStyle = '#1e7d32';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillText('وجه مكتشف ✓', box.x, Math.max(22, box.y - 8));
+        var frame = camCanvas.closest ? camCanvas.closest('.scan-frame') : null;
+        if (frame) frame.classList.add('detected');
+      } else {
+        lastBox = null;
+        var frame2 = camCanvas.closest ? camCanvas.closest('.scan-frame') : null;
+        if (frame2) frame2.classList.remove('detected');
+      }
+    } catch (e) { /* رسم المربع تجميلي فقط — لا يعطّل الكشف أبدًا */ }
   }
 
   // يلتقط descriptor من الإطار الحي الحالي — حساب لمرة واحدة عند الطلب فقط:
