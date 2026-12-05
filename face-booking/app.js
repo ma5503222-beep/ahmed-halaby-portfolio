@@ -214,25 +214,40 @@
   }
 
   /* ---------------- Face engine (face-api.js) ---------------- */
-  var modelsLoaded = false;
+  var modelsLoaded = false;      // كاشف الوجه الصغير فقط (سريع ~190KB)
   var modelsLoading = null;
+  var captureModelsLoaded = false; // landmarks + recognition (للالتقاط فقط — الأثقل ~6 ميجا)
+  var captureModelsLoading = null;
   function loadModels() {
     if (modelsLoaded) return Promise.resolve(true);
     if (modelsLoading) return modelsLoading;
     if (!window.faceapi) return Promise.reject(new Error('مكتبة التعرف على الوجه لم تُحمَّل — تأكد من الاتصال بالإنترنت'));
-    modelsLoading = Promise.all([
-      faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+    modelsLoading = faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL)
+      .then(function () { modelsLoaded = true; return true; });
+    return modelsLoading;
+  }
+  // نماذج الالتقاط تُحمَّل في الخلفية بعد الكاشف، وتُنتظَر عند الالتقاط فقط
+  // لو لسه مخلصتش — عشان الكاميرا «تسمع» بسرعة من غير ما تستنى الـ 6 ميجا.
+  function loadCaptureModels() {
+    if (captureModelsLoaded) return Promise.resolve(true);
+    if (captureModelsLoading) return captureModelsLoading;
+    if (!window.faceapi) return Promise.reject(new Error('مكتبة التعرف على الوجه لم تُحمَّل — تأكد من الاتصال بالإنترنت'));
+    captureModelsLoading = Promise.all([
       faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
       faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-    ]).then(function () { modelsLoaded = true; return true; });
-    return modelsLoading;
+    ]).then(function () { captureModelsLoaded = true; return true; });
+    return captureModelsLoading;
+  }
+  function preloadCaptureModels() {
+    // في الخلفية بدون انتظار — عشان لما المستخدم يدوس «التقاط» تكون جاهزة غالبًا
+    loadCaptureModels().catch(function () { captureModelsLoading = null; });
   }
 
   var camStream = null;
   var camRAF = null;
   var camVideo = null;
   var camCanvas = null;
-  var lastDetection = null;   // آخر كشف وجه واحد (مع descriptor) من الفيديو الحي
+  var lastDetection = null;   // آخر صندوق وجه مكتشف في الفيديو الحي (كشف فقط — بدون descriptor)
   var lastBox = null;
 
   function stopCamera() {
@@ -261,6 +276,9 @@
     // حلقة كشف مُهدَّأة: كشف واحد كل ~250 مللي ثانية كحد أقصى، وبدون تداخل —
     // الكشف كل إطار (60/ثانية) كان بيشغّل المعالج على طول وبيخلي التطبيق يعلّق،
     // خصوصًا على الموبايلات الضعيفة. ولا كشف قبل تحميل النماذج.
+    // مرحلتان: البحث هنا يكشف صندوق الوجه فقط (بدون landmarks/descriptor)
+    // فهو أرخص بكتير على المعالج — والـ descriptor بيتحسب مرة واحدة بس
+    // عند الضغط على زرار الالتقاط (captureLiveDescriptor).
     var detecting = false;
     var loop = function () {
       if (!camVideo) return;
@@ -268,8 +286,8 @@
       if (detecting) { camRAF = setTimeout(loop, 120); return; }
       detecting = true;
       faceapi.detectSingleFace(
-        camVideo, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })
-      ).withFaceLandmarks().withFaceDescriptor().then(function (det) {
+        camVideo, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 })
+      ).then(function (det) {
         lastDetection = det || null;
         drawBox();
         if (onDetect) onDetect(det || null);
@@ -295,7 +313,7 @@
         }
       }, 15000);
     }
-    var modelsP = loadModels();
+    var modelsP = loadModels().then(function (r) { preloadCaptureModels(); return r; });
     var camP = startCamera(videoEl, canvasEl, onDetect);
     Promise.all([modelsP, camP]).then(function () {
       if (slowTimer) clearTimeout(slowTimer);
@@ -329,14 +347,26 @@
     }
   }
 
-  // يلتقط descriptor من آخر إطار حي (يجب أن يكون هناك وجه مكتشف حاليًا)
-  function captureLiveDescriptor() {
-    if (!lastDetection) return null;
-    return Array.from(lastDetection.descriptor);
+  // يلتقط descriptor من الإطار الحي الحالي — حساب لمرة واحدة عند الطلب فقط:
+  // يتأكد أن نماذج الالتقاط جاهزة، ثم يشغّل الكشف الكامل (كشف + landmarks +
+  // descriptor) مرة واحدة على الإطار الحالي ويرجع البصمة.
+  async function captureLiveDescriptor() {
+    if (!camVideo) return null;
+    try { await loadCaptureModels(); } catch (e) { return null; }
+    try {
+      var det = await faceapi.detectSingleFace(
+        camVideo, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })
+      ).withFaceLandmarks().withFaceDescriptor();
+      if (!det) return null;
+      lastDetection = det;
+      drawBox();
+      return Array.from(det.descriptor);
+    } catch (e) { return null; }
   }
 
   // يلتقط descriptor من صورة مرفوعة (للتسجيل فقط — لا يُستخدم للتعرف أو التأكيد)
   async function descriptorFromImage(imgEl) {
+    try { await loadCaptureModels(); } catch (e) { return null; }
     var det = await faceapi.detectSingleFace(
       imgEl, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.5 })
     ).withFaceLandmarks().withFaceDescriptor();
@@ -812,9 +842,11 @@
       showError(err.message || '');
     });
     capBtn.onclick = async function () {
-      var desc = captureLiveDescriptor();
-      if (!desc) { statusEl.textContent = 'لم يتم التقاط وجه واضح — حاول مرة أخرى'; statusEl.className = 'scan-status bad'; return; }
       capBtn.disabled = true;
+      statusEl.textContent = 'جاري التقاط البصمة…';
+      statusEl.className = 'scan-status info';
+      var desc = await captureLiveDescriptor();
+      if (!desc) { statusEl.textContent = 'لم يتم التقاط وجه واضح — حاول مرة أخرى'; statusEl.className = 'scan-status bad'; capBtn.disabled = false; return; }
       statusEl.textContent = 'جاري حفظ البصمة…';
       statusEl.className = 'scan-status info';
       try {
@@ -889,7 +921,9 @@
     btn.disabled = true;
     try {
       if (scanPurpose === 'confirm') { await doConfirmScan(); return; }
-      var desc = captureLiveDescriptor();
+      statusEl.textContent = 'جاري التقاط بصمتك…';
+      statusEl.className = 'scan-status info';
+      var desc = await captureLiveDescriptor();
       if (!desc) { statusEl.textContent = 'لم يتم التقاط وجه واضح — حاول مرة أخرى'; statusEl.className = 'scan-status bad'; btn.disabled = false; return; }
       statusEl.textContent = 'تم التقاط بصمتك… جاري المطابقة مع الأسر المسجلة';
       statusEl.className = 'scan-status info';
@@ -910,9 +944,9 @@
       var family = await call(function () { return DB.getFamilyById(match.member.family_id); });
       var famMembers = await call(function () { return DB.listMembersByFamily(match.member.family_id); });
       // قوائم الأعضاء لا تحمل البصمة نفسها — نعلّم فقط من لديه بصمة مسجلة
-      var withDesc = await call(function () { return DB.listMembersWithDescriptors(); });
+      // (نعيد استخدام نتيجة المطابقة بدل تحميل نفس القائمة مرة تانية)
       var withDescIds = {};
-      withDesc.forEach(function (m) { withDescIds[m.id] = true; });
+      members.forEach(function (m) { withDescIds[m.id] = true; });
       famMembers.forEach(function (m) { m.has_face = !!withDescIds[m.id]; });
       stopCamera();
       flow = { member: match.member, family: family, members: famMembers, patientId: null, facilityId: null, clinicId: null, date: null, slot: null, step: 1 };
@@ -933,11 +967,11 @@
     try {
       statusEl.textContent = 'البصمة الأولى… ابقَ ثابتًا وانظر للكاميرا';
       statusEl.className = 'scan-status info';
-      var d1 = captureLiveDescriptor();
+      var d1 = await captureLiveDescriptor();
       if (!d1) { statusEl.textContent = 'لم يتم التقاط وجه واضح — حاول مرة أخرى'; statusEl.className = 'scan-status bad'; btn.disabled = false; return; }
-      await new Promise(function (res) { setTimeout(res, 1500); });
+      await new Promise(function (res) { setTimeout(res, 800); });
       statusEl.textContent = 'البصمة الثانية…';
-      var d2 = captureLiveDescriptor();
+      var d2 = await captureLiveDescriptor();
       if (!d2) { statusEl.textContent = 'لم يتم التقاط البصمة الثانية — حاول مرة أخرى'; statusEl.className = 'scan-status bad'; btn.disabled = false; return; }
       var liveDist = euclidean(d1, d2);
       if (liveDist > CONFIRM_SELF_THRESHOLD) {
@@ -1764,8 +1798,10 @@
         statusEl.className = 'scan-status bad';
         showError(err.message + ' — تأكد من السماح بالكاميرا وأن الموقع يُفتح عبر HTTPS.');
       });
-      capBtn.onclick = function () {
-        var desc = captureLiveDescriptor();
+      capBtn.onclick = async function () {
+        statusEl.textContent = 'جاري التقاط البصمة…';
+        statusEl.className = 'scan-status info';
+        var desc = await captureLiveDescriptor();
         if (!desc) { statusEl.textContent = 'لم يتم التقاط وجه واضح — حاول مرة أخرى'; statusEl.className = 'scan-status bad'; return; }
         enrollState.capturedDescriptor = desc;
         statusEl.textContent = 'تم التقاط بصمة الوجه ✓';
