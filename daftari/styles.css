@@ -178,6 +178,81 @@ tr:last-child td { border-bottom: none; }
   #app { max-width: 100%; padding: 0; }
 }
 
+/* ---------- Motion polish (v1.1) — transform/opacity only, fast on weak phones ---------- */
+html { scroll-behavior: smooth; }
+.tabs, .table-wrap { scroll-behavior: smooth; }
+
+@keyframes viewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes riseIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes popIn { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
+
+/* View transitions: every tab/content render fades + slides in gently */
+.view { animation: viewIn .3s cubic-bezier(.2,.7,.3,1) both; }
+/* Staggered entrance for the blocks inside a view (cards / stat rows) */
+.view > .card, .view > .stats { animation: riseIn .38s cubic-bezier(.2,.7,.3,1) both; }
+.view > *:nth-child(2) { animation-delay: .05s; }
+.view > *:nth-child(3) { animation-delay: .1s; }
+.view > *:nth-child(4) { animation-delay: .15s; }
+.view > *:nth-child(5) { animation-delay: .2s; }
+.stats .stat:nth-child(2) { animation-delay: .04s; }
+.stats .stat:nth-child(3) { animation-delay: .08s; }
+.stats .stat:nth-child(4) { animation-delay: .12s; }
+
+/* Buttons: press feedback + smooth hover/active states */
+.btn, .tab, .att-btn, .link-btn {
+  transition: transform .12s ease, background-color .18s ease, border-color .18s ease,
+    box-shadow .18s ease, opacity .15s ease, filter .18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active, .tab:active, .att-btn:active, .link-btn:active { transform: scale(.95); }
+.btn-primary:hover { filter: brightness(1.06); }
+.btn-amber:hover { filter: brightness(.96); }
+.btn-danger:hover { filter: brightness(.96); }
+.btn-ghost:hover { border-color: var(--green); background: var(--green-soft); }
+.tab:hover { border-color: var(--green); }
+.att-btn:hover { border-color: var(--green); color: var(--green-dark); }
+
+/* Inputs: smooth focus transition (no jump) */
+.field input, .field select, .field textarea { transition: border-color .18s ease, box-shadow .18s ease; }
+
+/* Auth / welcome screen: premium staggered entrance */
+.auth-wrap { animation: fadeUp .5s cubic-bezier(.2,.7,.3,1) both; }
+.auth-card .brand-mark { animation: popIn .5s cubic-bezier(.2,.7,.3,1) .08s both; }
+.auth-card > * { animation: fadeUp .45s cubic-bezier(.2,.7,.3,1) both; }
+.auth-card > *:nth-child(2) { animation-delay: .06s; }
+.auth-card > *:nth-child(3) { animation-delay: .12s; }
+.auth-card > *:nth-child(4) { animation-delay: .17s; }
+.auth-card > *:nth-child(5) { animation-delay: .22s; }
+.auth-card > *:nth-child(6) { animation-delay: .27s; }
+.auth-card > *:nth-child(7) { animation-delay: .32s; }
+.auth-card > *:nth-child(8) { animation-delay: .37s; }
+.auth-card > *:nth-child(9) { animation-delay: .42s; }
+
+/* Toast: slides/fades in from the bottom, fades out */
+.toast {
+  position: fixed; bottom: 22px; left: 50%; z-index: 9999;
+  transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+  background: var(--green-dark); color: #fff; font-family: inherit;
+  font-size: 14px; font-weight: 700; padding: 11px 20px; border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(10, 79, 58, .35); white-space: nowrap; max-width: 92vw;
+  transition: transform .3s cubic-bezier(.2,.7,.3,1), opacity .3s ease;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-delay: 0ms !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* Print: never capture an element mid-fade (would print blank) */
+@media print {
+  *, *::before, *::after { animation: none !important; opacity: 1 !important; transform: none !important; }
+}
+
 @media (max-width: 560px) {
   .form-grid { grid-template-columns: 1fr; }
   .stats { grid-template-columns: repeat(2, 1fr); }

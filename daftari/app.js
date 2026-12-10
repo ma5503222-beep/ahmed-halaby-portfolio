@@ -395,6 +395,22 @@
       done(ok);
     } catch (e) { done(false); }
   }
+  /* Toast: small confirmation that slides in from the bottom and fades out.
+     Lives on <body> (not #app) so it survives innerHTML re-renders. */
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = document.getElementById('daftari-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'daftari-toast';
+      t.className = 'toast';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
   async function loadAll() {
     var tid = teacher.id;
     data.groups = await call(function () { return DB.listGroups(tid); });
@@ -484,12 +500,12 @@
     app.innerHTML =
       '<div class="header"><div class="brand"><div class="brand-mark">د</div>' +
       '<div><h1>دفتري</h1><p>دفتر المعلم — طلابك ومجموعاتك وحضورك ودرجاتك في مكان واحد</p></div></div></div>' +
-      '<div class="card"><h3>⚙️ خطوة إعداد واحدة متبقية</h3>' +
+      '<div class="view"><div class="card"><h3>⚙️ خطوة إعداد واحدة متبقية</h3>' +
       '<p>الجداول لسه متعملتش في قاعدة البيانات. نفّذ ملف <b>supabase-schema.sql</b> مرة واحدة:</p>' +
       '<p class="note">1. افتح لوحة تحكم مشروع Supabase<br>2. من الشمال <b>SQL Editor</b> ← <b>New query</b><br>' +
       '3. افتح ملف <b>supabase-schema.sql</b> من مجلد النظام، انسخ كل محتواه والصقه في المحرر<br>4. اضغط <b>Run</b> — ثم أعد تحميل هذه الصفحة</p>' +
       (errMsg ? '<p class="note">تفاصيل الخطأ: ' + esc(errMsg) + '</p>' : '') +
-      '<button class="btn btn-primary" id="btn-retry-setup">إعادة المحاولة بعد تنفيذ الملف</button></div>';
+      '<button class="btn btn-primary" id="btn-retry-setup">إعادة المحاولة بعد تنفيذ الملف</button></div></div>';
     el('btn-retry-setup').onclick = function () { window.location.reload(); };
   }
 
@@ -521,16 +537,18 @@
   }
   function renderMain() {
     var h = headerHtml() + tabsHtml();
-    if (tab === 'home') h += renderDashboard();
-    else if (tab === 'groups') h += renderGroups();
-    else if (tab === 'students') h += renderStudents();
-    else if (tab === 'attendance') h += renderAttendance();
-    else if (tab === 'exams') h += renderExams();
-    else if (tab === 'schedule') h += renderSchedule();
-    else if (tab === 'reports') h += renderReports();
-    else if (tab === 'messages') h += renderMessages();
-    else if (tab === 'payments') h += renderPayments();
-    if (!useSupabase) h += '<div class="banner warn">وضع تجريبي محلي: البيانات محفوظة على جهازك فقط — نفّذ ملف supabase-schema.sql واملأ مفاتيح config.js لتعمل لكل الأجهزة.</div>';
+    var content = '';
+    if (tab === 'home') content += renderDashboard();
+    else if (tab === 'groups') content += renderGroups();
+    else if (tab === 'students') content += renderStudents();
+    else if (tab === 'attendance') content += renderAttendance();
+    else if (tab === 'exams') content += renderExams();
+    else if (tab === 'schedule') content += renderSchedule();
+    else if (tab === 'reports') content += renderReports();
+    else if (tab === 'messages') content += renderMessages();
+    else if (tab === 'payments') content += renderPayments();
+    if (!useSupabase) content += '<div class="banner warn">وضع تجريبي محلي: البيانات محفوظة على جهازك فقط — نفّذ ملف supabase-schema.sql واملأ مفاتيح config.js لتعمل لكل الأجهزة.</div>';
+    h += '<div class="view">' + content + '</div>';
     app.innerHTML = h;
     bindMain();
   }
@@ -539,7 +557,7 @@
     if (lo) lo.onclick = function () { clearSession(); renderAuth(); };
     var tabs = document.querySelectorAll('.tab');
     for (var i = 0; i < tabs.length; i++) {
-      tabs[i].onclick = function () { tab = this.getAttribute('data-tab'); renderMain(); };
+      tabs[i].onclick = function () { tab = this.getAttribute('data-tab'); renderMain(); window.scrollTo(0, 0); };
     }
     bindTab();
   }
@@ -910,6 +928,7 @@
         ui.attMarks = {};
         tab = 'attendance';
         renderMain();
+        window.scrollTo(0, 0);
       };
     }
     if (tab === 'groups') bindGroups();
@@ -941,6 +960,7 @@
         else { f.teacher_id = teacher.id; await call(function () { return DB.createGroup(f); }); }
         editingGroupId = null;
         await loadAll(); renderMain();
+        showToast('تم حفظ المجموعة ✓');
       } catch (err) { el('g-error').textContent = 'حدث خطأ: ' + err.message; sg.disabled = false; }
     };
     var eb = document.querySelectorAll('[data-edit-group]');
@@ -980,6 +1000,7 @@
         else { f.teacher_id = teacher.id; await call(function () { return DB.createStudent(f); }); }
         editingStudentId = null;
         await loadAll(); renderMain();
+        showToast('تم حفظ الطالب ✓');
       } catch (err) { el('s-error').textContent = 'حدث خطأ: ' + err.message; ss.disabled = false; }
     };
     var sch = el('st-search');
@@ -1027,6 +1048,7 @@
       try {
         await call(function () { return DB.saveAttendance(rows); });
         await loadAll(); renderMain();
+        showToast('تم حفظ التحضير ✓');
       } catch (err) { var e = el('at-error'); if (e) e.textContent = 'حدث خطأ: ' + err.message; sv.disabled = false; }
     };
   }
@@ -1046,7 +1068,7 @@
         total_mark: parseFloat(el('e-total').value) || 100
       };
       se.disabled = true;
-      try { await call(function () { return DB.createExam(f); }); await loadAll(); renderMain(); }
+      try { await call(function () { return DB.createExam(f); }); await loadAll(); renderMain(); showToast('تمت إضافة الامتحان ✓'); }
       catch (err) { el('e-error').textContent = 'حدث خطأ: ' + err.message; se.disabled = false; }
     };
     var ob = document.querySelectorAll('[data-open-exam]');
@@ -1087,6 +1109,7 @@
       try {
         if (rows.length) await call(function () { return DB.saveGrades(rows); });
         await loadAll(); renderMain();
+        showToast('تم حفظ الدرجات ✓');
       } catch (err) { var e2 = el('gr-error'); if (e2) e2.textContent = 'حدث خطأ: ' + err.message; sg.disabled = false; }
     };
   }
@@ -1135,6 +1158,7 @@
             return DB.savePayment({ teacher_id: teacher.id, student_id: sid, month: m, amount: fee, paid: paid, paid_date: paid ? todayStr() : null });
           });
           await loadAll(); renderMain();
+          showToast('تم تحديث الاشتراك ✓');
         } catch (err) { alert('حدث خطأ: ' + err.message); this.disabled = false; }
       };
     }
