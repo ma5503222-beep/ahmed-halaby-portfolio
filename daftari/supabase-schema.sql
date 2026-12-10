@@ -15,6 +15,7 @@ create table if not exists public.daftari_teachers (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   phone text not null unique,
+  email text,
   password_hash text not null,
   salt text not null,
   created_at timestamptz not null default now()
@@ -113,6 +114,9 @@ grant select, insert, update, delete on public.daftari_payments to anon, authent
 
 -- فهارس لتسريع البحث
 create index if not exists idx_daftari_teachers_phone on public.daftari_teachers(phone);
+
+-- لو الجداول اتعملت قبل إضافة عمود الإيميل، نفّذ السطر ده مرة واحدة:
+-- alter table public.daftari_teachers add column if not exists email text;
 create index if not exists idx_daftari_groups_teacher on public.daftari_groups(teacher_id);
 create index if not exists idx_daftari_students_teacher on public.daftari_students(teacher_id);
 create index if not exists idx_daftari_students_group on public.daftari_students(group_id);
