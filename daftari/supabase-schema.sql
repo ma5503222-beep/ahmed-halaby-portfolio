@@ -16,6 +16,7 @@ create table if not exists public.daftari_teachers (
   name text not null,
   phone text not null unique,
   email text,
+  subjects text,
   password_hash text not null,
   salt text not null,
   created_at timestamptz not null default now()
@@ -29,6 +30,7 @@ create table if not exists public.daftari_groups (
   level text,
   days text,
   session_time text,
+  slots jsonb,
   monthly_fee numeric not null default 0,
   created_at timestamptz not null default now()
 );
@@ -42,6 +44,9 @@ create table if not exists public.daftari_students (
   phone text,
   parent_phone text,
   notes text,
+  school text,
+  grade text,
+  opening_balance numeric not null default 0,
   created_at timestamptz not null default now()
 );
 
@@ -92,6 +97,18 @@ create table if not exists public.daftari_payments (
   unique (student_id, month)
 );
 
+-- 8) الحسابات (التوريدات والمصاريف الشهرية — دفتر التوريدات والمصاريف)
+create table if not exists public.daftari_ledger (
+  id uuid primary key default gen_random_uuid(),
+  teacher_id uuid not null,
+  kind text not null check (kind in ('توريد', 'مصروف')),
+  amount numeric not null default 0,
+  note text,
+  entry_date date,
+  month text not null,
+  created_at timestamptz not null default now()
+);
+
 -- ============================================================================
 -- إيقاف Row Level Security + صلاحيات الدخول بالمفتاح العام
 -- (بدون سطري الـ GRANT يظهر خطأ permission denied — لا تحذفهما)
@@ -103,6 +120,7 @@ alter table public.daftari_attendance disable row level security;
 alter table public.daftari_exams disable row level security;
 alter table public.daftari_grades disable row level security;
 alter table public.daftari_payments disable row level security;
+alter table public.daftari_ledger disable row level security;
 
 grant select, insert, update, delete on public.daftari_teachers to anon, authenticated;
 grant select, insert, update, delete on public.daftari_groups to anon, authenticated;
@@ -111,12 +129,19 @@ grant select, insert, update, delete on public.daftari_attendance to anon, authe
 grant select, insert, update, delete on public.daftari_exams to anon, authenticated;
 grant select, insert, update, delete on public.daftari_grades to anon, authenticated;
 grant select, insert, update, delete on public.daftari_payments to anon, authenticated;
+grant select, insert, update, delete on public.daftari_ledger to anon, authenticated;
 
 -- فهارس لتسريع البحث
 create index if not exists idx_daftari_teachers_phone on public.daftari_teachers(phone);
 
 -- لو الجداول اتعملت قبل إضافة عمود الإيميل، نفّذ السطر ده مرة واحدة:
 -- alter table public.daftari_teachers add column if not exists email text;
+-- لو الجداول اتعملت قبل v1.3، نفّذ الأسطر دي مرة واحدة (أو نفّذ ملف migrate-ledger.sql للحسابات):
+-- alter table public.daftari_teachers add column if not exists subjects text;
+-- alter table public.daftari_groups add column if not exists slots jsonb;
+-- alter table public.daftari_students add column if not exists school text;
+-- alter table public.daftari_students add column if not exists grade text;
+-- alter table public.daftari_students add column if not exists opening_balance numeric not null default 0;
 create index if not exists idx_daftari_groups_teacher on public.daftari_groups(teacher_id);
 create index if not exists idx_daftari_students_teacher on public.daftari_students(teacher_id);
 create index if not exists idx_daftari_students_group on public.daftari_students(group_id);
@@ -126,3 +151,5 @@ create index if not exists idx_daftari_exams_teacher on public.daftari_exams(tea
 create index if not exists idx_daftari_grades_exam on public.daftari_grades(exam_id);
 create index if not exists idx_daftari_payments_teacher on public.daftari_payments(teacher_id);
 create index if not exists idx_daftari_payments_month on public.daftari_payments(month);
+create index if not exists idx_daftari_ledger_teacher on public.daftari_ledger(teacher_id);
+create index if not exists idx_daftari_ledger_month on public.daftari_ledger(month);
