@@ -112,8 +112,8 @@
   var selectedId = null;
   var reportMonth = '';
   var SOURCES = ['مجلس الوزراء', 'الفرع مباشرة', 'سيستم التسجيل'];
-  var STATUSES = ['جديدة', 'قيد المعالجة', 'تم الرد', 'مغلقة'];
-  var STATUS_CLASS = { 'جديدة': 'new', 'قيد المعالجة': 'progress', 'تم الرد': 'replied', 'مغلقة': 'closed' };
+  var STATUSES = ['مفتوحة', 'متابعه', 'مقفوله'];
+  var STATUS_CLASS = { 'مفتوحة': 'new', 'متابعه': 'progress', 'مقفوله': 'closed' };
   var OUTCOMES = ['تم حل الشكوى لصالح الشاكي', 'تم الفحص والتوضيح للشاكي', 'تم تحويل الشكوى لجهة أخرى'];
   var WIZARD_STEPS = ['بيانات الشاكي', 'تفاصيل الشكوى', 'المتابعة'];
   var wiz = null; /* { step, editingId, data } */
@@ -146,7 +146,7 @@
   }
   function isOverdue(c) {
     if (!c.deadline) return false;
-    if (c.status === 'تم الرد' || c.status === 'مغلقة') return false;
+    if (c.status === 'مقفوله') return false;
     return c.deadline < todayStr();
   }
   function el(id) { return document.getElementById(id); }
@@ -218,10 +218,9 @@
     var overdue = all.filter(isOverdue);
     var h = '<div class="card"><h3>لوحة المتابعة</h3><div class="stat-grid">' +
       '<div class="stat"><b>' + all.length + '</b><span>إجمالي الشكاوى</span></div>' +
-      '<div class="stat"><b>' + count('جديدة') + '</b><span>جديدة</span></div>' +
-      '<div class="stat"><b>' + count('قيد المعالجة') + '</b><span>قيد المعالجة</span></div>' +
-      '<div class="stat"><b>' + count('تم الرد') + '</b><span>تم الرد</span></div>' +
-      '<div class="stat ok-stat"><b>' + count('مغلقة') + '</b><span>مغلقة</span></div>' +
+      '<div class="stat"><b>' + count('مفتوحة') + '</b><span>مفتوحة</span></div>' +
+      '<div class="stat"><b>' + count('متابعه') + '</b><span>متابعه</span></div>' +
+      '<div class="stat ok-stat"><b>' + count('مقفوله') + '</b><span>مقفوله</span></div>' +
       '<div class="stat' + (overdue.length ? ' alert' : '') + '"><b>' + overdue.length + '</b><span>متأخرة عن ميعاد الرد</span></div>' +
       '</div></div>';
     h += '<div class="card"><h3>متأخرة عن ميعاد الرد (' + overdue.length + ')</h3>';
@@ -299,12 +298,16 @@
       '<h4>الإجراء المتخذ</h4><p style="font-size:15px;white-space:pre-wrap">' + esc(c.action_taken || '—') + '</p>' +
       (c.reply_text ? '<h4>الرد الرسمي المحفوظ</h4><p class="saved-reply">' + esc(c.reply_text) + '</p>' : '') +
       (c.notes ? '<h4>ملاحظات</h4><p style="font-size:15px;white-space:pre-wrap">' + esc(c.notes) + '</p>' : '') +
-      '<div class="flex-row" style="margin-top:14px">' +
-      '<button class="btn btn-primary" id="btn-edit-complaint" style="width:auto">✏️ تعديل بيانات الشكوى</button>' +
-      '<button class="btn btn-danger" id="btn-del-complaint" style="width:auto">حذف الشكوى</button>' +
-      '</div></div>';
+      (c.status === 'مقفوله'
+        ? '<div class="flex-row" style="margin-top:14px"><button class="btn btn-primary" id="btn-reopen-complaint" style="width:auto">🔓 إعادة فتح الشكوى</button></div>' +
+          '<p class="note" style="margin-top:8px">هذه الشكوى مقفوله — السجل نهائي ولا يمكن تعديله. لإجراء أي تغيير أعد فتحها أولًا.</p>'
+        : '<div class="flex-row" style="margin-top:14px">' +
+          '<button class="btn btn-primary" id="btn-edit-complaint" style="width:auto">✏️ تعديل بيانات الشكوى</button>' +
+          '<button class="btn btn-danger" id="btn-del-complaint" style="width:auto">حذف الشكوى</button>' +
+          '</div>') + '</div>';
 
-    /* --- Reply builder --- */
+    /* --- Reply builder --- (hidden while the complaint is مقفوله — locked record) */
+    if (c.status !== 'مقفوله') {
     h += '<div class="card"><h3>توليد الرد الرسمي على الشاكي</h3>' +
       '<p class="note" style="margin-bottom:12px">اختر نتيجة الفحص، وسيولّد النظام الرد الرسمي جاهزًا للإرسال — راجعه وعدّله قبل الحفظ.</p>' +
       '<div class="form-error" id="reply-error"></div>' +
@@ -323,8 +326,9 @@
       '<button class="btn btn-gold-outline" id="btn-copy-reply" style="width:auto">📋 نسخ الرد</button>' +
       '<button class="btn btn-green" id="btn-save-reply" style="width:auto">حفظ الرد في الشكوى</button>' +
       '</div>' +
-      '<div class="form-group" style="margin-top:10px;margin-bottom:0"><label style="font-weight:400"><input type="checkbox" id="rp-mark-replied" checked style="width:auto"> تغيير الحالة إلى «تم الرد» عند الحفظ</label></div>' +
+      '<div class="form-group" style="margin-top:10px;margin-bottom:0"><label style="font-weight:400"><input type="checkbox" id="rp-mark-replied" checked style="width:auto"> تغيير الحالة إلى «متابعه» عند الحفظ</label></div>' +
       '</div></div>';
+    }
     return h;
   }
 
@@ -334,12 +338,13 @@
       complaint_number: '', source: SOURCES[0], received_date: todayStr(),
       citizen_name: '', citizen_phone: '',
       subject: '', details: '', department: '',
-      status: 'جديدة', deadline: '', action_taken: '', notes: '', reply_text: ''
+      status: 'مفتوحة', deadline: '', action_taken: '', notes: '', reply_text: ''
     };
   }
   function openWizard(editingId, data) {
     if (editingId) {
       var c = findComplaint(data, editingId);
+      if (c && c.status === 'مقفوله') { alert('هذه الشكوى مقفوله ولا يمكن تعديلها — أعد فتحها أولًا.'); return; }
       wiz = {
         step: 1, editingId: editingId,
         data: {
@@ -347,7 +352,7 @@
           received_date: c.received_date || todayStr(), citizen_name: c.citizen_name || '',
           citizen_phone: c.citizen_phone || '', subject: c.subject || '',
           details: c.details || '', department: c.department || '',
-          status: c.status || 'جديدة', deadline: c.deadline || '',
+          status: c.status || 'مفتوحة', deadline: c.deadline || '',
           action_taken: c.action_taken || '', notes: c.notes || '', reply_text: c.reply_text || ''
         }
       };
@@ -532,6 +537,44 @@
     } catch (e) { done(false); }
   }
 
+  /* ---------------- Month-end Excel export ---------------- */
+  var XLSX_HEADERS = ['رقم الشكوى', 'المصدر', 'تاريخ الورود', 'اسم الشاكي', 'تليفون الشاكي', 'موضوع الشكوى', 'تفاصيلها', 'القسم/الجهة', 'الحالة', 'ميعاد الرد', 'الإجراء المتخذ', 'نص الرد الرسمي', 'ملاحظات'];
+  function exportMonthXlsx(data) {
+    var hint = el('hint-export');
+    var setHint = function (t) { if (hint) hint.textContent = t; };
+    if (!window.XLSX) { setHint('تعذر تحميل مكتبة Excel — تحقق من الاتصال بالإنترنت وأعد تحميل الصفحة'); return; }
+    var m = (el('rep-month') && el('rep-month').value) || reportMonth || monthStr();
+    var p = String(m).split('-');
+    if (p.length !== 2) { setHint('اختر الشهر أولًا'); return; }
+    var monthList = data.complaints.filter(function (c) {
+      return (c.received_date || '').slice(0, 7) === m;
+    });
+    if (!monthList.length) { setHint('لا توجد شكاوى في هذا الشهر'); return; }
+    var rows = monthList.map(function (c) {
+      return {
+        'رقم الشكوى': c.complaint_number || '',
+        'المصدر': c.source || '',
+        'تاريخ الورود': c.received_date || '',
+        'اسم الشاكي': c.citizen_name || '',
+        'تليفون الشاكي': c.citizen_phone || '',
+        'موضوع الشكوى': c.subject || '',
+        'تفاصيلها': c.details || '',
+        'القسم/الجهة': c.department || '',
+        'الحالة': c.status || '',
+        'ميعاد الرد': c.deadline || '',
+        'الإجراء المتخذ': c.action_taken || '',
+        'نص الرد الرسمي': c.reply_text || '',
+        'ملاحظات': c.notes || ''
+      };
+    });
+    var ws = window.XLSX.utils.json_to_sheet(rows, { header: XLSX_HEADERS });
+    ws['!cols'] = [{ wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 20 }, { wch: 14 }, { wch: 28 }, { wch: 40 }, { wch: 16 }, { wch: 10 }, { wch: 12 }, { wch: 30 }, { wch: 40 }, { wch: 20 }];
+    var wb = window.XLSX.utils.book_new();
+    window.XLSX.utils.book_append_sheet(wb, ws, 'شكاوى الشهر');
+    window.XLSX.writeFile(wb, 'شكاوى-شهر-' + p[1] + '-' + p[0] + '.xlsx');
+    setHint('');
+  }
+
   /* ---------------- Monthly report (Central Administration, Cairo) ---------------- */
   function reportHtml(data) {
     if (!reportMonth) reportMonth = monthStr();
@@ -547,8 +590,8 @@
       if (bySource[c.source] != null) bySource[c.source]++;
       if (byStatus[c.status] != null) byStatus[c.status]++;
     });
-    var resolved = (byStatus['تم الرد'] || 0) + (byStatus['مغلقة'] || 0);
-    var pending = (byStatus['جديدة'] || 0) + (byStatus['قيد المعالجة'] || 0);
+    var resolved = (byStatus['مقفوله'] || 0);
+    var pending = (byStatus['مفتوحة'] || 0) + (byStatus['متابعه'] || 0);
     var overdue = monthList.filter(isOverdue).length;
 
     var h = '<div class="card" id="report-card">' +
@@ -558,8 +601,8 @@
       '<p>شهر ' + fmtMonth(m) + '</p></div>' +
       '<div class="stat-grid">' +
       '<div class="stat"><b>' + monthList.length + '</b><span>إجمالي شكاوى الشهر</span></div>' +
-      '<div class="stat ok-stat"><b>' + resolved + '</b><span>تم الرد عليها / مغلقة</span></div>' +
-      '<div class="stat"><b>' + pending + '</b><span>قيد المعالجة / جديدة</span></div>' +
+      '<div class="stat ok-stat"><b>' + resolved + '</b><span>مقفوله (اتحلت)</span></div>' +
+      '<div class="stat"><b>' + pending + '</b><span>مفتوحة / متابعه</span></div>' +
       '<div class="stat' + (overdue ? ' alert' : '') + '"><b>' + overdue + '</b><span>متأخرة عن ميعاد الرد</span></div>' +
       '</div>' +
       '<h4>حسب المصدر</h4>' +
@@ -586,8 +629,9 @@
       '</div>' +
       '<div class="card no-print"><h3>خيارات التقرير</h3>' +
       '<div class="flex-row"><div class="form-group"><label>الشهر</label><input id="rep-month" type="month" value="' + m + '"></div>' +
-      '<div class="form-group" style="flex:0 0 auto;align-self:flex-end"><button class="btn btn-primary" id="btn-print-report" style="width:auto">🖨️ طباعة التقرير</button></div></div>' +
-      '<p class="note">الطباعة تشمل التقرير فقط (الملخص وبيان الشكاوى)، دون أزرار أو قوائم الموقع.</p></div>';
+      '<div class="form-group" style="flex:0 0 auto;align-self:flex-end"><button class="btn btn-primary" id="btn-print-report" style="width:auto">🖨️ طباعة التقرير</button></div>' +
+      '<div class="form-group" style="flex:0 0 auto;align-self:flex-end"><button class="btn btn-primary" id="btn-export-xlsx" style="width:auto">📥 تحميل شيت الشهر Excel</button></div></div>' +
+      '<p class="note">الطباعة تشمل التقرير فقط (الملخص وبيان الشكاوى)، دون أزرار أو قوائم الموقع. زر «تحميل شيت الشهر Excel» ينزّل شكاوى الشهر المختار في ملف Excel بكل البيانات.</p><span class="fmt-hint" id="hint-export"></span></div>';
     return h;
   }
 
@@ -638,6 +682,8 @@
     if ((f = el('rep-month'))) f.onchange = function () { reportMonth = f.value; renderMain(); };
     var bp = el('btn-print-report');
     if (bp) bp.onclick = function () { window.print(); };
+    var bx = el('btn-export-xlsx');
+    if (bx) bx.onclick = function () { exportMonthXlsx(data); };
 
     var backBtn = el('btn-back-list');
     if (backBtn) backBtn.onclick = function () { selectedId = null; renderMain(); };
@@ -752,6 +798,13 @@
         renderMain();
       } catch (err) { alert('حدث خطأ: ' + err.message); }
     };
+    var bReopen = el('btn-reopen-complaint');
+    if (bReopen) bReopen.onclick = async function () {
+      try {
+        await call(function () { return DB.updateComplaint(selectedId, { status: 'متابعه' }); });
+        renderMain();
+      } catch (err) { alert('حدث خطأ: ' + err.message); }
+    };
 
     /* --- Reply builder --- */
     var outcomeSel = el('rp-outcome');
@@ -786,7 +839,7 @@
       };
       if (el('rp-mark-replied').checked) {
         var c = findComplaint(data, selectedId);
-        if (c && (c.status === 'جديدة' || c.status === 'قيد المعالجة')) fields.status = 'تم الرد';
+        if (c && (c.status === 'مفتوحة' || c.status === 'متابعه')) fields.status = 'متابعه';
       }
       bSaveReply.disabled = true;
       try {

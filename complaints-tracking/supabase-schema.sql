@@ -20,7 +20,7 @@ create table if not exists public.complaints (
   subject text not null,
   details text,
   department text,
-  status text not null default 'جديدة' check (status in ('جديدة', 'قيد المعالجة', 'تم الرد', 'مغلقة')),
+  status text not null default 'مفتوحة' check (status in ('مفتوحة', 'متابعه', 'مقفوله')),
   deadline date,
   action_taken text,
   reply_text text,
