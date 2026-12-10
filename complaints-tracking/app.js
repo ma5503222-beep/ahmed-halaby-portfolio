@@ -315,7 +315,10 @@
       '<div class="form-group" id="rp-entity-wrap" style="display:none"><label>الجهة المحول إليها</label><input id="rp-entity" type="text" placeholder="مثال: إدارة المستفيدين — الإدارة المركزية بالقاهرة"></div>' +
       '<div class="form-group"><label>الإجراء المتخذ / نتيجة الفحص (يظهر داخل الرد)</label><textarea id="rp-action" rows="2" placeholder="اكتب باختصار ما تم في الشكوى…">' + esc(c.action_taken || '') + '</textarea></div>' +
       '<button class="btn btn-primary" id="btn-gen-reply" style="width:auto">توليد الرد الرسمي</button>' +
-      '<div class="form-group" style="margin-top:12px"><label>نص الرد الرسمي</label><textarea id="rp-text" class="reply-text" placeholder="اضغط «توليد الرد الرسمي» وسيظهر النص هنا…">' + esc(c.reply_text || '') + '</textarea></div>' +
+      '<div class="form-group" style="margin-top:12px"><label>نص الرد الرسمي</label><textarea id="rp-text" class="reply-text" placeholder="اكتب الرد بكلماتك أنت، أو اضغط «توليد الرد الرسمي» وسيظهر النص هنا…">' + esc(c.reply_text || '') + '</textarea>' +
+      '<div class="fmt-row"><button type="button" class="btn btn-gold-outline btn-sm" id="btn-fmt-reply" style="width:auto">✨ نسّق الرد رسميًا</button>' +
+      '<a href="#" id="lnk-undo-reply" class="undo-link" style="display:none">↩ تراجع</a>' +
+      '<span class="fmt-hint" id="hint-reply"></span></div></div>' +
       '<div class="flex-row">' +
       '<button class="btn btn-gold-outline" id="btn-copy-reply" style="width:auto">📋 نسخ الرد</button>' +
       '<button class="btn btn-green" id="btn-save-reply" style="width:auto">حفظ الرد في الشكوى</button>' +
@@ -331,7 +334,7 @@
       complaint_number: '', source: SOURCES[0], received_date: todayStr(),
       citizen_name: '', citizen_phone: '',
       subject: '', details: '', department: '',
-      status: 'جديدة', deadline: '', action_taken: '', notes: ''
+      status: 'جديدة', deadline: '', action_taken: '', notes: '', reply_text: ''
     };
   }
   function openWizard(editingId, data) {
@@ -345,7 +348,7 @@
           citizen_phone: c.citizen_phone || '', subject: c.subject || '',
           details: c.details || '', department: c.department || '',
           status: c.status || 'جديدة', deadline: c.deadline || '',
-          action_taken: c.action_taken || '', notes: c.notes || ''
+          action_taken: c.action_taken || '', notes: c.notes || '', reply_text: c.reply_text || ''
         }
       };
     } else {
@@ -380,7 +383,10 @@
         '<div class="form-group"><label>رقم تليفون الشاكي (اختياري)</label><input id="wz-phone" type="tel" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx" value="' + esc(d.citizen_phone) + '"></div>';
     } else if (wiz.step === 2) {
       h += '<div class="form-group"><label>موضوع الشكوى *</label><input id="wz-subject" type="text" placeholder="موضوع الشكوى باختصار" value="' + esc(d.subject) + '"></div>' +
-        '<div class="form-group"><label>تفاصيل الشكوى</label><textarea id="wz-details" rows="4" placeholder="تفاصيل ما ذكره الشاكي…">' + esc(d.details) + '</textarea></div>' +
+        '<div class="form-group"><label>تفاصيل الشكوى</label><textarea id="wz-details" rows="4" placeholder="اكتب المشكلة بكلماتك أنت، حتى لو بالعامية…">' + esc(d.details) + '</textarea>' +
+        '<div class="fmt-row"><button type="button" class="btn btn-gold-outline btn-sm" id="btn-fmt-details" style="width:auto">✨ نسّق الصياغة رسميًا</button>' +
+        '<a href="#" id="lnk-undo-details" class="undo-link" style="display:none">↩ تراجع</a>' +
+        '<span class="fmt-hint" id="hint-details"></span></div></div>' +
         '<div class="form-group"><label>القسم / الجهة المعنية داخل الفرع</label><input id="wz-dept" type="text" placeholder="مثال: وحدة طب أسرة الدولي" value="' + esc(d.department) + '"></div>';
     } else {
       h += '<div class="flex-row">' +
@@ -389,6 +395,10 @@
         '</select></div>' +
         '<div class="form-group"><label>ميعاد الرد</label><input id="wz-deadline" type="date" value="' + esc(d.deadline) + '"></div></div>' +
         '<div class="form-group"><label>الإجراء المتخذ (إن وُجد)</label><textarea id="wz-action" rows="2">' + esc(d.action_taken) + '</textarea></div>' +
+        '<div class="form-group"><label>نص الرد الرسمي (اختياري)</label><textarea id="wz-reply" rows="3" placeholder="اكتب الرد بكلماتك أنت، حتى لو بالعامية…">' + esc(d.reply_text) + '</textarea>' +
+        '<div class="fmt-row"><button type="button" class="btn btn-gold-outline btn-sm" id="btn-fmt-reply-wz" style="width:auto">✨ نسّق الرد رسميًا</button>' +
+        '<a href="#" id="lnk-undo-reply-wz" class="undo-link" style="display:none">↩ تراجع</a>' +
+        '<span class="fmt-hint" id="hint-reply-wz"></span></div></div>' +
         '<div class="form-group"><label>ملاحظات</label><textarea id="wz-notes" rows="2">' + esc(d.notes) + '</textarea></div>' +
         '<div class="banner info" style="margin-bottom:0">📌 <b>مراجعة سريعة قبل الحفظ:</b> الشكوى رقم <b dir="ltr">' + esc(d.complaint_number || '—') + '</b> — ' + esc(d.citizen_name || '—') + ' — ' + esc(d.subject || '—') + ' (' + esc(d.source || '') + ')</div>';
     }
@@ -426,6 +436,7 @@
       d.status = el('wz-status').value;
       d.deadline = el('wz-deadline').value || '';
       d.action_taken = el('wz-action').value.trim();
+      d.reply_text = el('wz-reply').value.trim();
       d.notes = el('wz-notes').value.trim();
     }
   }
@@ -447,7 +458,7 @@
       citizen_name: d.citizen_name, citizen_phone: d.citizen_phone || null,
       subject: d.subject, details: d.details || null, department: d.department || null,
       status: d.status, deadline: d.deadline || null,
-      action_taken: d.action_taken || null, reply_text: undefined, notes: d.notes || null
+      action_taken: d.action_taken || null, reply_text: d.reply_text || null, notes: d.notes || null
     };
   }
 
@@ -472,6 +483,35 @@
         (action ? '\nوقد تم اتخاذ الإجراء التالي: ' + action + '.' : '');
     }
     return salutation + '\n' + intro + '\n' + ref + '\n' + body + '\n' + closing;
+  }
+
+  /* ---------------- تنسيق رسمي داخل النظام ---------------- */
+  /* أحمد يكتب المشكلة والرد بكلماته هو (حتى لو بالعامية) داخل النظام،
+     والزران دول ينسّقان النص إلى صيغة رسمية — النص يبقى قابلًا للتعديل بعدها. */
+  var undoDetails = null;   /* نص التفاصيل الأصلي قبل التنسيق */
+  var undoReplyWz = null;   /* نص الرد الأصلي في المعالج قبل التنسيق */
+  var undoReplyView = null; /* نص الرد الأصلي في صفحة الشكوى قبل التنسيق */
+
+  function cleanInline(raw) {
+    return (raw || '').replace(/\s+/g, ' ').trim();
+  }
+  function formatProblemText(raw) {
+    var t = cleanInline(raw);
+    if (!t) return '';
+    t = 'تتلخص الشكوى في أن ' + t;
+    if (!/[.؟!:]$/ .test(t)) t += '.';
+    return t;
+  }
+  function formatReplyLetter(raw, c) {
+    var body = (raw || '').replace(/[ \t ]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    if (!body) return '';
+    return 'السيد/ة ' + (c.citizen_name || 'المحترم/ة') + '، تحية طيبة وبعد،' +
+      '\nبالإشارة إلى الشكوى رقم ' + (c.complaint_number || '') +
+      ' الواردة بتاريخ ' + fmtDate(c.received_date) +
+      ' بشأن ' + (c.subject || '') + '، نحيط سيادتكم علمًا بما يلي:' +
+      '\n' + body +
+      '\nوتفضلوا بقبول فائق الاحترام،' +
+      '\nإدارة الشكاوى — فرع الأقصر';
   }
 
   function copyText(text, done) {
@@ -627,7 +667,7 @@
       bSaveWiz.disabled = true;
       try {
         var payload = wizardPayload();
-        delete payload.reply_text;
+        if (wiz.editingId && !payload.reply_text) delete payload.reply_text;
         if (wiz.editingId) {
           await call(function () { return DB.updateComplaint(wiz.editingId, payload); });
           selectedId = wiz.editingId;
@@ -639,6 +679,65 @@
         tab = 'complaints';
         renderMain();
       } catch (err) { showError('حدث خطأ: ' + err.message); bSaveWiz.disabled = false; }
+    };
+
+    /* --- Format formally (in-system) --- */
+    var bFmtD = el('btn-fmt-details');
+    if (bFmtD) bFmtD.onclick = function () {
+      var ta = el('wz-details');
+      var hint = el('hint-details');
+      var raw = ta.value;
+      if (!raw.trim()) { hint.textContent = 'اكتب تفاصيل الشكوى أولًا'; return; }
+      if (raw.indexOf('تتلخص الشكوى في أن') === 0) { hint.textContent = 'تم تنسيق الصياغة بالفعل'; return; }
+      undoDetails = raw;
+      ta.value = formatProblemText(raw);
+      hint.textContent = '';
+      el('lnk-undo-details').style.display = '';
+    };
+    var uD = el('lnk-undo-details');
+    if (uD) uD.onclick = function (ev) {
+      ev.preventDefault();
+      if (undoDetails !== null) { el('wz-details').value = undoDetails; undoDetails = null; }
+      el('lnk-undo-details').style.display = 'none';
+    };
+    var bFmtRW = el('btn-fmt-reply-wz');
+    if (bFmtRW) bFmtRW.onclick = function () {
+      var ta = el('wz-reply');
+      var hint = el('hint-reply-wz');
+      var raw = ta.value;
+      if (!raw.trim()) { hint.textContent = 'اكتب الرد أولًا'; return; }
+      if (raw.indexOf('تحية طيبة وبعد') !== -1) { hint.textContent = 'الرد منسق بالفعل'; return; }
+      readWizardStep();
+      undoReplyWz = raw;
+      ta.value = formatReplyLetter(raw, wiz.data);
+      hint.textContent = '';
+      el('lnk-undo-reply-wz').style.display = '';
+    };
+    var uRW = el('lnk-undo-reply-wz');
+    if (uRW) uRW.onclick = function (ev) {
+      ev.preventDefault();
+      if (undoReplyWz !== null) { el('wz-reply').value = undoReplyWz; undoReplyWz = null; }
+      el('lnk-undo-reply-wz').style.display = 'none';
+    };
+    var bFmtR = el('btn-fmt-reply');
+    if (bFmtR) bFmtR.onclick = function () {
+      var c = findComplaint(data, selectedId);
+      if (!c) return;
+      var ta = el('rp-text');
+      var hint = el('hint-reply');
+      var raw = ta.value;
+      if (!raw.trim()) { hint.textContent = 'اكتب الرد أولًا'; return; }
+      if (raw.indexOf('تحية طيبة وبعد') !== -1) { hint.textContent = 'الرد منسق بالفعل'; return; }
+      undoReplyView = raw;
+      ta.value = formatReplyLetter(raw, c);
+      hint.textContent = '';
+      el('lnk-undo-reply').style.display = '';
+    };
+    var uR = el('lnk-undo-reply');
+    if (uR) uR.onclick = function (ev) {
+      ev.preventDefault();
+      if (undoReplyView !== null) { el('rp-text').value = undoReplyView; undoReplyView = null; }
+      el('lnk-undo-reply').style.display = 'none';
     };
 
     /* --- Detail: edit & delete --- */
