@@ -46,6 +46,10 @@ create table if not exists public.complaints (
 alter table public.complaints_users disable row level security;
 alter table public.complaints disable row level security;
 
+-- صلاحيات الدخول للموقع بالمفتاح العام (بدونها يظهر خطأ permission denied)
+grant select, insert, update, delete on public.complaints_users to anon, authenticated;
+grant select, insert, update, delete on public.complaints to anon, authenticated;
+
 -- فهارس لتسريع البحث
 create index if not exists idx_complaints_users_username on public.complaints_users(username);
 create index if not exists idx_complaints_number on public.complaints(complaint_number);
