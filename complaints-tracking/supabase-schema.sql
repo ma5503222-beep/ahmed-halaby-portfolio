@@ -5,19 +5,11 @@
 --             ← New query ← الصق هذا الملف كاملًا ← اضغط Run
 -- ============================================================================
 -- الجداول تبدأ فارغة تمامًا (بدون أي شكاوى وهمية) — المدير يضيفها من الموقع.
+-- النظام بلا تسجيل دخول: اللينك يفتح النظام مباشرة، فلا يوجد جدول حسابات.
+-- ملاحظة: جدول complaints_users القديم (من النسخة الأولى) يبقى في قاعدة
+-- البيانات كما هو دون استخدام — لا حاجة لحذفه.
 
--- 1) حساب الدخول (مدير واحد: مدير إدارة الشكاوى)
-create table if not exists public.complaints_users (
-  id uuid primary key default gen_random_uuid(),
-  username text not null unique,
-  password_hash text not null,
-  salt text not null,
-  role text not null default 'admin' check (role in ('admin')),
-  display_name text not null,
-  created_at timestamptz not null default now()
-);
-
--- 2) الشكاوى
+-- الشكاوى
 create table if not exists public.complaints (
   id uuid primary key default gen_random_uuid(),
   complaint_number text not null,
@@ -38,20 +30,16 @@ create table if not exists public.complaints (
 );
 
 -- ============================================================================
--- الأمان: هذا نظام داخلي صغير، والدخول يتم بحساب ينشئه المدير فقط
--- (لا يوجد تسجيل ذاتي من الموقع). لذلك نوقف Row Level Security ونعتمد على
--- فحوصات الصلاحيات داخل التطبيق نفسه، والمفتاح المستخدم هو anon key
--- (مفتاح عام آمن للنشر — لا تستخدم service_role key أبدًا في الموقع).
+-- الأمان: هذا نظام داخلي صغير بلا حسابات دخول. لذلك نوقف Row Level Security
+-- ونعتمد على المفتاح العام (anon key) الآمن للنشر — لا تستخدم
+-- service_role key أبدًا في الموقع.
 -- ============================================================================
-alter table public.complaints_users disable row level security;
 alter table public.complaints disable row level security;
 
 -- صلاحيات الدخول للموقع بالمفتاح العام (بدونها يظهر خطأ permission denied)
-grant select, insert, update, delete on public.complaints_users to anon, authenticated;
 grant select, insert, update, delete on public.complaints to anon, authenticated;
 
 -- فهارس لتسريع البحث
-create index if not exists idx_complaints_users_username on public.complaints_users(username);
 create index if not exists idx_complaints_number on public.complaints(complaint_number);
 create index if not exists idx_complaints_citizen on public.complaints(citizen_name);
 create index if not exists idx_complaints_status on public.complaints(status);

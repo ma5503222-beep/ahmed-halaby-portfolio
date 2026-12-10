@@ -1,94 +1,24 @@
 /* ============================================================================
    نظام متابعة الشكاوى — الهيئة العامة للتأمين الصحي الشامل — فرع الأقصر
    نسخة موقع مستقل (Static) + Supabase كقاعدة بيانات مشتركة
-   - كلمات السر: SHA-256 مملّح مكتوب بالكود نفسه (بدون crypto.subtle
-     حتى يعمل في WebView الآيفون والسياقات غير الآمنة)
-   - التخزين: sessionStorage محمي بـ try/catch (قد يرفضه WebView)
+   - بلا تسجيل دخول: اللينك يفتح النظام مباشرة (مستخدم واحد: مدير الإدارة)
+   - تسجيل الشكوى خطوة بخطوة (معالج من 3 خطوات) بدل النموذج الطويل
    - بدون مفاتيح Supabase يعمل "وضع تجريبي محلي" (localStorage)
-     لاختبار شاشة الدخول، مع تنبيه واضح.
+     لاختبار الشاشات، مع تنبيه واضح.
    - الجداول تبدأ فارغة تمامًا — لا توجد أي شكاوى وهمية.
    ============================================================================ */
 (function () {
   'use strict';
 
-  /* ---------------- SHA-256 (Pure JS) ---------------- */
-  var K256 = [
-    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
-  ];
-  function rr(x, n) { return (x >>> n) | (x << (32 - n)); }
-  function sha256Hex(str) {
-    var utf8 = unescape(encodeURIComponent(str));
-    var bytes = [];
-    for (var i = 0; i < utf8.length; i++) bytes.push(utf8.charCodeAt(i));
-    var bitLen = bytes.length * 8;
-    bytes.push(0x80);
-    while (bytes.length % 64 !== 56) bytes.push(0);
-    var high = Math.floor(bitLen / 0x100000000), low = bitLen >>> 0;
-    bytes.push((high >>> 24) & 255, (high >>> 16) & 255, (high >>> 8) & 255, high & 255,
-               (low >>> 24) & 255, (low >>> 16) & 255, (low >>> 8) & 255, low & 255);
-    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-    for (var off = 0; off < bytes.length; off += 64) {
-      var w = new Array(64);
-      for (var t = 0; t < 16; t++)
-        w[t] = (bytes[off + t * 4] << 24) | (bytes[off + t * 4 + 1] << 16) | (bytes[off + t * 4 + 2] << 8) | bytes[off + t * 4 + 3];
-      for (t = 16; t < 64; t++) {
-        var s0 = rr(w[t - 15], 7) ^ rr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
-        var s1 = rr(w[t - 2], 17) ^ rr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
-        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
-      }
-      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
-      for (t = 0; t < 64; t++) {
-        var S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25);
-        var ch = (e & f) ^ (~e & g);
-        var t1 = (h + S1 + ch + K256[t] + w[t]) | 0;
-        var S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22);
-        var maj = (a & b) ^ (a & c) ^ (b & c);
-        var t2 = (S0 + maj) | 0;
-        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
-      }
-      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
-      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
-    }
-    return H.map(function (x) { return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
-  }
-  function randomSalt() {
-    var s = '';
-    try {
-      if (window.crypto && window.crypto.getRandomValues) {
-        var arr = new Uint8Array(16);
-        window.crypto.getRandomValues(arr);
-        for (var i = 0; i < arr.length; i++) s += ('0' + arr[i].toString(16)).slice(-2);
-        return s;
-      }
-    } catch (e) { /* fallback below */ }
-    for (var j = 0; j < 32; j++) s += Math.floor(Math.random() * 16).toString(16);
-    return s;
-  }
-  function hashPassword(password, salt) { return sha256Hex(salt + ':' + password); }
-
   /* ---------------- Safe storage (WebView-proof) ---------------- */
   var memStore = {};
   function storeSet(key, value) {
-    try { sessionStorage.setItem(key, value); return; } catch (e) {}
     try { localStorage.setItem(key, value); return; } catch (e) {}
     memStore[key] = value;
   }
   function storeGet(key) {
-    try { var v = sessionStorage.getItem(key); if (v !== null) return v; } catch (e) {}
     try { var w = localStorage.getItem(key); if (w !== null) return w; } catch (e) {}
     return memStore[key] || null;
-  }
-  function storeDel(key) {
-    try { sessionStorage.removeItem(key); } catch (e) {}
-    try { localStorage.removeItem(key); } catch (e) {}
-    delete memStore[key];
   }
 
   /* ---------------- Config & mode ---------------- */
@@ -102,47 +32,23 @@
     catch (e) { useSupabase = false; }
   }
 
-  /* ---------------- Data layer ---------------- */
+  /* ---------------- Data layer (complaints only) ---------------- */
   function newId() { return 'id-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e9).toString(36); }
 
   /* --- Local mock (وضع تجريبي محلي) --- */
-  var LOCAL_KEY = 'complaints_system_local_v1';
+  var LOCAL_KEY = 'complaints_system_local_v2';
   function localLoad() {
     try {
       var raw = localStorage.getItem(LOCAL_KEY);
       if (raw) return JSON.parse(raw);
     } catch (e) {}
-    return { users: [], complaints: [] };
+    return { complaints: [] };
   }
   function localSave(data) {
     try { localStorage.setItem(LOCAL_KEY, JSON.stringify(data)); } catch (e) { memStore[LOCAL_KEY] = JSON.stringify(data); }
   }
   var LocalDB = {
     mode: 'local',
-    getAdmin: function () {
-      var d = localLoad();
-      for (var i = 0; i < d.users.length; i++) if (d.users[i].role === 'admin') return d.users[i];
-      return null;
-    },
-    getUserByUsername: function (u) {
-      var d = localLoad();
-      for (var i = 0; i < d.users.length; i++) if (d.users[i].username === u) return d.users[i];
-      return null;
-    },
-    getUserById: function (id) {
-      var d = localLoad();
-      for (var i = 0; i < d.users.length; i++) if (d.users[i].id === id) return d.users[i];
-      return null;
-    },
-    createUser: function (u) { var d = localLoad(); u.id = newId(); d.users.push(u); localSave(d); return u; },
-    updateUser: function (id, f) {
-      var d = localLoad();
-      for (var i = 0; i < d.users.length; i++) if (d.users[i].id === id) {
-        for (var k in f) d.users[i][k] = f[k];
-        localSave(d); return d.users[i];
-      }
-      return null;
-    },
     listComplaints: function () { return localLoad().complaints.slice().sort(function (a, b) { return (b.created_at || '').localeCompare(a.created_at || ''); }); },
     getComplaint: function (id) {
       var d = localLoad();
@@ -170,31 +76,6 @@
   function sbRow(table) { return sb.from(table); }
   var SupaDB = {
     mode: 'supabase',
-    getAdmin: async function () {
-      var r = await sbRow('complaints_users').select('*').eq('role', 'admin').limit(1).maybeSingle();
-      if (r.error) throw new Error(r.error.message);
-      return r.data;
-    },
-    getUserByUsername: async function (u) {
-      var r = await sbRow('complaints_users').select('*').eq('username', u).limit(1).maybeSingle();
-      if (r.error) throw new Error(r.error.message);
-      return r.data;
-    },
-    getUserById: async function (id) {
-      var r = await sbRow('complaints_users').select('*').eq('id', id).limit(1).maybeSingle();
-      if (r.error) throw new Error(r.error.message);
-      return r.data;
-    },
-    createUser: async function (u) {
-      var r = await sbRow('complaints_users').insert(u).select().single();
-      if (r.error) throw new Error(r.error.message);
-      return r.data;
-    },
-    updateUser: async function (id, f) {
-      var r = await sbRow('complaints_users').update(f).eq('id', id).select().single();
-      if (r.error) throw new Error(r.error.message);
-      return r.data;
-    },
     listComplaints: async function () {
       var r = await sbRow('complaints').select('*').order('created_at', { ascending: false });
       if (r.error) throw new Error(r.error.message);
@@ -226,7 +107,6 @@
   function call(fn) { var v = fn(); return (v && typeof v.then === 'function') ? v : Promise.resolve(v); }
 
   /* ---------------- App state ---------------- */
-  var currentUser = null;
   var tab = 'home';
   var filters = { status: '', source: '', search: '' };
   var selectedId = null;
@@ -235,6 +115,8 @@
   var STATUSES = ['جديدة', 'قيد المعالجة', 'تم الرد', 'مغلقة'];
   var STATUS_CLASS = { 'جديدة': 'new', 'قيد المعالجة': 'progress', 'تم الرد': 'replied', 'مغلقة': 'closed' };
   var OUTCOMES = ['تم حل الشكوى لصالح الشاكي', 'تم الفحص والتوضيح للشاكي', 'تم تحويل الشكوى لجهة أخرى'];
+  var WIZARD_STEPS = ['بيانات الشاكي', 'تفاصيل الشكوى', 'المتابعة'];
+  var wiz = null; /* { step, editingId, data } */
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -276,10 +158,8 @@
     return '<div class="header">' +
       '<div class="header-brand">' +
       '<img class="logo" src="HCA.svg" alt="شعار الهيئة">' +
-      '<div class="header-title"><h1>نظام متابعة الشكاوى — الهيئة العامة للتأمين الصحي الشامل</h1><p>إدارة الشكاوى — فرع الأقصر</p></div>' +
+      '<div class="header-title"><h1>نظام متابعة الشكاوى</h1><p>الهيئة العامة للتأمين الصحي الشامل — إدارة الشكاوى، فرع الأقصر</p><div class="gold-line"></div></div>' +
       '</div>' +
-      (currentUser ? '<div class="header-user"><span class="user-chip">' + esc(currentUser.display_name) + ' • مدير إدارة الشكاوى</span>' +
-      '<button class="btn btn-danger btn-sm" id="btn-logout">تسجيل الخروج</button></div>' : '') +
       '</div>';
   }
   function modeBanner() {
@@ -294,146 +174,22 @@
 
   /* ----- Setup required: tables not created yet ----- */
   function renderSetupRequired(errMsg) {
-    document.body.classList.add('auth-page');
     app.innerHTML = headerHtml() +
-      '<div class="auth-box" style="max-width:560px;text-align:right">' +
-      '<h2 style="text-align:center">⚙️ خطوة إعداد واحدة متبقية</h2>' +
-      '<p class="sub" style="text-align:center">جداول النظام غير موجودة بعد في قاعدة البيانات — الموقع يعمل، لكنه لا يستطيع حفظ أي شكوى قبل هذه الخطوة.</p>' +
-      '<div class="banner warn"><b>نفّذ ملف إنشاء الجداول مرة واحدة:</b>' +
+      '<div class="card" style="max-width:560px;margin:0 auto;text-align:right">' +
+      '<h3 style="text-align:center">⚙️ خطوة إعداد واحدة متبقية</h3>' +
+      '<p class="sub" style="text-align:center">جدول الشكاوى غير موجود بعد في قاعدة البيانات — الموقع يعمل، لكنه لا يستطيع حفظ أي شكوى قبل هذه الخطوة.</p>' +
+      '<div class="banner warn"><b>نفّذ ملف إنشاء الجدول مرة واحدة:</b>' +
       '<ol>' +
       '<li>افتح لوحة تحكم مشروع Supabase (نفس مشروع نظام الإجازات ونظام الحجز).</li>' +
       '<li>من القائمة اليسرى اضغط <b>SQL Editor</b> ثم <b>New query</b>.</li>' +
       '<li>افتح ملف <b>supabase-schema.sql</b> الموجود مع ملفات الموقع، انسخ كل محتواه والصقه في المحرر.</li>' +
       '<li>اضغط <b>Run</b> حتى تظهر رسالة النجاح.</li>' +
-      '<li>أعد تحميل هذه الصفحة — ستظهر شاشة إنشاء حساب المدير.</li>' +
+      '<li>أعد تحميل هذه الصفحة — ستظهر لوحة المتابعة مباشرة.</li>' +
       '</ol></div>' +
       '<p class="note">تفاصيل الخطأ الفني: ' + esc(errMsg || '') + '</p>' +
       '<button class="btn btn-primary" id="btn-retry-setup">إعادة المحاولة بعد تنفيذ الملف</button>' +
       '</div>';
     el('btn-retry-setup').onclick = function () { window.location.reload(); };
-  }
-
-  /* ----- Login ----- */
-  function renderLogin() {
-    document.body.classList.add('auth-page');
-    app.innerHTML = headerHtml() + modeBanner() +
-      '<div class="auth-box">' +
-      '<img class="logo" src="HCA.svg" alt="شعار الهيئة">' +
-      '<h2>تسجيل الدخول</h2>' +
-      '<p class="sub">نظام متابعة الشكاوى — إدارة الشكاوى، فرع الأقصر</p>' +
-      '<div class="form-error" id="form-error"></div>' +
-      '<div class="form-group"><label>اسم المستخدم</label><input id="login-user" type="text" autocomplete="username" placeholder="اكتب اسم المستخدم"></div>' +
-      '<div class="form-group"><label>كلمة السر</label><input id="login-pass" type="password" autocomplete="current-password" placeholder="اكتب كلمة السر"></div>' +
-      '<button class="btn btn-primary" id="btn-login">دخول</button>' +
-      '<div style="margin-top:12px"><button class="link-btn" id="btn-forgot">نسيت اسم المستخدم أو كلمة السر؟</button></div>' +
-      '</div>';
-    el('btn-login').onclick = doLogin;
-    el('login-pass').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') doLogin(); });
-    el('btn-forgot').onclick = renderResetAdmin;
-  }
-
-  async function doLogin() {
-    var u = el('login-user').value.trim();
-    var p = el('login-pass').value;
-    if (!u || !p) { showError('اكتب اسم المستخدم وكلمة السر'); return; }
-    el('btn-login').disabled = true;
-    try {
-      var user = await call(function () { return DB.getUserByUsername(u); });
-      if (!user || hashPassword(p, user.salt) !== user.password_hash) {
-        showError('اسم المستخدم أو كلمة السر غير صحيحة');
-        el('btn-login').disabled = false;
-        return;
-      }
-      currentUser = user;
-      storeSet('complaints_session', JSON.stringify({ userId: user.id }));
-      renderMain();
-    } catch (err) {
-      showError('حدث خطأ أثناء الدخول: ' + err.message);
-      el('btn-login').disabled = false;
-    }
-  }
-
-  function doLogout() {
-    currentUser = null;
-    storeDel('complaints_session');
-    selectedId = null;
-    renderLogin();
-  }
-
-  /* ----- First-run admin setup ----- */
-  function renderSetupAdmin() {
-    document.body.classList.add('auth-page');
-    app.innerHTML = headerHtml() + modeBanner() +
-      '<div class="auth-box">' +
-      '<img class="logo" src="HCA.svg" alt="شعار الهيئة">' +
-      '<h2>إنشاء حساب المدير</h2>' +
-      '<p class="sub">أول مرة تفتح النظام — اعمل حسابك كمدير إدارة الشكاوى، وستدخل به دائمًا.<br>احفظ اسم المستخدم وكلمة السر في مكان آمن.</p>' +
-      '<div class="form-error" id="form-error"></div>' +
-      '<div class="form-group"><label>الاسم بالكامل</label><input id="setup-name" type="text" value="أحمد محمد حلبي محمود"></div>' +
-      '<div class="form-group"><label>اسم المستخدم</label><input id="setup-user" type="text" autocomplete="username" value="ahmed.mhm"></div>' +
-      '<div class="form-group"><label>كلمة السر</label><input id="setup-pass" type="password" autocomplete="new-password" placeholder="كلمة سر قوية"></div>' +
-      '<div class="form-group"><label>تأكيد كلمة السر</label><input id="setup-pass2" type="password" autocomplete="new-password" placeholder="أعد كتابة كلمة السر"></div>' +
-      '<button class="btn btn-primary" id="btn-setup">إنشاء الحساب والدخول</button>' +
-      '</div>';
-    el('btn-setup').onclick = async function () {
-      var name = el('setup-name').value.trim();
-      var u = el('setup-user').value.trim();
-      var p = el('setup-pass').value, p2 = el('setup-pass2').value;
-      if (!name || !u || !p) { showError('املأ كل الخانات'); return; }
-      if (p.length < 6) { showError('كلمة السر 6 أحرف على الأقل'); return; }
-      if (p !== p2) { showError('كلمتا السر غير متطابقتين'); return; }
-      el('btn-setup').disabled = true;
-      try {
-        var existing = await call(function () { return DB.getUserByUsername(u); });
-        if (existing) { showError('اسم المستخدم مستخدم بالفعل'); el('btn-setup').disabled = false; return; }
-        var salt = randomSalt();
-        var user = await call(function () {
-          return DB.createUser({ username: u, password_hash: hashPassword(p, salt), salt: salt, role: 'admin', display_name: name });
-        });
-        currentUser = user;
-        storeSet('complaints_session', JSON.stringify({ userId: user.id }));
-        renderMain();
-      } catch (err) { showError('حدث خطأ: ' + err.message); el('btn-setup').disabled = false; }
-    };
-  }
-
-  /* ----- Reset admin (forgot credentials) ----- */
-  function renderResetAdmin() {
-    document.body.classList.add('auth-page');
-    app.innerHTML = headerHtml() + modeBanner() +
-      '<div class="auth-box">' +
-      '<img class="logo" src="HCA.svg" alt="شعار الهيئة">' +
-      '<h2>استعادة حساب المدير</h2>' +
-      '<p class="sub">سيتم تغيير اسم المستخدم وكلمة السر لحساب المدير فقط.<br>الشكاوى المسجلة لن تتأثر.</p>' +
-      '<div class="form-error" id="form-error"></div>' +
-      '<div class="form-group"><label>اسم مستخدم جديد</label><input id="reset-user" type="text" autocomplete="username" placeholder="اسم مستخدم جديد"></div>' +
-      '<div class="form-group"><label>كلمة سر جديدة</label><input id="reset-pass" type="password" autocomplete="new-password" placeholder="كلمة سر جديدة"></div>' +
-      '<div class="form-group"><label>تأكيد كلمة السر</label><input id="reset-pass2" type="password" autocomplete="new-password" placeholder="أعد كتابة كلمة السر"></div>' +
-      '<button class="btn btn-primary" id="btn-reset">إعادة التعيين والدخول</button>' +
-      '<div style="margin-top:12px"><button class="link-btn" id="btn-back-login">رجوع لتسجيل الدخول</button></div>' +
-      '</div>';
-    el('btn-back-login').onclick = renderLogin;
-    el('btn-reset').onclick = async function () {
-      var u = el('reset-user').value.trim();
-      var p = el('reset-pass').value, p2 = el('reset-pass2').value;
-      if (!u || !p) { showError('املأ كل الخانات'); return; }
-      if (p.length < 6) { showError('كلمة السر 6 أحرف على الأقل'); return; }
-      if (p !== p2) { showError('كلمتا السر غير متطابقتين'); return; }
-      el('btn-reset').disabled = true;
-      try {
-        var admin = await call(function () { return DB.getAdmin(); });
-        var salt = randomSalt();
-        if (!admin) { showError('لا يوجد حساب مدير بعد — أنشئه من شاشة الإعداد'); el('btn-reset').disabled = false; return; }
-        var other = await call(function () { return DB.getUserByUsername(u); });
-        if (other && other.id !== admin.id) { showError('اسم المستخدم مستخدم من حساب آخر'); el('btn-reset').disabled = false; return; }
-        var updated = await call(function () {
-          return DB.updateUser(admin.id, { username: u, password_hash: hashPassword(p, salt), salt: salt });
-        });
-        currentUser = updated;
-        storeSet('complaints_session', JSON.stringify({ userId: updated.id }));
-        renderMain();
-      } catch (err) { showError('حدث خطأ: ' + err.message); el('btn-reset').disabled = false; }
-    };
   }
 
   /* ---------------- Main app ---------------- */
@@ -541,34 +297,10 @@
       '</div>' +
       '<h4>تفاصيل الشكوى</h4><p style="font-size:15px;white-space:pre-wrap">' + esc(c.details || '—') + '</p>' +
       '<h4>الإجراء المتخذ</h4><p style="font-size:15px;white-space:pre-wrap">' + esc(c.action_taken || '—') + '</p>' +
-      (c.reply_text ? '<h4>الرد الرسمي المحفوظ</h4><p style="font-size:15px;white-space:pre-wrap;background:#f4fbf8;border:1px solid #bfe6d8;border-radius:8px;padding:10px 12px">' + esc(c.reply_text) + '</p>' : '') +
+      (c.reply_text ? '<h4>الرد الرسمي المحفوظ</h4><p class="saved-reply">' + esc(c.reply_text) + '</p>' : '') +
       (c.notes ? '<h4>ملاحظات</h4><p style="font-size:15px;white-space:pre-wrap">' + esc(c.notes) + '</p>' : '') +
-      '</div>';
-
-    /* --- Edit form --- */
-    h += '<div class="card"><h3>تعديل بيانات الشكوى</h3><div class="form-error" id="form-error"></div>' +
-      '<div class="flex-row">' +
-      '<div class="form-group"><label>رقم الشكوى</label><input id="ed-number" type="text" value="' + esc(c.complaint_number) + '"></div>' +
-      '<div class="form-group"><label>المصدر</label><select id="ed-source">' +
-      SOURCES.map(function (s) { return '<option value="' + s + '"' + (c.source === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
-      '</select></div></div>' +
-      '<div class="flex-row">' +
-      '<div class="form-group"><label>تاريخ ورود الشكوى</label><input id="ed-received" type="date" value="' + esc(c.received_date) + '"></div>' +
-      '<div class="form-group"><label>ميعاد الرد</label><input id="ed-deadline" type="date" value="' + esc(c.deadline || '') + '"></div></div>' +
-      '<div class="flex-row">' +
-      '<div class="form-group"><label>اسم الشاكي</label><input id="ed-name" type="text" value="' + esc(c.citizen_name) + '"></div>' +
-      '<div class="form-group"><label>رقم تليفون الشاكي (اختياري)</label><input id="ed-phone" type="tel" dir="ltr" style="text-align:right" value="' + esc(c.citizen_phone || '') + '"></div></div>' +
-      '<div class="form-group"><label>موضوع الشكوى</label><input id="ed-subject" type="text" value="' + esc(c.subject) + '"></div>' +
-      '<div class="form-group"><label>تفاصيل الشكوى</label><textarea id="ed-details" rows="3">' + esc(c.details || '') + '</textarea></div>' +
-      '<div class="flex-row">' +
-      '<div class="form-group"><label>القسم / الجهة المعنية داخل الفرع</label><input id="ed-dept" type="text" value="' + esc(c.department || '') + '"></div>' +
-      '<div class="form-group"><label>الحالة</label><select id="ed-status">' +
-      STATUSES.map(function (s) { return '<option value="' + s + '"' + (c.status === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
-      '</select></div></div>' +
-      '<div class="form-group"><label>الإجراء المتخذ</label><textarea id="ed-action" rows="2">' + esc(c.action_taken || '') + '</textarea></div>' +
-      '<div class="form-group"><label>ملاحظات</label><textarea id="ed-notes" rows="2">' + esc(c.notes || '') + '</textarea></div>' +
-      '<div class="flex-row">' +
-      '<button class="btn btn-primary" id="btn-save-edit" style="width:auto">حفظ التعديلات</button>' +
+      '<div class="flex-row" style="margin-top:14px">' +
+      '<button class="btn btn-primary" id="btn-edit-complaint" style="width:auto">✏️ تعديل بيانات الشكوى</button>' +
       '<button class="btn btn-danger" id="btn-del-complaint" style="width:auto">حذف الشكوى</button>' +
       '</div></div>';
 
@@ -585,7 +317,7 @@
       '<button class="btn btn-primary" id="btn-gen-reply" style="width:auto">توليد الرد الرسمي</button>' +
       '<div class="form-group" style="margin-top:12px"><label>نص الرد الرسمي</label><textarea id="rp-text" class="reply-text" placeholder="اضغط «توليد الرد الرسمي» وسيظهر النص هنا…">' + esc(c.reply_text || '') + '</textarea></div>' +
       '<div class="flex-row">' +
-      '<button class="btn btn-ghost" id="btn-copy-reply" style="width:auto">📋 نسخ الرد</button>' +
+      '<button class="btn btn-gold-outline" id="btn-copy-reply" style="width:auto">📋 نسخ الرد</button>' +
       '<button class="btn btn-green" id="btn-save-reply" style="width:auto">حفظ الرد في الشكوى</button>' +
       '</div>' +
       '<div class="form-group" style="margin-top:10px;margin-bottom:0"><label style="font-weight:400"><input type="checkbox" id="rp-mark-replied" checked style="width:auto"> تغيير الحالة إلى «تم الرد» عند الحفظ</label></div>' +
@@ -593,25 +325,130 @@
     return h;
   }
 
-  function newComplaintHtml() {
-    return '<div class="card"><h3>تسجيل شكوى جديدة</h3><div class="form-error" id="form-error"></div>' +
-      '<div class="flex-row">' +
-      '<div class="form-group"><label>رقم الشكوى *</label><input id="nc-number" type="text" placeholder="رقمها من موقع مجلس الوزراء أو رقم داخلي"></div>' +
-      '<div class="form-group"><label>المصدر *</label><select id="nc-source">' +
-      SOURCES.map(function (s) { return '<option value="' + s + '">' + s + '</option>'; }).join('') +
-      '</select></div></div>' +
-      '<div class="flex-row">' +
-      '<div class="form-group"><label>تاريخ ورود الشكوى *</label><input id="nc-received" type="date" value="' + todayStr() + '"></div>' +
-      '<div class="form-group"><label>ميعاد الرد</label><input id="nc-deadline" type="date"></div></div>' +
-      '<div class="flex-row">' +
-      '<div class="form-group"><label>اسم الشاكي *</label><input id="nc-name" type="text" placeholder="اسم المواطن الشاكي"></div>' +
-      '<div class="form-group"><label>رقم تليفون الشاكي (اختياري)</label><input id="nc-phone" type="tel" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx"></div></div>' +
-      '<div class="form-group"><label>موضوع الشكوى *</label><input id="nc-subject" type="text" placeholder="موضوع الشكوى باختصار"></div>' +
-      '<div class="form-group"><label>تفاصيل الشكوى</label><textarea id="nc-details" rows="3" placeholder="تفاصيل ما ذكره الشاكي…"></textarea></div>' +
-      '<div class="form-group"><label>القسم / الجهة المعنية داخل الفرع</label><input id="nc-dept" type="text" placeholder="مثال: وحدة طب أسرة الدولي"></div>' +
-      '<div class="form-group"><label>الإجراء المتخذ (إن وُجد)</label><textarea id="nc-action" rows="2"></textarea></div>' +
-      '<div class="form-group"><label>ملاحظات</label><textarea id="nc-notes" rows="2"></textarea></div>' +
-      '<button class="btn btn-primary" id="btn-add-complaint" style="width:auto">تسجيل الشكوى</button></div>';
+  /* ---------------- Wizard: step-by-step complaint registration ---------------- */
+  function newWizardData() {
+    return {
+      complaint_number: '', source: SOURCES[0], received_date: todayStr(),
+      citizen_name: '', citizen_phone: '',
+      subject: '', details: '', department: '',
+      status: 'جديدة', deadline: '', action_taken: '', notes: ''
+    };
+  }
+  function openWizard(editingId, data) {
+    if (editingId) {
+      var c = findComplaint(data, editingId);
+      wiz = {
+        step: 1, editingId: editingId,
+        data: {
+          complaint_number: c.complaint_number || '', source: c.source || SOURCES[0],
+          received_date: c.received_date || todayStr(), citizen_name: c.citizen_name || '',
+          citizen_phone: c.citizen_phone || '', subject: c.subject || '',
+          details: c.details || '', department: c.department || '',
+          status: c.status || 'جديدة', deadline: c.deadline || '',
+          action_taken: c.action_taken || '', notes: c.notes || ''
+        }
+      };
+    } else {
+      wiz = { step: 1, editingId: null, data: newWizardData() };
+    }
+    tab = 'new';
+  }
+
+  function wizardStepsHtml() {
+    var h = '<div class="wizard-steps">';
+    WIZARD_STEPS.forEach(function (label, i) {
+      var n = i + 1;
+      var cls = n < wiz.step ? ' done' : (n === wiz.step ? ' current' : '');
+      var mark = n < wiz.step ? '✓' : String(n);
+      h += '<div class="wizard-step' + cls + '"><span class="step-num">' + mark + '</span><span>الخطوة ' + n + '<br>' + label + '</span></div>';
+    });
+    return h + '</div>';
+  }
+
+  function wizardStepHtml() {
+    var d = wiz.data;
+    var h = '';
+    if (wiz.step === 1) {
+      h += '<div class="flex-row">' +
+        '<div class="form-group"><label>رقم الشكوى *</label><input id="wz-number" type="text" placeholder="رقمها من موقع مجلس الوزراء أو رقم داخلي" value="' + esc(d.complaint_number) + '"></div>' +
+        '<div class="form-group"><label>المصدر *</label><select id="wz-source">' +
+        SOURCES.map(function (s) { return '<option value="' + s + '"' + (d.source === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
+        '</select></div></div>' +
+        '<div class="flex-row">' +
+        '<div class="form-group"><label>تاريخ ورود الشكوى *</label><input id="wz-received" type="date" value="' + esc(d.received_date) + '"></div>' +
+        '<div class="form-group"><label>اسم الشاكي *</label><input id="wz-name" type="text" placeholder="اسم المواطن الشاكي" value="' + esc(d.citizen_name) + '"></div></div>' +
+        '<div class="form-group"><label>رقم تليفون الشاكي (اختياري)</label><input id="wz-phone" type="tel" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx" value="' + esc(d.citizen_phone) + '"></div>';
+    } else if (wiz.step === 2) {
+      h += '<div class="form-group"><label>موضوع الشكوى *</label><input id="wz-subject" type="text" placeholder="موضوع الشكوى باختصار" value="' + esc(d.subject) + '"></div>' +
+        '<div class="form-group"><label>تفاصيل الشكوى</label><textarea id="wz-details" rows="4" placeholder="تفاصيل ما ذكره الشاكي…">' + esc(d.details) + '</textarea></div>' +
+        '<div class="form-group"><label>القسم / الجهة المعنية داخل الفرع</label><input id="wz-dept" type="text" placeholder="مثال: وحدة طب أسرة الدولي" value="' + esc(d.department) + '"></div>';
+    } else {
+      h += '<div class="flex-row">' +
+        '<div class="form-group"><label>الحالة</label><select id="wz-status">' +
+        STATUSES.map(function (s) { return '<option value="' + s + '"' + (d.status === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="form-group"><label>ميعاد الرد</label><input id="wz-deadline" type="date" value="' + esc(d.deadline) + '"></div></div>' +
+        '<div class="form-group"><label>الإجراء المتخذ (إن وُجد)</label><textarea id="wz-action" rows="2">' + esc(d.action_taken) + '</textarea></div>' +
+        '<div class="form-group"><label>ملاحظات</label><textarea id="wz-notes" rows="2">' + esc(d.notes) + '</textarea></div>' +
+        '<div class="banner info" style="margin-bottom:0">📌 <b>مراجعة سريعة قبل الحفظ:</b> الشكوى رقم <b dir="ltr">' + esc(d.complaint_number || '—') + '</b> — ' + esc(d.citizen_name || '—') + ' — ' + esc(d.subject || '—') + ' (' + esc(d.source || '') + ')</div>';
+    }
+    return h;
+  }
+
+  function wizardHtml() {
+    if (!wiz) wiz = { step: 1, editingId: null, data: newWizardData() };
+    var title = wiz.editingId ? 'تعديل شكوى' : 'تسجيل شكوى جديدة';
+    var h = '<div class="card"><h3>' + title + ' — خطوة ' + wiz.step + ' من 3</h3>' +
+      wizardStepsHtml() +
+      '<div class="form-error" id="form-error"></div>' +
+      '<div class="wizard-body">' + wizardStepHtml() + '</div>' +
+      '<div class="wizard-nav">';
+    if (wiz.step > 1) h += '<button class="btn btn-ghost btn-back" id="btn-wiz-back">← رجوع</button>';
+    if (wiz.step < 3) h += '<button class="btn btn-primary" id="btn-wiz-next">التالي ←</button>';
+    else h += '<button class="btn btn-primary" id="btn-wiz-save">' + (wiz.editingId ? 'حفظ التعديلات' : 'حفظ الشكوى') + '</button>';
+    h += '</div></div>';
+    return h;
+  }
+
+  function readWizardStep() {
+    var d = wiz.data;
+    if (wiz.step === 1) {
+      d.complaint_number = el('wz-number').value.trim();
+      d.source = el('wz-source').value;
+      d.received_date = el('wz-received').value;
+      d.citizen_name = el('wz-name').value.trim();
+      d.citizen_phone = el('wz-phone').value.trim() || '';
+    } else if (wiz.step === 2) {
+      d.subject = el('wz-subject').value.trim();
+      d.details = el('wz-details').value.trim();
+      d.department = el('wz-dept').value.trim();
+    } else {
+      d.status = el('wz-status').value;
+      d.deadline = el('wz-deadline').value || '';
+      d.action_taken = el('wz-action').value.trim();
+      d.notes = el('wz-notes').value.trim();
+    }
+  }
+  function validateWizardStep() {
+    var d = wiz.data;
+    if (wiz.step === 1) {
+      if (!d.complaint_number) { showError('اكتب رقم الشكوى'); return false; }
+      if (!d.received_date) { showError('اختر تاريخ ورود الشكوى'); return false; }
+      if (!d.citizen_name) { showError('اكتب اسم الشاكي'); return false; }
+    } else if (wiz.step === 2) {
+      if (!d.subject) { showError('اكتب موضوع الشكوى'); return false; }
+    }
+    return true;
+  }
+  function wizardPayload() {
+    var d = wiz.data;
+    return {
+      complaint_number: d.complaint_number, source: d.source, received_date: d.received_date,
+      citizen_name: d.citizen_name, citizen_phone: d.citizen_phone || null,
+      subject: d.subject, details: d.details || null, department: d.department || null,
+      status: d.status, deadline: d.deadline || null,
+      action_taken: d.action_taken || null, reply_text: undefined, notes: d.notes || null
+    };
   }
 
   /* ---------------- Reply templates (formal Arabic) ---------------- */
@@ -714,45 +551,35 @@
     return h;
   }
 
-  function myAccountHtml() {
-    return '<div class="card"><h3>حسابي — تغيير كلمة السر</h3><div class="form-error" id="form-error"></div>' +
-      '<p class="note" style="margin-bottom:12px">اسم المستخدم الحالي: <b dir="ltr">' + esc(currentUser.username) + '</b></p>' +
-      '<div class="form-group"><label>كلمة السر الحالية</label><input id="cp-old" type="password"></div>' +
-      '<div class="form-group"><label>كلمة السر الجديدة</label><input id="cp-new" type="password"></div>' +
-      '<div class="form-group"><label>تأكيد كلمة السر الجديدة</label><input id="cp-new2" type="password"></div>' +
-      '<button class="btn btn-primary" id="btn-change-pass" style="width:auto">تغيير كلمة السر</button></div>';
-  }
-
   /* ---------------- Main render ---------------- */
   async function renderMain() {
-    document.body.classList.remove('auth-page');
     app.innerHTML = headerHtml() + modeBanner() + '<div class="loading">جاري تحميل البيانات…</div>';
-    el('btn-logout').onclick = doLogout;
     var data;
     try { data = await loadAll(); }
     catch (err) {
       app.innerHTML = headerHtml() + '<div class="banner error">تعذر تحميل البيانات: ' + esc(err.message) +
         '<br>تأكد من تنفيذ ملف supabase-schema.sql في Supabase، وأن مفاتيح config.js صحيحة.</div>';
-      el('btn-logout').onclick = doLogout;
       return;
     }
-    var tabs = [['home', 'لوحة المتابعة'], ['complaints', 'الشكاوى'], ['new', 'تسجيل شكوى'], ['report', 'تقرير القاهرة'], ['account', 'حسابي']];
+    var tabs = [['home', 'لوحة المتابعة'], ['complaints', 'الشكاوى'], ['new', 'تسجيل شكوى'], ['report', 'تقرير القاهرة']];
     var html = headerHtml() + modeBanner() + '<div class="tabs">';
     tabs.forEach(function (t) {
       html += '<button class="tab' + (tab === t[0] ? ' active' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>';
     });
     html += '</div><div id="tab-content"></div>';
     app.innerHTML = html;
-    el('btn-logout').onclick = doLogout;
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
-      b.onclick = function () { tab = b.getAttribute('data-tab'); selectedId = null; renderMain(); };
+      b.onclick = function () {
+        var t = b.getAttribute('data-tab');
+        if (t === 'new' && !(wiz && wiz.editingId)) wiz = { step: 1, editingId: null, data: newWizardData() };
+        tab = t; selectedId = null; renderMain();
+      };
     });
     var content = el('tab-content');
     if (tab === 'home') content.innerHTML = homeHtml(data);
     else if (tab === 'complaints') content.innerHTML = complaintsHtml(data);
-    else if (tab === 'new') content.innerHTML = newComplaintHtml();
+    else if (tab === 'new') content.innerHTML = wizardHtml();
     else if (tab === 'report') content.innerHTML = reportHtml(data);
-    else if (tab === 'account') content.innerHTML = myAccountHtml();
     bindTabEvents(data, content);
   }
 
@@ -779,65 +606,44 @@
       btn.onclick = function () { selectedId = btn.getAttribute('data-id'); renderMain(); };
     });
 
-    /* --- New complaint --- */
-    var bAdd = el('btn-add-complaint');
-    if (bAdd) bAdd.onclick = async function () {
-      var number = el('nc-number').value.trim();
-      var source = el('nc-source').value;
-      var received = el('nc-received').value;
-      var deadline = el('nc-deadline').value || null;
-      var name = el('nc-name').value.trim();
-      var phone = el('nc-phone').value.trim() || null;
-      var subject = el('nc-subject').value.trim();
-      var details = el('nc-details').value.trim() || null;
-      var dept = el('nc-dept').value.trim() || null;
-      var action = el('nc-action').value.trim() || null;
-      var notes = el('nc-notes').value.trim() || null;
-      if (!number || !received || !name || !subject) { showError('املأ الخانات المطلوبة: رقم الشكوى، تاريخ الورود، اسم الشاكي، الموضوع'); return; }
-      bAdd.disabled = true;
+    /* --- Wizard nav --- */
+    var bNext = el('btn-wiz-next');
+    if (bNext) bNext.onclick = function () {
+      readWizardStep();
+      if (!validateWizardStep()) return;
+      wiz.step++;
+      renderMain();
+    };
+    var bBack = el('btn-wiz-back');
+    if (bBack) bBack.onclick = function () {
+      readWizardStep();
+      wiz.step--;
+      renderMain();
+    };
+    var bSaveWiz = el('btn-wiz-save');
+    if (bSaveWiz) bSaveWiz.onclick = async function () {
+      readWizardStep();
+      if (!validateWizardStep()) return;
+      bSaveWiz.disabled = true;
       try {
-        var created = await call(function () {
-          return DB.createComplaint({
-            complaint_number: number, source: source, received_date: received,
-            citizen_name: name, citizen_phone: phone, subject: subject,
-            details: details, department: dept, status: 'جديدة',
-            deadline: deadline, action_taken: action, reply_text: null, notes: notes
-          });
-        });
-        selectedId = created.id;
+        var payload = wizardPayload();
+        delete payload.reply_text;
+        if (wiz.editingId) {
+          await call(function () { return DB.updateComplaint(wiz.editingId, payload); });
+          selectedId = wiz.editingId;
+        } else {
+          var created = await call(function () { return DB.createComplaint(payload); });
+          selectedId = created.id;
+        }
+        wiz = null;
         tab = 'complaints';
         renderMain();
-      } catch (err) { showError('حدث خطأ: ' + err.message); bAdd.disabled = false; }
+      } catch (err) { showError('حدث خطأ: ' + err.message); bSaveWiz.disabled = false; }
     };
 
-    /* --- Edit complaint --- */
-    var bSave = el('btn-save-edit');
-    if (bSave) bSave.onclick = async function () {
-      var fields = {
-        complaint_number: el('ed-number').value.trim(),
-        source: el('ed-source').value,
-        received_date: el('ed-received').value,
-        deadline: el('ed-deadline').value || null,
-        citizen_name: el('ed-name').value.trim(),
-        citizen_phone: el('ed-phone').value.trim() || null,
-        subject: el('ed-subject').value.trim(),
-        details: el('ed-details').value.trim() || null,
-        department: el('ed-dept').value.trim() || null,
-        status: el('ed-status').value,
-        action_taken: el('ed-action').value.trim() || null,
-        notes: el('ed-notes').value.trim() || null
-      };
-      if (!fields.complaint_number || !fields.received_date || !fields.citizen_name || !fields.subject) {
-        showError('املأ الخانات المطلوبة: رقم الشكوى، تاريخ الورود، اسم الشاكي، الموضوع');
-        return;
-      }
-      bSave.disabled = true;
-      try {
-        await call(function () { return DB.updateComplaint(selectedId, fields); });
-        renderMain();
-      } catch (err) { showError('حدث خطأ: ' + err.message); bSave.disabled = false; }
-    };
-
+    /* --- Detail: edit & delete --- */
+    var bEdit = el('btn-edit-complaint');
+    if (bEdit) bEdit.onclick = function () { openWizard(selectedId, data); renderMain(); };
     var bDel = el('btn-del-complaint');
     if (bDel) bDel.onclick = async function () {
       if (!window.confirm('حذف هذه الشكوى نهائيًا؟ لا يمكن التراجع.')) return;
@@ -868,7 +674,7 @@
       if (!text.trim()) { var e = el('reply-error'); if (e) e.textContent = 'ولّد الرد أولًا ثم انسخه'; return; }
       copyText(text, function (ok) {
         var errEl = el('reply-error');
-        if (errEl) { errEl.textContent = ok ? 'تم نسخ الرد — يمكنك لصقه في موقع مجلس الوزراء أو في رسالتك للشاكي' : 'تعذر النسخ التلقائي — حدّد النص يدويًا وانسخه'; errEl.style.color = ok ? '#1e7d32' : '#b3261e'; }
+        if (errEl) { errEl.textContent = ok ? 'تم نسخ الرد — يمكنك لصقه في موقع مجلس الوزراء أو في رسالتك للشاكي' : 'تعذر النسخ التلقائي — حدّد النص يدويًا وانسخه'; errEl.style.color = ok ? '#7cc98a' : '#e57373'; }
       });
     };
     var bSaveReply = el('btn-save-reply');
@@ -889,48 +695,16 @@
         renderMain();
       } catch (err) { var e3 = el('reply-error'); if (e3) e3.textContent = 'حدث خطأ: ' + err.message; bSaveReply.disabled = false; }
     };
-
-    /* --- Change password --- */
-    var bChangePass = el('btn-change-pass');
-    if (bChangePass) bChangePass.onclick = async function () {
-      var oldP = el('cp-old').value, newP = el('cp-new').value, newP2 = el('cp-new2').value;
-      if (!oldP || !newP) { showError('املأ كل الخانات'); return; }
-      if (newP.length < 6) { showError('كلمة السر الجديدة 6 أحرف على الأقل'); return; }
-      if (newP !== newP2) { showError('كلمتا السر غير متطابقتين'); return; }
-      bChangePass.disabled = true;
-      try {
-        var me = await call(function () { return DB.getUserById(currentUser.id); });
-        if (!me || hashPassword(oldP, me.salt) !== me.password_hash) {
-          showError('كلمة السر الحالية غير صحيحة'); bChangePass.disabled = false; return;
-        }
-        var salt = randomSalt();
-        var updated = await call(function () {
-          return DB.updateUser(currentUser.id, { salt: salt, password_hash: hashPassword(newP, salt) });
-        });
-        currentUser = updated;
-        alert('تم تغيير كلمة السر بنجاح');
-        renderMain();
-      } catch (err) { showError('حدث خطأ: ' + err.message); bChangePass.disabled = false; }
-    };
   }
 
-  /* ---------------- Boot ---------------- */
+  /* ---------------- Boot: no login — dashboard first ---------------- */
   async function init() {
     try {
-      var saved = storeGet('complaints_session');
-      if (saved) {
-        try {
-          var parsed = JSON.parse(saved);
-          var me = await call(function () { return DB.getUserById(parsed.userId); });
-          if (me) { currentUser = me; renderMain(); return; }
-        } catch (e) { storeDel('complaints_session'); }
-      }
-      var admin = await call(function () { return DB.getAdmin(); });
-      if (!admin) renderSetupAdmin();
-      else renderLogin();
+      await loadAll();
+      renderMain();
     } catch (err) {
       var msg = err && err.message ? err.message : String(err);
-      var looksLikeMissingTables = /relation|does not exist|PGRST|schema cache|Could not find/i.test(msg);
+      var looksLikeMissingTables = /relation|does not exist|PGRST|schema cache|Could not find|permission denied/i.test(msg);
       if (useSupabase && looksLikeMissingTables) renderSetupRequired(msg);
       else {
         app.innerHTML = headerHtml() + '<div class="banner error">تعذر تشغيل النظام: ' + esc(msg) +
