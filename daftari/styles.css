@@ -547,3 +547,89 @@ h1, h2, h3, h4, .dash-hi, .big-num, .tile .t { font-weight: 700; }
   .land-hero h1 { font-size: 42px; }
 }
 @media print { .sidebar, .landing { display: none !important; } .shell { display: block; } }
+
+/* ---------- v1.5: soft background light + faint decorative circles ----------
+   CSS only: warm cream base, low-opacity emerald/amber radial glows and
+   thin circle outlines behind every screen (landing, auth and dashboard).
+   Static by design, so it stays light on weak phones and adds no motion. */
+body {
+  background-color: #fbf7ed;
+  isolation: isolate;
+}
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+body::before {
+  z-index: 0;
+  background:
+    radial-gradient(620px 420px at 94% -6%, rgba(217, 154, 38, .17), rgba(217, 154, 38, 0) 68%),
+    radial-gradient(680px 500px at -10% 104%, rgba(14, 107, 79, .14), rgba(14, 107, 79, 0) 70%),
+    radial-gradient(560px 430px at -8% 24%, rgba(14, 107, 79, .09), rgba(14, 107, 79, 0) 72%),
+    radial-gradient(540px 410px at 106% 76%, rgba(217, 154, 38, .10), rgba(217, 154, 38, 0) 72%),
+    linear-gradient(180deg, #fdfaf1 0%, var(--cream) 46%, #f7efdd 100%);
+}
+body::after {
+  z-index: 0;
+  opacity: .9;
+  background-image:
+    radial-gradient(circle, rgba(14, 107, 79, 0) 0 146px, rgba(14, 107, 79, .10) 147px 148px, rgba(14, 107, 79, 0) 149px),
+    radial-gradient(circle, rgba(217, 154, 38, 0) 0 104px, rgba(217, 154, 38, .11) 105px 106px, rgba(217, 154, 38, 0) 107px),
+    radial-gradient(circle, rgba(14, 107, 79, 0) 0 82px, rgba(14, 107, 79, .07) 83px 84px, rgba(14, 107, 79, 0) 85px),
+    radial-gradient(circle, rgba(217, 154, 38, 0) 0 64px, rgba(217, 154, 38, .08) 65px 66px, rgba(217, 154, 38, 0) 67px);
+  background-size: 320px 320px, 230px 230px, 180px 180px, 144px 144px;
+  background-position: right -112px top -126px, left -96px bottom -104px, right 7% bottom 10%, left 9% top 34%;
+  background-repeat: no-repeat;
+}
+#app,
+.credit {
+  position: relative;
+  z-index: 1;
+}
+
+/* Phones: keep the light, but push the rings farther to the edges so the
+   reading area stays calm behind cards and text. */
+@media (max-width: 640px) {
+  body::before {
+    background:
+      radial-gradient(430px 330px at 108% -4%, rgba(217, 154, 38, .15), rgba(217, 154, 38, 0) 70%),
+      radial-gradient(470px 380px at -16% 104%, rgba(14, 107, 79, .12), rgba(14, 107, 79, 0) 72%),
+      radial-gradient(390px 320px at -14% 28%, rgba(14, 107, 79, .07), rgba(14, 107, 79, 0) 74%),
+      linear-gradient(180deg, #fdfaf1 0%, var(--cream) 48%, #f7efdd 100%);
+  }
+  body::after {
+    opacity: .72;
+    background-size: 250px 250px, 190px 190px, 150px 150px, 120px 120px;
+    background-position: right -132px top -112px, left -112px bottom -96px, right -72px bottom 14%, left -66px top 36%;
+  }
+}
+
+/* Wide screens: slightly larger glows/rings to fill the sidebar layout. */
+@media (min-width: 1024px) {
+  body::before {
+    background:
+      radial-gradient(760px 500px at 96% -8%, rgba(217, 154, 38, .16), rgba(217, 154, 38, 0) 68%),
+      radial-gradient(820px 580px at -6% 108%, rgba(14, 107, 79, .13), rgba(14, 107, 79, 0) 70%),
+      radial-gradient(640px 480px at 0% 26%, rgba(14, 107, 79, .08), rgba(14, 107, 79, 0) 72%),
+      radial-gradient(620px 460px at 104% 78%, rgba(217, 154, 38, .09), rgba(217, 154, 38, 0) 72%),
+      linear-gradient(180deg, #fdfaf1 0%, var(--cream) 46%, #f7efdd 100%);
+  }
+  body::after {
+    background-size: 380px 380px, 280px 280px, 210px 210px, 170px 170px;
+    background-position: right -128px top -150px, left -118px bottom -126px, right 5% bottom 8%, left 7% top 32%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after { animation: none !important; transition: none !important; }
+}
+
+@media print {
+  body { background: #fff !important; }
+  body::before,
+  body::after { display: none !important; }
+}
