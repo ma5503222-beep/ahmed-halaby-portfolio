@@ -565,6 +565,78 @@
   var app = document.getElementById('app');
   var authMode = 'login'; /* login | signup */
 
+
+  /* ---------------- Landing page (public front door, v1.4) ---------------- */
+  function renderLanding() {
+    var feats = [
+      ['🎓', 'الطلاب والمجموعات', 'سجّل طلابك وقسّمهم على مجموعات ومستويات، وبيانات كل طالب قدامك في أي وقت.'],
+      ['✅', 'الحضور والغياب', 'حضّر حصتك في ثواني — يدوي أو بمسح كود QR — وسجل كل طالب محفوظ.'],
+      ['📝', 'الامتحانات والدرجات', 'سجّل درجات كل امتحان، واعرف نسبة كل طالب وأوائل كل مجموعة.'],
+      ['🗓️', 'مواعيدي', 'جدول حصصك الأسبوعي مرتب، وميعاد كل مجموعة محفوظ.'],
+      ['📊', 'التقارير', 'تقرير كامل لكل طالب بالحضور والدرجات، جاهز للطباعة.'],
+      ['💬', 'أولياء الأمور', 'رسائل واتساب جاهزة عن الغياب والدرجات والاشتراكات.'],
+      ['🧾', 'الحسابات', 'تابع توريداتك ومصاريفك شهر بشهر، واعرف مين دفع ومين لسه.'],
+      ['✨', 'مساعدي', 'إجابات سريعة من بياناتك: عدد طلابك، حصص النهارده، ومين متأخر في الدفع.']
+    ];
+    var benefits = [
+      ['⏱️', 'وفّر وقتك', 'بدل الدفاتر والورق المبعثر، كل شغلك متسجل ومرتب في مكان واحد.'],
+      ['💰', 'متابعة المدفوعات من غير نسيان', 'اعرف كل شهر مين دفع الاشتراك ومين لسه، والمحصّل كام.'],
+      ['📄', 'تقارير جاهزة لأولياء الأمور', 'حضور ودرجات كل طالب في تقرير واحد تقدر تطبعه أو تبعته.'],
+      ['📱', 'كل حاجة من موبايلك', 'افتح دفتري من أي موبايل أو كمبيوتر، وبياناتك محفوظة في حسابك.']
+    ];
+    var h = '<div class="landing">' +
+      '<div class="land-nav"><div class="topbar-brand"><span class="topbar-mark">د</span><span>دفتري</span></div>' +
+      '<button class="btn btn-ghost btn-sm" id="land-login-top">تسجيل الدخول</button></div>' +
+      '<div class="land-hero"><div class="brand-mark">د</div>' +
+      '<h1>دفتري — شغل التدريس كله في مكان واحد</h1>' +
+      '<p>دفتري مساعدك في إدارة طلابك ومجموعاتك: الحضور والغياب، الامتحانات والدرجات، مواعيد الحصص، ' +
+      'التقارير، رسائل أولياء الأمور، ومتابعة الاشتراكات والحسابات — كل ده من موبايلك، ومن غير ورق ولا دفاتر.</p>' +
+      '<div class="land-cta"><button class="btn btn-primary" id="land-signup">ابدأ دلوقتي</button>' +
+      '<button class="btn btn-ghost" id="land-login">تسجيل الدخول</button></div></div>' +
+      '<div class="land-section"><h2>كل اللي محتاجه في يومك</h2><div class="land-grid">';
+    feats.forEach(function (f) {
+      h += '<div class="land-card"><div class="ic">' + f[0] + '</div><div class="t">' + f[1] + '</div><div class="s">' + f[2] + '</div></div>';
+    });
+    h += '</div></div><div class="land-section"><h2>بيفيدك في إيه؟</h2><div class="land-benefits">';
+    benefits.forEach(function (b) {
+      h += '<div class="land-benefit"><div class="ic">' + b[0] + '</div><div><div class="t">' + b[1] + '</div><div class="s">' + b[2] + '</div></div></div>';
+    });
+    h += '</div></div>' +
+      '<div class="land-final"><h2>جاهز ترتّب شغلك؟</h2>' +
+      '<div class="land-cta"><button class="btn btn-primary" id="land-signup-2">ابدأ دلوقتي</button>' +
+      '<button class="btn btn-ghost" id="land-login-2">عندي حساب — تسجيل الدخول</button></div></div>' +
+      '</div>';
+    app.innerHTML = h;
+    var go = function (mode) { authMode = mode; renderAuth(); window.scrollTo(0, 0); };
+    el('land-signup').onclick = function () { go('signup'); };
+    el('land-signup-2').onclick = function () { go('signup'); };
+    el('land-login').onclick = function () { go('login'); };
+    el('land-login-2').onclick = function () { go('login'); };
+    el('land-login-top').onclick = function () { go('login'); };
+  }
+
+  /* ---------------- Desktop sidebar (v1.4, wide screens only) ---------------- */
+  var SIDE_GROUPS = [
+    ['الشغل اليومي', [['home', '🏠', 'الرئيسية'], ['attendance', '✅', 'الحضور والغياب'], ['exams', '📝', 'الامتحانات'], ['payments', '💰', 'المدفوعات']]],
+    ['الطلاب والبيانات', [['students', '🎓', 'الطلاب'], ['levels', '📚', 'المستويات والمجموعات'], ['schedule', '🗓️', 'مواعيدي'], ['sheets', '📄', 'الشيتات']]],
+    ['المتابعة', [['tops', '🏆', 'الأوائل'], ['reports', '📊', 'التقارير'], ['messages', '💬', 'أولياء الأمور'], ['ledger', '🧾', 'الحسابات']]]
+  ];
+  function sidebarHtml() {
+    var initial = (teacher.name || '؟').trim().charAt(0);
+    var h = '<aside class="sidebar">' +
+      '<div class="side-profile"><div class="side-avatar">' + esc(initial) + '</div>' +
+      '<div><div class="side-name">' + esc(teacher.name) + '</div><div class="side-role">معلم</div></div></div>';
+    SIDE_GROUPS.forEach(function (g) {
+      h += '<div class="side-group">' + g[0] + '</div>';
+      g[1].forEach(function (it) {
+        h += '<button class="side-item' + (tab === it[0] ? ' active' : '') + '" data-goto-tab="' + it[0] + '">' +
+          '<span class="ic">' + it[1] + '</span><span>' + it[2] + '</span></button>';
+      });
+    });
+    h += '<div class="side-logout"><button class="side-item" id="btn-logout-side"><span class="ic">↩️</span><span>تسجيل الخروج</span></button></div></aside>';
+    return h;
+  }
+
   function renderAuth() {
     var isLogin = authMode === 'login';
     app.innerHTML =
@@ -585,8 +657,10 @@
       '<p style="text-align:center;margin:14px 0 0;font-size:14px;color:var(--muted)">' +
       (isLogin ? 'معندكش حساب؟ ' : 'عندك حساب؟ ') +
       '<button class="link-btn" id="au-switch">' + (isLogin ? 'سجّل حساب جديد' : 'سجّل دخولك') + '</button></p>' +
+      '<p style="text-align:center;margin:10px 0 0"><button class="link-btn" id="au-back">← الصفحة الرئيسية</button></p>' +
       '</div></div>';
     el('au-switch').onclick = function () { authMode = isLogin ? 'signup' : 'login'; renderAuth(); };
+    el('au-back').onclick = function () { renderLanding(); };
     el('au-submit').onclick = function () { authMode === 'login' ? doLogin() : doSignup(); };
     el('au-pass').onkeydown = function (e) { if (e.key === 'Enter') el('au-submit').click(); };
   }
@@ -725,7 +799,7 @@
   function renderMain() {
     stopQrScan();
     if (tab !== 'home') ui.qrOpen = false;
-    var h = topbarHtml() + headerHtml() + tabsHtml();
+    var h = '<div class="shell">' + sidebarHtml() + '<div class="shell-main">' + topbarHtml() + headerHtml() + tabsHtml();
     var content = '';
     if (tab === 'home') content += renderDashboard();
     else if (tab === 'groups') content += renderGroups();
@@ -747,13 +821,15 @@
     if (ui.qrStudentId) content += studentQrModalHtml();
     if (ui.slotsOpen) content += slotsModalHtml();
     if (!useSupabase) content += '<div class="banner warn">وضع تجريبي محلي: البيانات محفوظة على جهازك فقط — نفّذ ملف supabase-schema.sql واملأ مفاتيح config.js لتعمل لكل الأجهزة.</div>';
-    h += '<div class="view">' + content + '</div>' + bottomNavHtml();
+    h += '<div class="view">' + content + '</div></div></div>' + bottomNavHtml();
     app.innerHTML = h;
     bindMain();
   }
   function bindMain() {
     var lo = el('btn-logout');
-    if (lo) lo.onclick = function () { clearSession(); renderAuth(); };
+    if (lo) lo.onclick = function () { clearSession(); renderLanding(); };
+    var los = el('btn-logout-side');
+    if (los) los.onclick = function () { clearSession(); renderLanding(); };
     var tabs = document.querySelectorAll('.tab');
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].onclick = function () { tab = this.getAttribute('data-tab'); renderMain(); window.scrollTo(0, 0); };
@@ -877,8 +953,8 @@
       '<div class="stat"><b>' + present + '</b><span>حاضر النهارده</span></div>' +
       '</div>';
     if (ui.qrOpen) h += renderQrScanner();
-    /* Card 1: today's sessions */
-    h += '<div class="card"><div class="card-head"><h3>حصص اليوم</h3><span class="badge group">📅 ' + d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + '</span></div>' +
+    /* Cards 1+2: side by side on desktop (.dash-cards), stacked on phones */
+    h += '<div class="dash-cards">' + '<div class="card"><div class="card-head"><h3>حصص اليوم</h3><span class="badge group">📅 ' + d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + '</span></div>' +
       '<div class="big-num">' + done + ' <span>من ' + tg.length + '</span></div>' +
       '<div class="s">حصص تم تحضيرها اليوم</div>' +
       '<div class="progress"><i style="width:' + (tg.length ? Math.round(done / tg.length * 100) : 0) + '%"></i></div>' +
@@ -897,7 +973,7 @@
       '<div class="row" style="margin-top:12px">' +
       '<button class="btn btn-ghost btn-sm" id="btn-show-unpaid">عرض المتأخرين</button>' +
       '<button class="btn btn-primary btn-sm" id="btn-open-payments">فتح المدفوعات</button>' +
-      '</div></div>';
+      '</div></div></div>';
     /* 8 shortcut tiles */
     var tops = topStudents(data.students, 3);
     var tiles = [
@@ -1886,7 +1962,7 @@
   }
   function bindMenu() {
     var lo = el('btn-logout-menu');
-    if (lo) lo.onclick = function () { clearSession(); renderAuth(); };
+    if (lo) lo.onclick = function () { clearSession(); renderLanding(); };
     var addSub = el('btn-add-subject');
     if (addSub) addSub.onclick = function () {
       var inp = el('mg-subject-new');
@@ -2227,12 +2303,12 @@
           if (looksLikeMissingTables(msg)) { renderSetupRequired(msg); return; }
         }
       }
-      renderAuth();
+      renderLanding();
       return;
     }
     try {
       var t = await call(function () { return DB.getTeacher(teacher.id); });
-      if (!t) { clearSession(); renderAuth(); return; }
+      if (!t) { clearSession(); renderLanding(); return; }
       teacher = { id: t.id, name: t.name, phone: t.phone, email: t.email || '', subjects: t.subjects || '' };
       await loadAll();
       renderMain();
