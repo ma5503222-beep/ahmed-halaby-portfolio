@@ -13,7 +13,7 @@
 create table if not exists public.complaints (
   id uuid primary key default gen_random_uuid(),
   complaint_number text not null,
-  source text not null check (source in ('مجلس الوزراء', 'الفرع مباشرة', 'سيستم التسجيل')),
+  source text not null check (source in ('مجلس الوزراء', 'الفرع مباشرة', 'CRM')),
   received_date date not null,
   citizen_name text not null,
   citizen_phone text,

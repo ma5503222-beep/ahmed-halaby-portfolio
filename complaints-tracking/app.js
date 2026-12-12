@@ -111,7 +111,7 @@
   var filters = { status: '', source: '', search: '' };
   var selectedId = null;
   var reportMonth = '';
-  var SOURCES = ['مجلس الوزراء', 'الفرع مباشرة', 'سيستم التسجيل'];
+  var SOURCES = ['مجلس الوزراء', 'الفرع مباشرة', 'CRM'];
   var STATUSES = ['مفتوحة', 'متابعه', 'مقفوله'];
   var STATUS_CLASS = { 'مفتوحة': 'new', 'متابعه': 'progress', 'مقفوله': 'closed' };
   var OUTCOMES = ['تم حل الشكوى لصالح الشاكي', 'تم الفحص والتوضيح للشاكي', 'تم تحويل الشكوى لجهة أخرى'];
