@@ -700,6 +700,39 @@ body:has(.landing) #app { padding-bottom: 0; }
 }
 .photo-actions { flex: 1; min-width: 200px; }
 .photo-title { font-weight: 700; color: var(--blue-dark); font-size: 16px; margin-bottom: 2px; }
+
+/* ---------- v1.10.1: adjustable photo cropping ---------- */
+.photo-crop-panel {
+  margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+.photo-crop-panel .note { margin-top: 0; }
+.photo-crop-box {
+  position: relative; width: min(260px, 100%); aspect-ratio: 1 / 1;
+  margin: 10px auto; overflow: hidden; border-radius: 18px;
+  background: var(--blue-soft); cursor: grab;
+  touch-action: none; /* السحب باللمس ميحرّكش الصفحة */
+  user-select: none; -webkit-user-select: none;
+  box-shadow: 0 6px 20px rgba(18, 58, 92, .18);
+}
+.photo-crop-box:active { cursor: grabbing; }
+.photo-crop-box img {
+  position: absolute; left: 0; top: 0; max-width: none;
+  pointer-events: none; -webkit-user-drag: none;
+}
+.photo-crop-mask {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.95);
+  box-shadow: 0 0 0 999px rgba(8, 28, 48, .55);
+  pointer-events: none;
+}
+.photo-zoom-row {
+  display: flex; align-items: center; gap: 10px;
+  width: min(260px, 100%); margin: 4px auto 12px;
+  color: var(--muted); font-size: 13px; font-weight: 700;
+}
+.photo-zoom-row input[type="range"] { flex: 1; accent-color: var(--blue); height: 28px; cursor: pointer; }
+.photo-crop-btns { justify-content: center; }
 .stu-teacher { display: inline-flex; align-items: center; gap: 7px; vertical-align: middle; }
 .stu-teacher-photo {
   width: 30px; height: 30px; border-radius: 50%; object-fit: cover;

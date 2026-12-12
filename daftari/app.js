@@ -410,7 +410,7 @@
     slotsOpen: false, formSlots: '',
     groupDraft: null,
     settingsName: '', settingsPhone: '', subjectsDraft: [],
-    photoDraft: null, /* صورة معاينة قبل الحفظ (v1.10) */
+    photoCrop: null, /* حالة قصّ الصورة قبل الحفظ (v1.10.1): {src,w,h,zoom,fx,fy,img} */
     menuSettingsOpen: false
   };
   var slotsDraft = null; /* مصفوفة 7 أيام أثناء تحرير مواعيد مجموعة */
@@ -1432,18 +1432,33 @@
     }
     h += '<div class="card"><h3>⚙️ الإعدادات</h3>' +
       '<div class="photo-row">' +
-      '<div class="photo-preview">' + avatarInner(teacher.name, ui.photoDraft || teacher.photo) + '</div>' +
+      '<div class="photo-preview">' + avatarInner(teacher.name, teacher.photo) + '</div>' +
       '<div class="photo-actions"><div class="photo-title">📷 صورتي</div>' +
       '<p class="note">صورتك هتظهر في حسابك وعلى صفحة نتيجة الطالب.</p>' +
-      '<div class="row">' +
-      '<button class="btn btn-ghost btn-sm" id="btn-photo-pick">' + ((teacher.photo || ui.photoDraft) ? 'تغيير الصورة' : 'إضافة صورة') + '</button>' +
-      (ui.photoDraft ? '<button class="btn btn-primary btn-sm" id="btn-photo-save">حفظ الصورة</button>' : '') +
-      ((teacher.photo || ui.photoDraft) ? '<button class="btn btn-danger btn-sm" id="btn-photo-remove">إزالة الصورة</button>' : '') +
-      '</div>' +
+      (ui.photoCrop ? '' :
+        '<div class="row">' +
+        '<button class="btn btn-ghost btn-sm" id="btn-photo-pick">' + (teacher.photo ? 'تغيير الصورة' : 'إضافة صورة') + '</button>' +
+        (teacher.photo ? '<button class="btn btn-danger btn-sm" id="btn-photo-remove">إزالة الصورة</button>' : '') +
+        '</div>') +
       '<div class="form-error" id="mg-photo-error"></div>' +
       '</div>' +
       '<input type="file" id="mg-photo-file" accept="image/*" style="display:none">' +
       '</div>' +
+      (ui.photoCrop ?
+        '<div class="photo-crop-panel">' +
+        '<p class="note">حرّك الصورة بإصبعك أو الماوس عشان تظبط مكانها، وكبّر أو صغّر بالشريط أو بقرصة إصبعين — اللي جوه الدائرة هو اللي هيظهر كصورتك.</p>' +
+        '<div class="photo-crop-box" id="photo-crop-box">' +
+        '<img id="photo-crop-img" src="' + esc(ui.photoCrop.src) + '" alt="" draggable="false">' +
+        '<div class="photo-crop-mask"></div>' +
+        '</div>' +
+        '<div class="photo-zoom-row"><span>تصغير</span>' +
+        '<input type="range" id="photo-crop-zoom" dir="ltr" min="100" max="300" step="1" value="' + Math.round(ui.photoCrop.zoom * 100) + '" aria-label="تكبير / تصغير الصورة">' +
+        '<span>تكبير</span></div>' +
+        '<div class="row photo-crop-btns">' +
+        '<button class="btn btn-primary btn-sm" id="btn-photo-crop-save">حفظ الصورة</button>' +
+        '<button class="btn btn-ghost btn-sm" id="btn-photo-crop-cancel">إلغاء</button>' +
+        '</div>' +
+        '</div>' : '') +
       '<div class="form-grid">' +
       '<div class="field"><label>الاسم</label><input id="mg-name" value="' + esc(teacher.name) + '"></div>' +
       '<div class="field"><label>رقم الموبايل</label><input id="mg-phone" type="tel" dir="ltr" style="text-align:right" value="' + esc(teacher.phone) + '"></div>' +
@@ -1457,7 +1472,7 @@
       '<button class="btn btn-primary" id="btn-save-settings">حفظ الإعدادات</button></div>';
     h += '<div class="card"><h3>حسابي</h3><p class="note">' + esc(teacher.name) + ' • ' + esc(teacher.phone) + (teacher.email ? ' • ' + esc(teacher.email) : '') + '</p>' +
       '<button class="btn btn-danger" id="btn-logout-menu">تسجيل الخروج</button>' +
-      '<p class="note" style="margin-top:10px">دفتري — الإصدار 1.10</p></div>';
+      '<p class="note" style="margin-top:10px">دفتري — الإصدار 1.10.1</p></div>';
     return h;
   }
 
@@ -2144,36 +2159,158 @@
     var btns = document.querySelectorAll('[data-alert-pay]');
     for (var i = 0; i < btns.length; i++) btns[i].onclick = function () { ui.payOnlyUnpaid = true; ui.payMonth = monthStr(); tab = 'payments'; renderMain(); window.scrollTo(0, 0); };
   }
-  /* صورة المعلم (v1.10): قص مربع من المنتصف + تصغير 256×256 JPEG قبل الحفظ */
-  function processPhotoFile(file, cb) {
+  /* صورة المعلم (v1.10.1): اختيار الصورة يفتح أداة قصّ — المعلم يحرّك ويكبّر بنفسه،
+     والحفظ يرسم المنطقة المؤطرة 256×256 JPEG. الصورة الأصلية بتتصغر لنسخة عمل
+     أقصى بعد فيها 1200 عشان القص يبقى خفيف من غير ما الجودة تتأثر. */
+  function startPhotoCrop(file) {
     var reader = new FileReader();
-    reader.onerror = function () { cb(null); };
+    reader.onerror = function () { photoError('مش قادرين نقرا الصورة دي — جرّب صورة تانية.'); };
     reader.onload = function () {
       var img = new Image();
-      img.onerror = function () { cb(null); };
+      img.onerror = function () { photoError('مش قادرين نقرا الصورة دي — جرّب صورة تانية.'); };
       img.onload = function () {
         try {
-          var size = Math.min(img.naturalWidth, img.naturalHeight);
-          if (!size) { cb(null); return; }
-          var sx = (img.naturalWidth - size) / 2, sy = (img.naturalHeight - size) / 2;
+          var nw = img.naturalWidth, nh = img.naturalHeight;
+          if (!nw || !nh) { photoError('مش قادرين نقرا الصورة دي — جرّب صورة تانية.'); return; }
+          var k = Math.min(1, 1200 / Math.max(nw, nh));
+          var w = Math.max(1, Math.round(nw * k)), h = Math.max(1, Math.round(nh * k));
           var canvas = document.createElement('canvas');
-          canvas.width = 256; canvas.height = 256;
+          canvas.width = w; canvas.height = h;
           var ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 256, 256);
-          ctx.drawImage(img, sx, sy, size, size, 0, 0, 256, 256);
-          cb(canvas.toDataURL('image/jpeg', 0.8));
-        } catch (e) { cb(null); }
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          var src = canvas.toDataURL('image/jpeg', 0.92);
+          var work = new Image();
+          work.onload = function () {
+            var m = Math.min(w, h);
+            ui.photoCrop = {
+              src: src, w: w, h: h, img: work, zoom: 1,
+              fx: (1 - w / m) / 2, fy: (1 - h / m) / 2 /* توسيط مبدئي (cover) */
+            };
+            renderMain();
+            var box = el('photo-crop-box');
+            if (box && box.scrollIntoView) box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          };
+          work.onerror = function () { photoError('مش قادرين نقرا الصورة دي — جرّب صورة تانية.'); };
+          work.src = src;
+        } catch (e) { photoError('مش قادرين نقرا الصورة دي — جرّب صورة تانية.'); }
       };
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
+  }
+  function photoError(msg) {
+    var e = el('mg-photo-error');
+    if (e) e.textContent = msg; else showToast(msg);
+  }
+  /* رسم المنطقة المؤطرة حاليًا في مربع القص إلى صورة 256×256 */
+  function renderCroppedPhoto() {
+    var st = ui.photoCrop;
+    if (!st || !st.img) return null;
+    try {
+      var m = Math.min(st.w, st.h);
+      var size = m / st.zoom;
+      var sx = -st.fx * m / st.zoom, sy = -st.fy * m / st.zoom;
+      sx = Math.min(Math.max(sx, 0), st.w - size);
+      sy = Math.min(Math.max(sy, 0), st.h - size);
+      var canvas = document.createElement('canvas');
+      canvas.width = 256; canvas.height = 256;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 256, 256);
+      ctx.drawImage(st.img, sx, sy, size, size, 0, 0, 256, 256);
+      return canvas.toDataURL('image/jpeg', 0.8);
+    } catch (e) { return null; }
+  }
+  /* ربط أداة القص: سحب بإصبع/ماوس + قرصة إصبعين + شريط تكبير،
+     والصورة دايمًا مغطية مربع القص بالكامل (من غير فراغات) */
+  function initPhotoCropper() {
+    var box = el('photo-crop-box'), img = el('photo-crop-img'), slider = el('photo-crop-zoom');
+    var st = ui.photoCrop;
+    if (!box || !img || !st) return;
+    function B() { return box.clientWidth || 260; }
+    function clamp() {
+      var b = B(), s0 = b / Math.min(st.w, st.h);
+      st.fx = Math.min(0, Math.max((b - st.w * s0 * st.zoom) / b, st.fx));
+      st.fy = Math.min(0, Math.max((b - st.h * s0 * st.zoom) / b, st.fy));
+    }
+    function apply() {
+      var b = B(), s0 = b / Math.min(st.w, st.h);
+      clamp();
+      img.style.width = (st.w * s0 * st.zoom) + 'px';
+      img.style.height = (st.h * s0 * st.zoom) + 'px';
+      img.style.left = (st.fx * b) + 'px';
+      img.style.top = (st.fy * b) + 'px';
+      if (slider) slider.value = Math.round(st.zoom * 100);
+    }
+    /* تكبير حوالين نقطة ثابتة في مربع القص (إحداثيات بالبكسل جوه المربع) */
+    function zoomAt(px, py, newZoom) {
+      newZoom = Math.min(3, Math.max(1, newZoom));
+      if (newZoom === st.zoom) return;
+      var b = B(), ratio = newZoom / st.zoom;
+      st.fx = (px - (px - st.fx * b) * ratio) / b;
+      st.fy = (py - (py - st.fy * b) * ratio) / b;
+      st.zoom = newZoom;
+      apply();
+    }
+    apply();
+    if (slider) slider.oninput = function () {
+      var b = B();
+      zoomAt(b / 2, b / 2, parseInt(slider.value, 10) / 100);
+    };
+    var pointers = {};
+    function pointerList() {
+      return Object.keys(pointers).map(function (id) { return pointers[id]; });
+    }
+    box.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      try { box.setPointerCapture(e.pointerId); } catch (err) { /* تجاهل */ }
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    });
+    box.addEventListener('pointermove', function (e) {
+      var prev = pointers[e.pointerId];
+      if (!prev) return;
+      e.preventDefault();
+      var before = pointerList();
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var after = pointerList(), b = B();
+      if (after.length === 1) {
+        st.fx += (e.clientX - prev.x) / b;
+        st.fy += (e.clientY - prev.y) / b;
+        apply();
+      } else if (after.length === 2 && before.length === 2) {
+        var rect = box.getBoundingClientRect();
+        var d0 = Math.hypot(before[0].x - before[1].x, before[0].y - before[1].y);
+        var d1 = Math.hypot(after[0].x - after[1].x, after[0].y - after[1].y);
+        var mid0 = { x: (before[0].x + before[1].x) / 2 - rect.left, y: (before[0].y + before[1].y) / 2 - rect.top };
+        var mid1 = { x: (after[0].x + after[1].x) / 2 - rect.left, y: (after[0].y + after[1].y) / 2 - rect.top };
+        if (d0 > 0) zoomAt(mid1.x, mid1.y, st.zoom * d1 / d0);
+        st.fx += (mid1.x - mid0.x) / b;
+        st.fy += (mid1.y - mid0.y) / b;
+        apply();
+      }
+    });
+    function endPointer(e) { delete pointers[e.pointerId]; }
+    box.addEventListener('pointerup', endPointer);
+    box.addEventListener('pointercancel', endPointer);
+    box.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      var rect = box.getBoundingClientRect();
+      zoomAt(e.clientX - rect.left, e.clientY - rect.top, st.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08));
+    }, { passive: false });
+    var saveB = el('btn-photo-crop-save'), cancelB = el('btn-photo-crop-cancel');
+    if (saveB) saveB.onclick = function () {
+      var dataUri = renderCroppedPhoto();
+      if (!dataUri) { photoError('مش قادرين نجهز الصورة — جرّب تاني.'); return; }
+      saveTeacherPhoto(dataUri, saveB);
+    };
+    if (cancelB) cancelB.onclick = function () { ui.photoCrop = null; renderMain(); };
   }
   async function saveTeacherPhoto(value, btn) {
     if (btn) btn.disabled = true;
     try {
       await call(function () { return DB.updateTeacher(teacher.id, { photo: value }); });
       teacher.photo = value || '';
-      ui.photoDraft = null;
+      ui.photoCrop = null;
       storeSet(SESSION_KEY, JSON.stringify(teacher));
       renderMain();
       showToast(value ? 'تم حفظ صورتك ✓' : 'تمت إزالة الصورة ✓');
@@ -2183,8 +2320,7 @@
       var msg = /column|photo|schema cache|PGRST/i.test(err.message || '')
         ? 'ميزة الصورة محتاجة خطوة إعداد واحدة الأول: نفّذ ملف migrate-teacher-photo.sql في Supabase مرة واحدة، وبعدين جرّب تاني.'
         : 'حدث خطأ: ' + err.message;
-      var e = el('mg-photo-error');
-      if (e) e.textContent = msg; else showToast(msg);
+      photoError(msg); /* أداة القص بتفضل مفتوحة عشان يقدر يجرّب تاني بعد الإعداد */
     }
   }
   function bindMenu() {
@@ -2193,23 +2329,13 @@
       pick.onclick = function () { fileInp.click(); };
       fileInp.onchange = function () {
         var f = fileInp.files && fileInp.files[0];
-        if (!f) return;
-        processPhotoFile(f, function (dataUri) {
-          if (!dataUri) {
-            var e = el('mg-photo-error');
-            if (e) e.textContent = 'مش قادرين نقرا الصورة دي — جرّب صورة تانية.';
-            return;
-          }
-          ui.photoDraft = dataUri; /* معاينة الأول، والحفظ بزر «حفظ الصورة» */
-          renderMain();
-        });
+        fileInp.value = ''; /* عشان اختيار نفس الصورة تاني يشتغل */
+        if (f) startPhotoCrop(f);
       };
     }
-    var saveP = el('btn-photo-save');
-    if (saveP) saveP.onclick = function () { if (ui.photoDraft) saveTeacherPhoto(ui.photoDraft, saveP); };
+    if (ui.photoCrop) initPhotoCropper();
     var remP = el('btn-photo-remove');
     if (remP) remP.onclick = function () {
-      if (ui.photoDraft && !teacher.photo) { ui.photoDraft = null; renderMain(); return; }
       if (!window.confirm('إزالة صورتك؟')) return;
       saveTeacherPhoto(null, remP);
     };
