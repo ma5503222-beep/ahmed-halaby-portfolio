@@ -604,8 +604,9 @@ body::before {
 }
 
 /* ---------- v1.9.1: notebook icon + MindSketch footer strip ---------- */
-.brand-mark svg { width: 74%; height: 74%; display: block; }
-.topbar-mark svg { width: 78%; height: 78%; display: block; }
+/* أيقونة بريميوم (v1.9.2): بلاطة متدرجة كاملة، فالحاوية شفافة والأيقونة تملأها */
+.brand-mark:has(svg), .topbar-mark:has(svg) { background: transparent; }
+.brand-mark svg, .topbar-mark svg { width: 100%; height: 100%; display: block; }
 /* شريط سفلي داكن بعرض الصفحة يندمج فيه شعار MindSketch (خلفيته سوداء)
    بدون أي إطار أو بطاقة ملصقة. */
 .credit,
