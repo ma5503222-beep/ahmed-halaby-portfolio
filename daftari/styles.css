@@ -1,6 +1,6 @@
 /* ============================================================
    «دفتري» — نظام إدارة المعلم
-   هوية أصلية (v1.9): أزرق سماوي فاتح + كحلي + كهرماني على ورق دفتر مسطّر
+   هوية أصلية (v1.9.1): أزرق سماوي فاتح + كحلي + كهرماني مع إضاءة ناعمة
    ============================================================ */
 * { box-sizing: border-box; }
 :root {
@@ -552,13 +552,15 @@ h1, h2, h3, h4, .dash-hi, .big-num, .tile .t { font-weight: 700; }
 }
 @media print { .sidebar, .landing { display: none !important; } .shell { display: block; } }
 
-/* ---------- v1.9: notebook-paper background (هوية دفتري) ----------
-   Very light blue-tinted paper with faint horizontal ruled lines, like a
-   school notebook page. Static CSS only; cards stay solid white so text
-   readability is untouched. Replaces the v1.5 emerald/amber glows. */
+/* ---------- v1.9.1: soft glow background (هوية دفتري) ----------
+   إضاءة ناعمة مريحة للعين بألوان دفتري: توهّج أزرق سماوي واسع من أعلى
+   الصفحة، ولمسة كهرمانية دافئة خفيفة من أسفل، فوق ورق أزرق فاتح جدًا.
+   بدون خطوط مسطّرة وبدون دوائر ذات حواف حادة — والكروت بيضاء صلبة
+   فوضوح النص كما هو. */
 body {
   background-color: #f4f9fd;
   isolation: isolate;
+  overflow-x: clip;
 }
 body::before {
   content: "";
@@ -567,10 +569,13 @@ body::before {
   z-index: 0;
   pointer-events: none;
   background:
-    repeating-linear-gradient(180deg,
-      rgba(28, 147, 214, 0) 0, rgba(28, 147, 214, 0) 31px,
-      rgba(28, 147, 214, .10) 31px, rgba(28, 147, 214, .10) 32px),
-    linear-gradient(180deg, #f8fcfe 0%, var(--paper) 40%, #eef6fc 100%);
+    radial-gradient(1100px 620px at 50% -190px,
+      rgba(124, 195, 238, .40), rgba(124, 195, 238, 0) 70%),
+    radial-gradient(840px 540px at 90% 114%,
+      rgba(245, 158, 11, .15), rgba(245, 158, 11, 0) 70%),
+    radial-gradient(720px 500px at 4% 110%,
+      rgba(28, 147, 214, .13), rgba(28, 147, 214, 0) 70%),
+    linear-gradient(180deg, #f8fcfe 0%, var(--paper) 45%, #eef6fc 100%);
 }
 #app,
 .credit {
@@ -578,35 +583,59 @@ body::before {
   z-index: 1;
 }
 
-/* Phones: slightly tighter ruling, a touch fainter behind dense screens. */
+/* Phones: smaller, a touch fainter glows behind dense screens. */
 @media (max-width: 640px) {
   body::before {
     background:
-      repeating-linear-gradient(180deg,
-        rgba(28, 147, 214, 0) 0, rgba(28, 147, 214, 0) 27px,
-        rgba(28, 147, 214, .08) 27px, rgba(28, 147, 214, .08) 28px),
-      linear-gradient(180deg, #f8fcfe 0%, var(--paper) 40%, #eef6fc 100%);
+      radial-gradient(660px 440px at 50% -150px,
+        rgba(124, 195, 238, .34), rgba(124, 195, 238, 0) 70%),
+      radial-gradient(520px 380px at 95% 112%,
+        rgba(245, 158, 11, .13), rgba(245, 158, 11, 0) 70%),
+      radial-gradient(460px 340px at 0% 108%,
+        rgba(28, 147, 214, .11), rgba(28, 147, 214, 0) 70%),
+      linear-gradient(180deg, #f8fcfe 0%, var(--paper) 45%, #eef6fc 100%);
   }
 }
 
 @media print {
   body { background: #fff !important; }
   body::before { display: none !important; }
+  .credit, .land-brand { display: none !important; }
 }
 
-/* ---------- v1.9: notebook icon + MindSketch badge ---------- */
+/* ---------- v1.9.1: notebook icon + MindSketch footer strip ---------- */
 .brand-mark svg { width: 74%; height: 74%; display: block; }
 .topbar-mark svg { width: 78%; height: 78%; display: block; }
-.credit { font-style: normal; }
-.credit-label { font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
-.ms-badge {
-  display: inline-block; background: #0b1e33; border-radius: 14px;
-  padding: 7px 14px; line-height: 0;
-  box-shadow: 0 6px 18px rgba(18, 58, 92, .18);
+/* شريط سفلي داكن بعرض الصفحة يندمج فيه شعار MindSketch (خلفيته سوداء)
+   بدون أي إطار أو بطاقة ملصقة. */
+.credit,
+.land-brand {
+  text-align: center;
+  background: linear-gradient(180deg, #0a2138 0%, #050f1e 55%, #000000 100%);
+  padding: 24px 16px 28px;
 }
-.ms-badge img { height: 40px; width: auto; display: block; }
-.land-brand { text-align: center; padding: 26px 14px 6px; }
-.land-brand .ms-badge img { height: 44px; }
+.credit { font-style: normal; }
+.land-brand {
+  width: 100vw;
+  margin: 34px calc(50% - 50vw) 0;
+}
+/* صفحة الهبوط فيها شريطها الخاص — لا نكرر شريط الفوتر تحتها */
+body:has(.landing) .credit { display: none; }
+body:has(.landing) #app { padding-bottom: 0; }
+.credit-label {
+  font-size: 12px; color: #9fc6e4; font-weight: 700;
+  margin-bottom: 9px; letter-spacing: .02em;
+}
+.ms-logo {
+  height: 48px; width: auto; max-width: 86vw;
+  display: block; margin: 0 auto;
+  mix-blend-mode: screen;
+}
+.land-brand .ms-logo { height: 52px; }
+/* مساحة سفلية حتى لا يغطي شريط التنقل العائم الشعار على الموبايل */
+@media (max-width: 1023px) {
+  .credit { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
 
 /* ---------- v1.6: printable student QR cards ---------- */
 #qr-print-area { display: none; }
