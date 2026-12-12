@@ -633,3 +633,20 @@ body::after {
   body::before,
   body::after { display: none !important; }
 }
+
+/* ---------- v1.6: printable student QR cards ---------- */
+#qr-print-area { display: none; }
+@media print {
+  body.print-qr > *:not(#qr-print-area) { display: none !important; }
+  body.print-qr #qr-print-area { display: block !important; }
+  .qr-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .qr-card {
+    border: 1.5px dashed #9db8ab; border-radius: 14px; padding: 12px 8px 10px;
+    text-align: center; page-break-inside: avoid; break-inside: avoid;
+    font-family: 'Cairo', sans-serif; color: #173b2c;
+  }
+  .qr-card-brand { font-weight: 700; font-size: 13px; color: #0e6b4f; margin-bottom: 4px; }
+  .qr-card-code svg { width: 120px; height: 120px; }
+  .qr-card-name { font-weight: 700; font-size: 16px; margin-top: 4px; }
+  .qr-card-group { font-size: 13px; color: #5a6f64; }
+}

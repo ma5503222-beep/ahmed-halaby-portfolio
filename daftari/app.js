@@ -1111,22 +1111,56 @@
       '<p class="note">' + (g ? esc(g.name) : 'بدون مجموعة') + '</p>' +
       '<div class="qr-box" id="qr-box"></div>' +
       '<p class="note">امسح هذا الكود من «مسح QR للحضور» في لوحة المتابعة لتسجيل حضور الطالب.</p>' +
+      '<button class="btn btn-primary btn-sm" id="btn-qr-student-print">🖨️ طباعة كارت هذا الطالب</button>' +
       '</div></div>';
   }
-  function drawStudentQR() {
-    var box = el('qr-box');
-    if (!box) return;
-    var code = 'DAFTARI:' + ui.qrStudentId;
+  function qrSvg(code, cellSize) {
     try {
       if (typeof qrcode === 'function') {
         var qr = qrcode(0, 'M');
         qr.addData(code);
         qr.make();
-        box.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 8, scalable: true });
-        return;
+        return qr.createSvgTag({ cellSize: cellSize || 6, margin: 8, scalable: true });
       }
     } catch (e) { /* fallback below */ }
-    box.innerHTML = '<div class="note" style="font-size:18px;font-weight:700;direction:ltr">' + esc(code) + '</div>';
+    return '<div class="note" style="font-size:14px;font-weight:700;direction:ltr">' + esc(code) + '</div>';
+  }
+  function drawStudentQR() {
+    var box = el('qr-box');
+    if (!box) return;
+    box.innerHTML = qrSvg('DAFTARI:' + ui.qrStudentId, 6);
+  }
+  /* Printable QR cards: one card per student (name + group + code), cut along the dashed lines. */
+  function printQrCards(students) {
+    if (!students || !students.length) { showToast('لا يوجد طلاب لطباعة كروتهم'); return; }
+    var oldArea = el('qr-print-area');
+    if (oldArea) oldArea.remove();
+    var area = document.createElement('div');
+    area.id = 'qr-print-area';
+    area.innerHTML = '<div class="qr-cards">' + students.map(function (st) {
+      var g = groupById(st.group_id);
+      return '<div class="qr-card"><div class="qr-card-brand">📒 دفتري</div>' +
+        '<div class="qr-card-code">' + qrSvg('DAFTARI:' + st.id, 5) + '</div>' +
+        '<div class="qr-card-name">' + esc(st.name) + '</div>' +
+        '<div class="qr-card-group">' + esc(g ? g.name : 'بدون مجموعة') + '</div></div>';
+    }).join('') + '</div>';
+    document.body.appendChild(area);
+    document.body.classList.add('print-qr');
+    var cleanup = function () {
+      document.body.classList.remove('print-qr');
+      var a = el('qr-print-area'); if (a) a.remove();
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    setTimeout(cleanup, 60000);
+  }
+  function filteredStudents() {
+    return data.students.filter(function (s) {
+      if (ui.studentGroup && s.group_id !== ui.studentGroup) return false;
+      if (ui.studentSearch && s.name.indexOf(ui.studentSearch.trim()) === -1) return false;
+      return true;
+    });
   }
 
   /* ---------------- الأوائل ---------------- */
@@ -1452,11 +1486,10 @@
       '<div class="form-grid"><div class="field"><label>بحث بالاسم</label><input id="st-search" value="' + esc(ui.studentSearch) + '" placeholder="اكتب اسم الطالب…"></div>' +
       '<div class="field"><label>المجموعة</label><select id="st-group"><option value="">كل المجموعات</option>' +
       groups.map(function (g) { return '<option value="' + g.id + '"' + (ui.studentGroup === g.id ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select></div></div>';
-    var list = data.students.filter(function (s) {
-      if (ui.studentGroup && s.group_id !== ui.studentGroup) return false;
-      if (ui.studentSearch && s.name.indexOf(ui.studentSearch.trim()) === -1) return false;
-      return true;
-    });
+    var list = filteredStudents();
+    h += '<div class="row" style="margin:4px 0 10px"><button class="btn btn-amber btn-sm" id="btn-print-qr-cards"' +
+      (list.length ? '' : ' disabled') + '>🖨️ طباعة كروت QR (' + list.length + ')</button>' +
+      '<span class="note">الكروت للطلاب الظاهرين في القائمة — اختر مجموعة لطباعة كروتها بس، وقصّ على الخطوط المتقطعة.</span></div>';
     if (!list.length) h += '<div class="empty">لا يوجد طلاب مطابقون.</div>';
     list.forEach(function (s) {
       var g = groupById(s.group_id);
@@ -1868,6 +1901,8 @@
       drawStudentQR();
       var qc2 = el('btn-qr-student-close');
       if (qc2) qc2.onclick = function () { ui.qrStudentId = ''; renderMain(); };
+      var qp2 = el('btn-qr-student-print');
+      if (qp2) qp2.onclick = function () { var st = studentById(ui.qrStudentId); if (st) printQrCards([st]); };
       var qm = el('qr-modal');
       if (qm) qm.onclick = function (e) { if (e.target === qm) { ui.qrStudentId = ''; renderMain(); } };
     }
@@ -2089,6 +2124,8 @@
     if (sg2) sg2.onchange = function () { ui.studentGroup = sg2.value; renderMain(); };
     var eb = document.querySelectorAll('[data-edit-student]');
     for (var i = 0; i < eb.length; i++) eb[i].onclick = function () { editingStudentId = this.getAttribute('data-edit-student'); renderMain(); };
+    var pb = el('btn-print-qr-cards');
+    if (pb) pb.onclick = function () { printQrCards(filteredStudents()); };
     var qb = document.querySelectorAll('[data-student-qr]');
     for (var q = 0; q < qb.length; q++) qb[q].onclick = function () { ui.qrStudentId = this.getAttribute('data-student-qr'); renderMain(); };
     var db = document.querySelectorAll('[data-del-student]');
