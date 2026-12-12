@@ -1071,9 +1071,10 @@
       var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
       var code = jsQR(img.data, img.width, img.height);
       var now = Date.now();
-      if (code && code.data && code.data.indexOf('DAFTARI:') === 0 && now - qrLastScan > 2000) {
+      var sid = code && code.data ? parseStudentCode(code.data) : '';
+      if (sid && now - qrLastScan > 2000) {
         qrLastScan = now;
-        markPresentQr(code.data.slice('DAFTARI:'.length));
+        markPresentQr(sid);
       }
     } catch (e) { /* keep scanning */ }
     qrRaf = requestAnimationFrame(qrTick);
@@ -1101,6 +1102,18 @@
       if (status) status.textContent = 'حدث خطأ: ' + err.message;
     }
   }
+  /* كود الطالب رابط لصفحته العامة (نتيجته وحضوره) — والماسح يقبله للحضور كمان */
+  function studentQrUrl(id) {
+    return location.origin + location.pathname + '?student=' + encodeURIComponent(id);
+  }
+  /* استخراج رقم الطالب من الكود: الرابط الجديد أو الصيغة القديمة DAFTARI:<id> (كروت مطبوعة قبل كده) */
+  function parseStudentCode(text) {
+    if (!text) return '';
+    if (text.indexOf('DAFTARI:') === 0) return text.slice('DAFTARI:'.length).trim();
+    var m = /[?&]student=([^&#\s]+)/.exec(text);
+    if (m) { try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
+    return '';
+  }
   function studentQrModalHtml() {
     var s = studentById(ui.qrStudentId);
     if (!s) return '';
@@ -1110,7 +1123,7 @@
       '<h3>' + esc(s.name) + '</h3>' +
       '<p class="note">' + (g ? esc(g.name) : 'بدون مجموعة') + '</p>' +
       '<div class="qr-box" id="qr-box"></div>' +
-      '<p class="note">امسح هذا الكود من «مسح QR للحضور» في لوحة المتابعة لتسجيل حضور الطالب.</p>' +
+      '<p class="note">الطالب يمسح الكود ده بتليفونه عشان يشوف نتيجته وحضوره، وانت تمسحه من «مسح QR للحضور» في لوحة المتابعة لتسجيل حضوره.</p>' +
       '<button class="btn btn-primary btn-sm" id="btn-qr-student-print">🖨️ طباعة كارت هذا الطالب</button>' +
       '</div></div>';
   }
@@ -1128,7 +1141,7 @@
   function drawStudentQR() {
     var box = el('qr-box');
     if (!box) return;
-    box.innerHTML = qrSvg('DAFTARI:' + ui.qrStudentId, 6);
+    box.innerHTML = qrSvg(studentQrUrl(ui.qrStudentId), 6);
   }
   /* Printable QR cards: one card per student (name + group + code), cut along the dashed lines. */
   function printQrCards(students) {
@@ -1140,7 +1153,7 @@
     area.innerHTML = '<div class="qr-cards">' + students.map(function (st) {
       var g = groupById(st.group_id);
       return '<div class="qr-card"><div class="qr-card-brand">📒 دفتري</div>' +
-        '<div class="qr-card-code">' + qrSvg('DAFTARI:' + st.id, 5) + '</div>' +
+        '<div class="qr-card-code">' + qrSvg(studentQrUrl(st.id), 5) + '</div>' +
         '<div class="qr-card-name">' + esc(st.name) + '</div>' +
         '<div class="qr-card-group">' + esc(g ? g.name : 'بدون مجموعة') + '</div></div>';
     }).join('') + '</div>';
@@ -2321,11 +2334,129 @@
     }
   }
 
+  /* ---------------- صفحة الطالب العامة (v1.7 — الطالب يفتحها بكود QR بتاعه) ---------------- */
+  function studentPageShell(inner) {
+    return '<div class="stu-wrap">' +
+      '<div class="stu-brand"><span class="topbar-mark">د</span><span>دفتري</span></div>' +
+      inner + '</div>';
+  }
+  function renderStudentInvalid() {
+    app.innerHTML = studentPageShell(
+      '<div class="card stu-card"><div class="stu-ic">🔍</div>' +
+      '<h3 class="stu-title">الكود غير صحيح</h3>' +
+      '<p class="note">مش لاقيين طالب بالكود ده. اتأكد إنك ماسح الكارت بتاعك، أو اسأل مدرسك يطبع لك كارت جديد.</p></div>');
+    window.scrollTo(0, 0);
+  }
+  function countAtt(att, status) {
+    if (status === 'حاضر') att.present++;
+    else if (status === 'غائب') att.absent++;
+    else if (status === 'متأخر') att.late++;
+  }
+  async function fetchStudentPage(sid) {
+    var m = monthStr();
+    var parts = m.split('-');
+    var y = parseInt(parts[0], 10), mo = parseInt(parts[1], 10);
+    var monthStart = m + '-01';
+    var nextStart = mo === 12 ? (y + 1) + '-01-01' : y + '-' + ('0' + (mo + 1)).slice(-2) + '-01';
+    var out = { student: null, group: null, teacherName: '', results: [], att: { present: 0, absent: 0, late: 0 }, paid: null };
+    if (useSupabase) {
+      var rs = await sb.from('daftari_students').select('id,name,group_id,teacher_id').eq('id', sid).maybeSingle();
+      if (rs.error || !rs.data) return null;
+      out.student = rs.data;
+      var grades = [];
+      var jobs = [];
+      if (rs.data.group_id) jobs.push(sb.from('daftari_groups').select('name,level').eq('id', rs.data.group_id).maybeSingle()
+        .then(function (r) { out.group = r.data || null; }));
+      jobs.push(sb.from('daftari_teachers').select('name').eq('id', rs.data.teacher_id).maybeSingle()
+        .then(function (r) { out.teacherName = r.data ? r.data.name : ''; }));
+      jobs.push(sb.from('daftari_grades').select('exam_id,mark').eq('student_id', sid)
+        .then(function (r) { grades = r.data || []; }));
+      jobs.push(sb.from('daftari_attendance').select('status').eq('student_id', sid)
+        .gte('att_date', monthStart).lt('att_date', nextStart)
+        .then(function (r) { (r.data || []).forEach(function (a) { countAtt(out.att, a.status); }); }));
+      jobs.push(sb.from('daftari_payments').select('paid').eq('student_id', sid).eq('month', m).maybeSingle()
+        .then(function (r) { out.paid = r.data ? !!r.data.paid : null; }));
+      await Promise.all(jobs);
+      if (grades.length) {
+        var ids = grades.map(function (g) { return g.exam_id; });
+        var re = await sb.from('daftari_exams').select('id,title,exam_date,total_mark').in('id', ids);
+        var byId = {};
+        (re.data || []).forEach(function (e) { byId[e.id] = e; });
+        out.results = grades.filter(function (g) { return byId[g.exam_id]; }).map(function (g) {
+          var e = byId[g.exam_id];
+          return { title: e.title, date: e.exam_date, mark: g.mark, total: e.total_mark };
+        });
+      }
+    } else {
+      var d = localLoad();
+      var st = null;
+      d.students.forEach(function (s) { if (s.id === sid) st = s; });
+      if (!st) return null;
+      out.student = st;
+      d.groups.forEach(function (g) { if (g.id === st.group_id) out.group = g; });
+      d.teachers.forEach(function (t) { if (t.id === st.teacher_id) out.teacherName = t.name; });
+      var exById = {};
+      d.exams.forEach(function (e) { exById[e.id] = e; });
+      out.results = d.grades.filter(function (g) { return g.student_id === sid && exById[g.exam_id]; }).map(function (g) {
+        var e = exById[g.exam_id];
+        return { title: e.title, date: e.exam_date, mark: g.mark, total: e.total_mark };
+      });
+      d.attendance.forEach(function (a) {
+        if (a.student_id === sid && a.att_date >= monthStart && a.att_date < nextStart) countAtt(out.att, a.status);
+      });
+      d.payments.forEach(function (p) { if (p.student_id === sid && p.month === m) out.paid = !!p.paid; });
+    }
+    out.results.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+    return out;
+  }
+  async function renderStudentPage(sid) {
+    app.innerHTML = studentPageShell('<div class="loading">جاري تحميل نتيجتك…</div>');
+    var d = null;
+    try { d = await fetchStudentPage(sid); } catch (e) { d = null; }
+    if (!d) { renderStudentInvalid(); return; }
+    var s = d.student, g = d.group;
+    var sub = [];
+    if (g) sub.push(esc(g.name) + (g.level ? ' • ' + esc(g.level) : ''));
+    if (d.teacherName) sub.push('مع ' + esc(d.teacherName));
+    var h = '<div class="stu-hero"><div class="brand-mark">د</div>' +
+      '<h1>' + esc(s.name) + '</h1>' +
+      (sub.length ? '<p>' + sub.join(' — ') + '</p>' : '') + '</div>';
+    h += '<div class="card"><h3>📝 نتائج الامتحانات</h3>';
+    if (!d.results.length) h += '<div class="empty">لسه مفيش نتائج مسجلة — أول ما مدرسك يسجل نتيجة امتحان هتظهر هنا.</div>';
+    d.results.forEach(function (r) {
+      var total = parseFloat(r.total) || 0;
+      var mark = parseFloat(r.mark) || 0;
+      var pct = total > 0 ? Math.round(mark / total * 100) : 0;
+      h += '<div class="list-item"><div><div class="t">' + esc(r.title) + '</div>' +
+        '<div class="s">' + (r.date ? fmtDate(r.date) : '') + '</div></div>' +
+        '<div class="stu-mark"><b>' + mark + ' / ' + total + '</b>' +
+        '<span class="badge ' + (pct >= 50 ? 'paid' : 'unpaid') + '">' + pct + '٪</span></div></div>';
+    });
+    h += '</div>';
+    h += '<div class="card"><h3>✅ حضور ' + fmtMonth(monthStr()) + '</h3>' +
+      '<div class="stats stu-stats">' +
+      '<div class="stat"><b>' + d.att.present + '</b><span>حاضر</span></div>' +
+      '<div class="stat alert"><b>' + d.att.absent + '</b><span>غائب</span></div>' +
+      '<div class="stat"><b>' + d.att.late + '</b><span>متأخر</span></div>' +
+      '</div></div>';
+    h += '<div class="card"><h3>🧾 اشتراك ' + fmtMonth(monthStr()) + '</h3>' +
+      (d.paid === true ? '<span class="badge paid">مدفوع ✓</span>'
+        : d.paid === false ? '<span class="badge unpaid">لسه ما اتدفعش</span>'
+        : '<div class="empty">مفيش اشتراك مسجل للشهر ده.</div>') +
+      '</div>';
+    h += '<p class="note stu-foot">الصفحة دي خاصة بيك انت بس — نتيجتك وحضورك من دفتر مدرسك.</p>';
+    app.innerHTML = studentPageShell(h);
+    window.scrollTo(0, 0);
+  }
+
   /* ---------------- Boot ---------------- */
   function looksLikeMissingTables(msg) {
     return /relation|does not exist|PGRST|schema cache|Could not find|permission denied/i.test(msg || '');
   }
   async function init() {
+    var studentParam = '';
+    try { studentParam = new URLSearchParams(location.search).get('student') || ''; } catch (e) { studentParam = ''; }
+    if (studentParam) { renderStudentPage(studentParam); return; }
     var raw = storeGet(SESSION_KEY);
     if (raw) {
       try { teacher = JSON.parse(raw); } catch (e) { teacher = null; }
