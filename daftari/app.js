@@ -410,6 +410,7 @@
     slotsOpen: false, formSlots: '',
     groupDraft: null,
     settingsName: '', settingsPhone: '', subjectsDraft: [],
+    photoDraft: null, /* صورة معاينة قبل الحفظ (v1.10) */
     menuSettingsOpen: false
   };
   var slotsDraft = null; /* مصفوفة 7 أيام أثناء تحرير مواعيد مجموعة */
@@ -422,6 +423,16 @@
     });
   }
   function el(id) { return document.getElementById(id); }
+  /* صورة المعلم (v1.10): نقبل بس data URI لصورة — أي حاجة تانية تتجاهل */
+  function validPhoto(p) {
+    return (typeof p === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(p)) ? p : '';
+  }
+  /* محتوى الأفاتار: الصورة لو موجودة، وإلا أول حرف من الاسم */
+  function avatarInner(name, photo) {
+    var p = validPhoto(photo);
+    if (p) return '<img class="avatar-img" src="' + esc(p) + '" alt="">';
+    return esc(((name || '؟').trim().charAt(0)) || '؟');
+  }
   function todayStr() {
     var d = new Date();
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
@@ -655,9 +666,8 @@
     ['المتابعة', [['tops', '🏆', 'الأوائل'], ['reports', '📊', 'التقارير'], ['messages', '💬', 'أولياء الأمور'], ['ledger', '🧾', 'الحسابات']]]
   ];
   function sidebarHtml() {
-    var initial = (teacher.name || '؟').trim().charAt(0);
     var h = '<aside class="sidebar">' +
-      '<div class="side-profile"><div class="side-avatar">' + esc(initial) + '</div>' +
+      '<div class="side-profile"><div class="side-avatar">' + avatarInner(teacher.name, teacher.photo) + '</div>' +
       '<div><div class="side-name">' + esc(teacher.name) + '</div><div class="side-role">معلم</div></div></div>';
     SIDE_GROUPS.forEach(function (g) {
       h += '<div class="side-group">' + g[0] + '</div>';
@@ -760,6 +770,7 @@
   function setSession(t) {
     teacher = {
       id: t.id, name: t.name, phone: t.phone, email: t.email || '', subjects: t.subjects || '',
+      photo: validPhoto(t.photo),
       status: t.status || '', is_admin: !!t.is_admin
     };
     storeSet(SESSION_KEY, JSON.stringify(teacher));
@@ -829,7 +840,8 @@
     return '<div class="header">' +
       '<div class="brand"><div class="brand-mark">' + LOGO_SVG + '</div>' +
       '<div><h1>دفتري</h1><p>دفتر المعلم — طلابك ومجموعاتك وحضورك ودرجاتك في مكان واحد</p></div></div>' +
-      '<div class="header-user"><div class="who">أهلاً، ' + esc(teacher.name) + '<small>' + esc(teacher.phone) + '</small></div>' +
+      '<div class="header-user"><div class="header-who"><div class="header-avatar">' + avatarInner(teacher.name, teacher.photo) + '</div>' +
+      '<div class="who">أهلاً، ' + esc(teacher.name) + '<small>' + esc(teacher.phone) + '</small></div></div>' +
       '<button class="btn btn-ghost btn-sm" id="btn-logout">تسجيل الخروج</button></div></div>';
   }
   function tabsHtml() {
@@ -856,6 +868,7 @@
     return '<div class="topbar">' +
       '<div class="topbar-brand"><span class="topbar-mark">' + LOGO_SVG + '</span><span class="topbar-name">دفتري</span></div>' +
       '<div class="topbar-icons">' +
+      '<button class="topbar-avatar" data-goto-tab="menu" title="حسابي">' + avatarInner(teacher.name, teacher.photo) + '</button>' +
       '<button class="icon-btn" data-goto-tab="menu" title="القائمة">☰</button>' +
       '<button class="icon-btn" data-goto-tab="alerts" title="التنبيهات">🔔' + (un ? '<span class="icon-dot">' + un + '</span>' : '') + '</button>' +
       '<button class="icon-btn" data-goto-tab="assistant" title="مساعدي">✨</button>' +
@@ -1390,7 +1403,7 @@
       var paid = data.payments.some(function (p) { return p.student_id === s.id && p.month === m && p.paid; });
       if (fee > 0 && paid) collected += fee;
     });
-    var h = '<div class="card menu-profile"><div class="brand"><div class="brand-mark">' + esc((teacher.name || 'د').charAt(0)) + '</div>' +
+    var h = '<div class="card menu-profile"><div class="brand"><div class="brand-mark">' + avatarInner(teacher.name, teacher.photo) + '</div>' +
       '<div><h1 style="font-size:22px">' + esc(teacher.name) + '</h1><p>' + esc(teacher.phone) + ' • معلم</p></div></div></div>';
     h += '<div class="card"><h3>📊 أرقام ذكية</h3><div class="stats stats-4">' +
       '<div class="stat"><b>' + data.students.length + '</b><span>طالب</span></div>' +
@@ -1418,6 +1431,19 @@
         '</div><div class="s">' + (pc ? pc + ' حساب في انتظار التفعيل' : 'مفيش طلبات جديدة') + '</div></div><div>‹</div></div></div>';
     }
     h += '<div class="card"><h3>⚙️ الإعدادات</h3>' +
+      '<div class="photo-row">' +
+      '<div class="photo-preview">' + avatarInner(teacher.name, ui.photoDraft || teacher.photo) + '</div>' +
+      '<div class="photo-actions"><div class="photo-title">📷 صورتي</div>' +
+      '<p class="note">صورتك هتظهر في حسابك وعلى صفحة نتيجة الطالب.</p>' +
+      '<div class="row">' +
+      '<button class="btn btn-ghost btn-sm" id="btn-photo-pick">' + ((teacher.photo || ui.photoDraft) ? 'تغيير الصورة' : 'إضافة صورة') + '</button>' +
+      (ui.photoDraft ? '<button class="btn btn-primary btn-sm" id="btn-photo-save">حفظ الصورة</button>' : '') +
+      ((teacher.photo || ui.photoDraft) ? '<button class="btn btn-danger btn-sm" id="btn-photo-remove">إزالة الصورة</button>' : '') +
+      '</div>' +
+      '<div class="form-error" id="mg-photo-error"></div>' +
+      '</div>' +
+      '<input type="file" id="mg-photo-file" accept="image/*" style="display:none">' +
+      '</div>' +
       '<div class="form-grid">' +
       '<div class="field"><label>الاسم</label><input id="mg-name" value="' + esc(teacher.name) + '"></div>' +
       '<div class="field"><label>رقم الموبايل</label><input id="mg-phone" type="tel" dir="ltr" style="text-align:right" value="' + esc(teacher.phone) + '"></div>' +
@@ -1431,7 +1457,7 @@
       '<button class="btn btn-primary" id="btn-save-settings">حفظ الإعدادات</button></div>';
     h += '<div class="card"><h3>حسابي</h3><p class="note">' + esc(teacher.name) + ' • ' + esc(teacher.phone) + (teacher.email ? ' • ' + esc(teacher.email) : '') + '</p>' +
       '<button class="btn btn-danger" id="btn-logout-menu">تسجيل الخروج</button>' +
-      '<p class="note" style="margin-top:10px">دفتري — الإصدار 1.9.2</p></div>';
+      '<p class="note" style="margin-top:10px">دفتري — الإصدار 1.10</p></div>';
     return h;
   }
 
@@ -2118,7 +2144,75 @@
     var btns = document.querySelectorAll('[data-alert-pay]');
     for (var i = 0; i < btns.length; i++) btns[i].onclick = function () { ui.payOnlyUnpaid = true; ui.payMonth = monthStr(); tab = 'payments'; renderMain(); window.scrollTo(0, 0); };
   }
+  /* صورة المعلم (v1.10): قص مربع من المنتصف + تصغير 256×256 JPEG قبل الحفظ */
+  function processPhotoFile(file, cb) {
+    var reader = new FileReader();
+    reader.onerror = function () { cb(null); };
+    reader.onload = function () {
+      var img = new Image();
+      img.onerror = function () { cb(null); };
+      img.onload = function () {
+        try {
+          var size = Math.min(img.naturalWidth, img.naturalHeight);
+          if (!size) { cb(null); return; }
+          var sx = (img.naturalWidth - size) / 2, sy = (img.naturalHeight - size) / 2;
+          var canvas = document.createElement('canvas');
+          canvas.width = 256; canvas.height = 256;
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 256, 256);
+          ctx.drawImage(img, sx, sy, size, size, 0, 0, 256, 256);
+          cb(canvas.toDataURL('image/jpeg', 0.8));
+        } catch (e) { cb(null); }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+  async function saveTeacherPhoto(value, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      await call(function () { return DB.updateTeacher(teacher.id, { photo: value }); });
+      teacher.photo = value || '';
+      ui.photoDraft = null;
+      storeSet(SESSION_KEY, JSON.stringify(teacher));
+      renderMain();
+      showToast(value ? 'تم حفظ صورتك ✓' : 'تمت إزالة الصورة ✓');
+    } catch (err) {
+      if (btn) btn.disabled = false;
+      /* عمود الصورة لسه متضفش في جداول قديمة — رسالة واضحة من غير ما الجلسة تضيع */
+      var msg = /column|photo|schema cache|PGRST/i.test(err.message || '')
+        ? 'ميزة الصورة محتاجة خطوة إعداد واحدة الأول: نفّذ ملف migrate-teacher-photo.sql في Supabase مرة واحدة، وبعدين جرّب تاني.'
+        : 'حدث خطأ: ' + err.message;
+      var e = el('mg-photo-error');
+      if (e) e.textContent = msg; else showToast(msg);
+    }
+  }
   function bindMenu() {
+    var pick = el('btn-photo-pick'), fileInp = el('mg-photo-file');
+    if (pick && fileInp) {
+      pick.onclick = function () { fileInp.click(); };
+      fileInp.onchange = function () {
+        var f = fileInp.files && fileInp.files[0];
+        if (!f) return;
+        processPhotoFile(f, function (dataUri) {
+          if (!dataUri) {
+            var e = el('mg-photo-error');
+            if (e) e.textContent = 'مش قادرين نقرا الصورة دي — جرّب صورة تانية.';
+            return;
+          }
+          ui.photoDraft = dataUri; /* معاينة الأول، والحفظ بزر «حفظ الصورة» */
+          renderMain();
+        });
+      };
+    }
+    var saveP = el('btn-photo-save');
+    if (saveP) saveP.onclick = function () { if (ui.photoDraft) saveTeacherPhoto(ui.photoDraft, saveP); };
+    var remP = el('btn-photo-remove');
+    if (remP) remP.onclick = function () {
+      if (ui.photoDraft && !teacher.photo) { ui.photoDraft = null; renderMain(); return; }
+      if (!window.confirm('إزالة صورتك؟')) return;
+      saveTeacherPhoto(null, remP);
+    };
     var lo = el('btn-logout-menu');
     if (lo) lo.onclick = function () { clearSession(); renderLanding(); };
     var addSub = el('btn-add-subject');
@@ -2493,7 +2587,7 @@
     var y = parseInt(parts[0], 10), mo = parseInt(parts[1], 10);
     var monthStart = m + '-01';
     var nextStart = mo === 12 ? (y + 1) + '-01-01' : y + '-' + ('0' + (mo + 1)).slice(-2) + '-01';
-    var out = { student: null, group: null, teacherName: '', results: [], att: { present: 0, absent: 0, late: 0 }, paid: null };
+    var out = { student: null, group: null, teacherName: '', teacherPhoto: '', results: [], att: { present: 0, absent: 0, late: 0 }, paid: null };
     if (useSupabase) {
       var rs = await sb.from('daftari_students').select('id,name,group_id,teacher_id').eq('id', sid).maybeSingle();
       if (rs.error || !rs.data) return null;
@@ -2502,8 +2596,14 @@
       var jobs = [];
       if (rs.data.group_id) jobs.push(sb.from('daftari_groups').select('name,level').eq('id', rs.data.group_id).maybeSingle()
         .then(function (r) { out.group = r.data || null; }));
-      jobs.push(sb.from('daftari_teachers').select('name').eq('id', rs.data.teacher_id).maybeSingle()
-        .then(function (r) { out.teacherName = r.data ? r.data.name : ''; }));
+      jobs.push((async function () {
+        var r = await sb.from('daftari_teachers').select('name,photo').eq('id', rs.data.teacher_id).maybeSingle();
+        if (r.error) {
+          /* عمود الصورة لسه متضفش (جداول قديمة) — هات الاسم بس */
+          r = await sb.from('daftari_teachers').select('name').eq('id', rs.data.teacher_id).maybeSingle();
+        }
+        if (r.data) { out.teacherName = r.data.name; out.teacherPhoto = r.data.photo || ''; }
+      })());
       jobs.push(sb.from('daftari_grades').select('exam_id,mark').eq('student_id', sid)
         .then(function (r) { grades = r.data || []; }));
       jobs.push(sb.from('daftari_attendance').select('status').eq('student_id', sid)
@@ -2529,7 +2629,7 @@
       if (!st) return null;
       out.student = st;
       d.groups.forEach(function (g) { if (g.id === st.group_id) out.group = g; });
-      d.teachers.forEach(function (t) { if (t.id === st.teacher_id) out.teacherName = t.name; });
+      d.teachers.forEach(function (t) { if (t.id === st.teacher_id) { out.teacherName = t.name; out.teacherPhoto = t.photo || ''; } });
       var exById = {};
       d.exams.forEach(function (e) { exById[e.id] = e; });
       out.results = d.grades.filter(function (g) { return g.student_id === sid && exById[g.exam_id]; }).map(function (g) {
@@ -2552,7 +2652,12 @@
     var s = d.student, g = d.group;
     var sub = [];
     if (g) sub.push(esc(g.name) + (g.level ? ' • ' + esc(g.level) : ''));
-    if (d.teacherName) sub.push('مع ' + esc(d.teacherName));
+    if (d.teacherName) {
+      var tp = validPhoto(d.teacherPhoto);
+      sub.push('<span class="stu-teacher">' +
+        (tp ? '<img class="stu-teacher-photo" src="' + esc(tp) + '" alt="">' : '') +
+        'مع ' + esc(d.teacherName) + '</span>');
+    }
     var h = '<div class="stu-hero"><div class="brand-mark">' + LOGO_SVG + '</div>' +
       '<h1>' + esc(s.name) + '</h1>' +
       (sub.length ? '<p>' + sub.join(' — ') + '</p>' : '') + '</div>';
