@@ -131,6 +131,7 @@
     },
     createTeacher: function (t) { var d = localLoad(); t.id = newId(); t.created_at = nowIso(); d.teachers.push(t); localSave(d); return t; },
     updateTeacher: function (id, f) { return localUpd('teachers', id, f); },
+    listTeachers: function () { return localLoad().teachers.slice(); },
     listLedger: function (tid, month) {
       return localLoad().ledger.filter(function (l) {
         return l.teacher_id === tid && (!month || l.month === month);
@@ -232,6 +233,10 @@
     },
     updateTeacher: async function (id, f) {
       var r = await sbRow('daftari_teachers').update(f).eq('id', id).select().single();
+      return sbErr(r);
+    },
+    listTeachers: async function () {
+      var r = await sbRow('daftari_teachers').select('*').order('created_at', { ascending: true });
       return sbErr(r);
     },
     listLedger: async function (tid, month) {
@@ -395,6 +400,7 @@
     menuSettingsOpen: false
   };
   var slotsDraft = null; /* مصفوفة 7 أيام أثناء تحرير مواعيد مجموعة */
+  var adminTeachers = null; /* كل المعلمين — تتحمّل للأدمن بس (شاشة طلبات التفعيل) */
 
   /* ---------------- Helpers ---------------- */
   function esc(s) {
@@ -559,6 +565,19 @@
     data.payments = await call(function () { return DB.listPayments(tid); });
     try { data.ledger = await call(function () { return DB.listLedger(tid); }); }
     catch (e) { data.ledger = []; /* جدول الحسابات لسه متعملش — نفّذ migrate-ledger.sql */ }
+    /* الأدمن بس: قائمة كل المعلمين لشاشة «طلبات التفعيل» وعدّاد الطلبات */
+    if (teacher.is_admin) {
+      try { adminTeachers = await call(function () { return DB.listTeachers(); }); }
+      catch (e) { adminTeachers = adminTeachers || []; }
+    } else adminTeachers = null;
+  }
+  /* ---------- تفعيل الحسابات (v1.8) ---------- */
+  /* status فاضية/غير موجودة (عمود التفعيل لسه متضفش) = حساب شغال زي قبل كده */
+  function isPendingTeacher(t) { return !!t && t.status === 'pending'; }
+  function isAdminTeacher() { return !!(teacher && teacher.is_admin); }
+  function pendingTeachersCount() {
+    if (!adminTeachers) return 0;
+    return adminTeachers.filter(function (t) { return isPendingTeacher(t); }).length;
   }
 
   /* ---------------- Auth ---------------- */
@@ -633,6 +652,12 @@
           '<span class="ic">' + it[1] + '</span><span>' + it[2] + '</span></button>';
       });
     });
+    if (isAdminTeacher()) {
+      h += '<div class="side-group">الإدارة</div>' +
+        '<button class="side-item' + (tab === 'admin' ? ' active' : '') + '" data-goto-tab="admin">' +
+        '<span class="ic">🛡️</span><span>طلبات التفعيل' +
+        (pendingTeachersCount() ? ' (' + pendingTeachersCount() + ')' : '') + '</span></button>';
+    }
     h += '<div class="side-logout"><button class="side-item" id="btn-logout-side"><span class="ic">↩️</span><span>تسجيل الخروج</span></button></div></aside>';
     return h;
   }
@@ -676,6 +701,7 @@
       if (!t) { authErr('لا يوجد حساب بهذا الرقم — سجّل حساب جديد'); el('au-submit').disabled = false; return; }
       if (hashPassword(pass, t.salt) !== t.password_hash) { authErr('كلمة السر غير صحيحة'); el('au-submit').disabled = false; return; }
       setSession(t);
+      if (isPendingTeacher(t)) { renderPending(); return; }
       await loadAll();
       renderMain();
     } catch (err) { authErr('حدث خطأ: ' + err.message); el('au-submit').disabled = false; }
@@ -693,31 +719,54 @@
       var existing = await call(function () { return DB.getTeacherByPhone(phone); });
       if (existing) { authErr('هذا الرقم مسجل بالفعل — سجّل دخولك'); el('au-submit').disabled = false; return; }
       var salt = randomSalt();
-      var rec = { name: name, phone: phone, salt: salt, password_hash: hashPassword(pass, salt) };
+      /* حساب جديد = قيد المراجعة لحد ما الأدمن يفعّله (v1.8) */
+      var rec = { name: name, phone: phone, salt: salt, password_hash: hashPassword(pass, salt), status: 'pending' };
       var emailEl = el('au-email');
       if (emailEl && emailEl.value.trim()) rec.email = emailEl.value.trim();
-      var t;
-      try {
-        t = await call(function () { return DB.createTeacher(rec); });
-      } catch (err0) {
-        /* لو عمود الإيميل لسه متضفش في الجدول (جداول قديمة)، سجّل من غيره */
-        if (/email/i.test(err0.message || '')) {
-          delete rec.email;
+      var t = null;
+      var attempts = 0;
+      while (!t) {
+        try {
           t = await call(function () { return DB.createTeacher(rec); });
-        } else throw err0;
+        } catch (err0) {
+          /* أعمدة لسه متضافتش في جداول قديمة (email / status) — سجّل من غيرها */
+          var m0 = err0.message || '';
+          if (/email/i.test(m0) && rec.email) delete rec.email;
+          else if (/status/i.test(m0) && rec.status) delete rec.status;
+          else throw err0;
+          if (++attempts > 3) throw err0;
+        }
       }
       setSession(t);
+      if (isPendingTeacher(t)) { renderPending(); return; }
       await loadAll();
       renderMain();
     } catch (err) { authErr('حدث خطأ: ' + err.message); el('au-submit').disabled = false; }
   }
   function setSession(t) {
-    teacher = { id: t.id, name: t.name, phone: t.phone, email: t.email || '', subjects: t.subjects || '' };
+    teacher = {
+      id: t.id, name: t.name, phone: t.phone, email: t.email || '', subjects: t.subjects || '',
+      status: t.status || '', is_admin: !!t.is_admin
+    };
     storeSet(SESSION_KEY, JSON.stringify(teacher));
   }
   function clearSession() {
     teacher = null;
+    adminTeachers = null;
     storeDel(SESSION_KEY);
+  }
+  /* شاشة «قيد المراجعة» — حساب جديد لسه الأدمن مفعّلوش (v1.8) */
+  function renderPending() {
+    app.innerHTML =
+      '<div class="auth-wrap"><div class="auth-card" style="text-align:center">' +
+      '<div class="brand"><div class="brand-mark">د</div></div>' +
+      '<h2>تم استلام طلبك ✓</h2>' +
+      '<p class="sub">أهلاً ' + esc(teacher ? teacher.name : '') + ' — حسابك قيد المراجعة وهيتم تفعيله قريبًا.<br>' +
+      'أول ما يتفعّل هتقدر تدخل على طول بنفس رقم الموبايل وكلمة السر.</p>' +
+      '<button class="btn btn-ghost btn-block" id="btn-pending-logout">تسجيل الخروج</button>' +
+      '</div></div>';
+    el('btn-pending-logout').onclick = function () { clearSession(); renderLanding(); };
+    window.scrollTo(0, 0);
   }
 
   /* ---------------- Setup required ---------------- */
@@ -752,7 +801,8 @@
     ['search', 'البحث'],
     ['menu', 'القائمة'],
     ['levels', 'المستويات'],
-    ['assistant', 'مساعدي']
+    ['assistant', 'مساعدي'],
+    ['admin', 'طلبات التفعيل']
   ];
   var BNAV = [
     ['home', '🏠', 'الرئيسية'],
@@ -771,7 +821,9 @@
   function tabsHtml() {
     var h = '<div class="tabs">';
     TABS.forEach(function (t) {
-      h += '<button class="tab' + (tab === t[0] ? ' active' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>';
+      if (t[0] === 'admin' && !isAdminTeacher()) return; /* طلبات التفعيل للأدمن بس */
+      h += '<button class="tab' + (tab === t[0] ? ' active' : '') + '" data-tab="' + t[0] + '">' + t[1] +
+        (t[0] === 'admin' && pendingTeachersCount() ? ' (' + pendingTeachersCount() + ')' : '') + '</button>';
     });
     return h + '</div>';
   }
@@ -799,6 +851,7 @@
   function renderMain() {
     stopQrScan();
     if (tab !== 'home') ui.qrOpen = false;
+    if (tab === 'admin' && !isAdminTeacher()) tab = 'home';
     var h = '<div class="shell">' + sidebarHtml() + '<div class="shell-main">' + topbarHtml() + headerHtml() + tabsHtml();
     var content = '';
     if (tab === 'home') content += renderDashboard();
@@ -818,6 +871,7 @@
     else if (tab === 'menu') content += renderMenu();
     else if (tab === 'levels') content += renderLevels();
     else if (tab === 'assistant') content += renderAssistant();
+    else if (tab === 'admin') content += renderAdmin();
     if (ui.qrStudentId) content += studentQrModalHtml();
     if (ui.slotsOpen) content += slotsModalHtml();
     if (!useSupabase) content += '<div class="banner warn">وضع تجريبي محلي: البيانات محفوظة على جهازك فقط — نفّذ ملف supabase-schema.sql واملأ مفاتيح config.js لتعمل لكل الأجهزة.</div>';
@@ -989,9 +1043,14 @@
       { tab: 'messages', ic: '💬', t: 'أولياء الأمور', s: 'رسائل واتساب جاهزة' },
       { tab: 'levels', ic: '📚', t: 'المستويات', s: 'طلاب كل مستوى' }
     ];
+    if (isAdminTeacher()) {
+      var pc = pendingTeachersCount();
+      tiles.push({ tab: 'admin', ic: '🛡️', t: 'طلبات التفعيل', s: pc ? pc + ' طلب في الانتظار' : 'مفيش طلبات جديدة', badge: pc });
+    }
     h += '<div class="tiles">';
     tiles.forEach(function (tl) {
-      h += '<div class="tile" data-goto-tab="' + tl.tab + '"><div class="ic">' + tl.ic + '</div><div class="t">' + tl.t + '</div><div class="s">' + tl.s + '</div></div>';
+      h += '<div class="tile" data-goto-tab="' + tl.tab + '"><div class="ic">' + tl.ic + '</div><div class="t">' + tl.t +
+        (tl.badge ? ' <span class="badge unpaid">' + tl.badge + '</span>' : '') + '</div><div class="s">' + tl.s + '</div></div>';
     });
     h += '</div>';
     return h;
@@ -1337,6 +1396,13 @@
       });
       h += '</div>';
     });
+    if (isAdminTeacher()) {
+      var pc = pendingTeachersCount();
+      h += '<div class="card"><h3>🛡️ الإدارة</h3>' +
+        '<div class="list-item menu-item" data-goto-tab="admin"><div><div class="t">طلبات التفعيل' +
+        (pc ? ' <span class="badge unpaid">' + pc + '</span>' : '') +
+        '</div><div class="s">' + (pc ? pc + ' حساب في انتظار التفعيل' : 'مفيش طلبات جديدة') + '</div></div><div>‹</div></div></div>';
+    }
     h += '<div class="card"><h3>⚙️ الإعدادات</h3>' +
       '<div class="form-grid">' +
       '<div class="field"><label>الاسم</label><input id="mg-name" value="' + esc(teacher.name) + '"></div>' +
@@ -1351,7 +1417,7 @@
       '<button class="btn btn-primary" id="btn-save-settings">حفظ الإعدادات</button></div>';
     h += '<div class="card"><h3>حسابي</h3><p class="note">' + esc(teacher.name) + ' • ' + esc(teacher.phone) + (teacher.email ? ' • ' + esc(teacher.email) : '') + '</p>' +
       '<button class="btn btn-danger" id="btn-logout-menu">تسجيل الخروج</button>' +
-      '<p class="note" style="margin-top:10px">دفتري — الإصدار 1.3</p></div>';
+      '<p class="note" style="margin-top:10px">دفتري — الإصدار 1.8</p></div>';
     return h;
   }
 
@@ -1410,6 +1476,35 @@
     var h = '<div class="card"><h3>✨ مساعدي</h3><p class="note">إجابات سريعة محسوبة من بياناتك — مش محادثة ذكية.</p>';
     qa.forEach(function (q) {
       h += '<div class="list-item"><div><div class="t">' + q[0] + '</div><div class="s">' + esc(q[1]) + '</div></div></div>';
+    });
+    h += '</div>';
+    return h;
+  }
+
+  /* ---------------- طلبات التفعيل (الأدمن بس — v1.8) ---------------- */
+  function renderAdmin() {
+    var list = (adminTeachers || []).slice().sort(function (a, b) {
+      var pa = isPendingTeacher(a) ? 0 : 1, pb = isPendingTeacher(b) ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      return String(a.created_at || '').localeCompare(String(b.created_at || ''));
+    });
+    var pc = pendingTeachersCount();
+    var h = '<div class="card"><h3>🛡️ طلبات التفعيل</h3>' +
+      '<p class="note">أي معلم جديد يسجل حسابه بيبقى «قيد المراجعة» ومش هيقدر يدخل غير لما تفعّله من هنا.' +
+      (pc ? ' عندك <b>' + pc + '</b> طلب في الانتظار.' : ' مفيش طلبات جديدة دلوقتي.') + '</p></div>';
+    h += '<div class="card"><h3>المعلمون (' + list.length + ')</h3>';
+    if (!list.length) h += '<div class="empty">لسه مفيش معلمين مسجلين.</div>';
+    list.forEach(function (t) {
+      var pending = isPendingTeacher(t);
+      var self = teacher && t.id === teacher.id;
+      h += '<div class="list-item"><div><div class="t">' + esc(t.name) +
+        (t.is_admin ? ' <span class="badge group">أدمن</span>' : '') +
+        (pending ? ' <span class="badge late">قيد المراجعة</span>' : ' <span class="badge paid">مفعّل ✓</span>') + '</div>' +
+        '<div class="s">' + esc(t.phone) + (t.created_at ? ' • سجّل ' + fmtDate(String(t.created_at).slice(0, 10)) : '') + '</div></div>' +
+        (self ? '<span class="note">ده حسابك</span>'
+          : pending ? '<button class="btn btn-primary btn-sm" data-activate="' + t.id + '">تفعيل</button>'
+          : '<button class="btn btn-danger btn-sm" data-deactivate="' + t.id + '">إيقاف</button>') +
+        '</div>';
     });
     h += '</div>';
     return h;
@@ -1909,6 +2004,7 @@
     else if (tab === 'search') bindSearch();
     else if (tab === 'alerts') bindAlerts();
     else if (tab === 'menu') bindMenu();
+    else if (tab === 'admin') bindAdmin();
     /* Student QR modal (can be open from the students tab) */
     if (ui.qrStudentId) {
       drawStudentQR();
@@ -2045,6 +2141,31 @@
         showToast('تم حفظ الإعدادات ✓');
       } catch (err) { el('mg-settings-error').textContent = 'حدث خطأ: ' + err.message; sv.disabled = false; }
     };
+  }
+  function bindAdmin() {
+    var wire = function (attr, status, doneMsg) {
+      var btns = document.querySelectorAll('[' + attr + ']');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].onclick = async function () {
+          var btn = this;
+          var id = btn.getAttribute(attr);
+          var t = null;
+          (adminTeachers || []).forEach(function (x) { if (x.id === id) t = x; });
+          btn.disabled = true;
+          try {
+            await call(function () { return DB.updateTeacher(id, { status: status }); });
+            if (t) t.status = status;
+            renderMain();
+            showToast(doneMsg + (t ? ' ' + t.name : '') + ' ✓');
+          } catch (err) {
+            btn.disabled = false;
+            showToast('حدث خطأ: ' + err.message);
+          }
+        };
+      }
+    };
+    wire('data-activate', 'active', 'تم تفعيل حساب');
+    wire('data-deactivate', 'pending', 'تم إيقاف حساب');
   }
   function bindGroups() {
     if (editingGroupId && !ui.groupDraft) { var g0 = groupById(editingGroupId); if (g0) fillGroupForm(g0); }
@@ -2477,7 +2598,9 @@
     try {
       var t = await call(function () { return DB.getTeacher(teacher.id); });
       if (!t) { clearSession(); renderLanding(); return; }
-      teacher = { id: t.id, name: t.name, phone: t.phone, email: t.email || '', subjects: t.subjects || '' };
+      /* حالة التفعيل والأدمن دايمًا من قاعدة البيانات — مش من الجلسة المحفوظة */
+      setSession(t);
+      if (isPendingTeacher(t)) { renderPending(); return; }
       await loadAll();
       renderMain();
     } catch (err) {

@@ -11,12 +11,16 @@
 -- (مفتاح عام آمن للنشر — لا تستخدم service_role key أبدًا في الموقع).
 
 -- 1) المعلمون (حسابات الدخول والتسجيل)
+-- status: pending = الحساب قيد المراجعة ومش هيقدر يدخل، active = مفعّل
+-- is_admin: الأدمن الوحيد اللي يقدر يفعّل/يوقف حسابات المعلمين
 create table if not exists public.daftari_teachers (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   phone text not null unique,
   email text,
   subjects text,
+  status text not null default 'pending',
+  is_admin boolean not null default false,
   password_hash text not null,
   salt text not null,
   created_at timestamptz not null default now()
@@ -142,6 +146,7 @@ create index if not exists idx_daftari_teachers_phone on public.daftari_teachers
 -- alter table public.daftari_students add column if not exists school text;
 -- alter table public.daftari_students add column if not exists grade text;
 -- alter table public.daftari_students add column if not exists opening_balance numeric not null default 0;
+-- لو الجداول اتعملت قبل v1.8 (تفعيل الحسابات)، نفّذ ملف migrate-activation.sql مرة واحدة.
 create index if not exists idx_daftari_groups_teacher on public.daftari_groups(teacher_id);
 create index if not exists idx_daftari_students_teacher on public.daftari_students(teacher_id);
 create index if not exists idx_daftari_students_group on public.daftari_students(group_id);
