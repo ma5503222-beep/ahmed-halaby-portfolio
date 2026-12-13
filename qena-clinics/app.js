@@ -94,8 +94,9 @@ function shell(inner){
   $app.innerHTML = `
   <header class="topbar"><div class="wrap topbar-in">
     <div class="logo-tile">✚</div>
-    <div class="brand"><b>منصة حجز العيادات الخارجية</b><span>مستشفيات قنا الجامعية</span></div>
+    <div class="brand" onclick="goHome()" style="cursor:pointer"><b>منصة حجز العيادات الخارجية</b><span>مستشفيات قنا الجامعية</span></div>
     <div class="spacer"></div>
+    <button class="btn btn-ghost btn-sm" onclick="goHome()">الخدمات</button>
     <button class="btn btn-ghost btn-sm" onclick="goPublic()">احجز موعدك</button>
     <button class="btn btn-ghost btn-sm" onclick="goLookup()">متابعة حجز</button>
     ${adminBtn}
@@ -116,6 +117,68 @@ function setupErrorView(){
     <button class="btn btn-primary" style="margin-top:18px" onclick="location.reload()">إعادة المحاولة</button>
   </div>`);
 }
+
+
+/* ---------- home panels (same panels as the hospitals' page) ---------- */
+window.goHome = () => { state.view = "home"; renderHome(); window.scrollTo(0,0); };
+const PANELS = [
+  {icon:"📋", title:"تسجيل مريض جديد", action:"goPublic()", sub:"بدء التسجيل"},
+  {icon:"🧑‍⚕️", title:"مريض سابق", action:"goLookup()", sub:"متابعة حجزك"},
+  {icon:"🔐", title:"الدخول إلى التطبيقات", action:"goAuth()", sub:"لمقدمي الخدمة"},
+  {icon:"❤️", title:"مركز صحتك", action:"goInfo('sehtek')", sub:"خدمات صحية"},
+  {icon:"🌙", title:"العيادات المسائية", action:"goPublic()", sub:"حجز العيادات المسائية"},
+  {icon:"🏥", title:"الزيارات", action:"goInfo('visits')", sub:"زيارات المرضى"},
+  {icon:"❓", title:"الأسئلة الشائعة", action:"goInfo('faq')", sub:"إجابات سريعة"},
+  {icon:"💬", title:"الشكاوى و المقترحات", action:"goInfo('complaints')", sub:"رأيك يهمنا"},
+  {icon:"🎓", title:"التأمين الطبي لطلاب جامعة جنوب الوادى الأهلية", action:"window.open('https://svnu.svu.edu.eg/portal/login.aspx','_blank')", sub:"التأمين الطبي"},
+];
+function renderHome(){
+  if (state.loadError) return setupErrorView();
+  const cards = PANELS.map(p => `
+    <button class="panel-card" onclick="${p.action}">
+      <div class="panel-ic">${p.icon}</div>
+      <h3>${p.title}</h3>
+      <div class="panel-sub">${p.sub}</div>
+    </button>`).join("");
+  shell(`
+  <section class="gov-hero">
+    <h1>مبادرة الحوكمة الإلكترونية لمستشفيات قنا الجامعية</h1>
+    <p>منصة حجز العيادات الخارجية — احجز موعدك إلكترونيًا وتابع حجزك برقمك القومي</p>
+  </section>
+  <div class="panels-grid">${cards}</div>
+  <div style="text-align:center;margin:30px 0 6px">
+    <a class="btn btn-map" target="_blank" rel="noopener"
+       href="https://www.google.com/maps/search/?api=1&query=%D9%85%D8%B3%D8%AA%D8%B4%D9%81%D9%89+%D9%82%D9%86%D8%A7+%D8%A7%D9%84%D8%AC%D8%A7%D9%85%D8%B9%D9%8A+%D8%A7%D9%84%D8%B9%D9%8A%D8%A7%D8%AF%D8%A7%D8%AA+%D8%A7%D9%84%D8%AE%D8%A7%D8%B1%D8%AC%D9%8A%D8%A9">
+      📍 عرض عنوان العيادات الخارجية بمستشفى قنا الجامعى على خرائط جوجل</a>
+  </div>
+  <nav class="gov-links">
+    <button onclick="goInfo('privacy')">سياسة الخصوصية</button><span>|</span>
+    <button onclick="goInfo('access')">إمكانية الوصول</button><span>|</span>
+    <button onclick="goInfo('faq')">الأسئلة الشائعة</button><span>|</span>
+    <button onclick="goInfo('status')">حالة الخدمات الإلكترونية</button><span>|</span>
+    <button onclick="goInfo('complaints')">الشكاوى و المقترحات</button>
+  </nav>
+  <p class="gov-copy">© جميع الحقوق محفوظة - مستشفيات قنا الجامعية</p>`);
+}
+const INFO_PAGES = {
+  sehtek:{t:"مركز صحتك", b:"خدمة مركز صحتك بمستشفيات قنا الجامعية. سيتم ربط هذه الخدمة إلكترونيًا ضمن مبادرة الحوكمة الإلكترونية، وستظهر هنا فور اعتماد الربط مع أنظمة المستشفى."},
+  visits:{t:"الزيارات", b:"خدمة زيارات المرضى بمستشفيات قنا الجامعية. سيتم تفعيل طلبات الزيارة إلكترونيًا فور اعتماد الربط مع أنظمة المستشفى."},
+  complaints:{t:"الشكاوى و المقترحات", b:"رأيك يهمنا لتحسين الخدمة. سيتم تفعيل استقبال الشكاوى والمقترحات إلكترونيًا فور اعتماد الربط مع أنظمة المستشفى، وستصل كل شكوى للإدارة المختصة برقم متابعة."},
+  privacy:{t:"سياسة الخصوصية", b:"بيانات المريض (الاسم والرقم القومي ورقم الموبايل) تُستخدم فقط لإتمام الحجز ومتابعته داخل مستشفيات قنا الجامعية، ولا تُشارك مع أي جهة خارجية."},
+  access:{t:"إمكانية الوصول", b:"المنصة مصممة لتعمل على الموبايل والكمبيوتر، بخط عربي واضح وأزرار كبيرة، لتسهيل الاستخدام على جميع المرضى."},
+  status:{t:"حالة الخدمات الإلكترونية", b:"خدمة حجز العيادات الخارجية تعمل إلكترونيًا. باقي الخدمات (مركز صحتك، الزيارات، الشكاوى والمقترحات) في مرحلة الربط مع أنظمة المستشفى."},
+  faq:{t:"الأسئلة الشائعة", b:"إزاي أحجز؟ من «تسجيل مريض جديد» اختر العيادة واليوم وسجّل بياناتك وهيظهر رقم دورك. إزاي أتابع حجزي؟ من «مريض سابق» برقمك القومي ورقم موبايلك. أقدر ألغي؟ أيوه، من صفحة متابعة الحجز قبل يوم الموعد."},
+};
+window.goInfo = key => {
+  const p = INFO_PAGES[key]; if (!p) return goHome();
+  state.view = "info";
+  shell(`<div class="card auth-box" style="max-width:680px;text-align:center">
+    <h2 style="color:var(--deep);font-weight:900;margin-bottom:14px">${p.t}</h2>
+    <p style="color:var(--muted);font-weight:700;line-height:2">${p.b}</p>
+    <button class="btn btn-primary" style="margin-top:20px" onclick="goHome()">رجوع للخدمات</button>
+  </div>`);
+  window.scrollTo(0,0);
+};
 
 /* ---------- public booking ---------- */
 window.goPublic = () => { state.view = "public"; state.confirmation = null; renderPublic(); window.scrollTo(0,0); };
@@ -791,7 +854,7 @@ window.deleteAccount = async id => {
 (async function boot(){
   try {
     await loadClinics();
-    renderPublic();
+    renderHome();
   } catch(e) {
     state.loadError = true;
     setupErrorView();

@@ -192,3 +192,29 @@ footer{margin-top:auto}
   body{background:#fff}
   .card,.ticket{box-shadow:none}
 }
+
+/* ---------- home panels ---------- */
+.gov-hero{text-align:center;padding:38px 16px 8px}
+.gov-hero h1{font-size:clamp(26px,4.6vw,42px);font-weight:900;color:var(--blue);line-height:1.4}
+.gov-hero p{color:var(--muted);font-weight:700;margin-top:10px;font-size:16px}
+.panels-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin:44px 0 10px}
+.panel-card{
+  background:#fff;border:1px solid var(--line);border-radius:18px;cursor:pointer;font-family:inherit;
+  padding:52px 16px 26px;position:relative;text-align:center;transition:.18s;box-shadow:var(--shadow);width:100%;
+}
+.panel-card:hover{transform:translateY(-4px);border-color:var(--teal);box-shadow:0 18px 36px rgba(13,148,136,.18)}
+.panel-ic{
+  position:absolute;top:-34px;inset-inline:0;margin-inline:auto;width:76px;height:76px;border-radius:50%;
+  display:grid;place-items:center;font-size:36px;background:#fff;
+  border:6px solid #dcebf4;box-shadow:0 8px 20px rgba(10,61,92,.14);
+}
+.panel-card h3{font-size:18px;font-weight:900;color:var(--blue);line-height:1.5;min-height:54px;display:flex;align-items:center;justify-content:center}
+.panel-sub{color:var(--teal-d);font-weight:800;font-size:14px;border-top:1px solid var(--line);padding-top:12px;margin-top:8px}
+.btn-map{background:#22c55e;color:#fff;font-size:16px;padding:15px 28px;border-radius:14px;box-shadow:0 10px 24px rgba(34,197,94,.35);text-decoration:none}
+.btn-map:hover{filter:brightness(1.06)}
+.gov-links{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:34px 0 8px;color:var(--muted)}
+.gov-links button{background:none;border:0;font-family:inherit;font-weight:800;font-size:14px;color:var(--blue);cursor:pointer;padding:4px 2px}
+.gov-links button:hover{text-decoration:underline}
+.gov-copy{text-align:center;color:var(--muted);font-weight:700;font-size:13.5px;margin-bottom:10px}
+@media(max-width:760px){.panels-grid{grid-template-columns:repeat(2,1fr);gap:18px}}
+@media(max-width:460px){.panels-grid{grid-template-columns:1fr}}
