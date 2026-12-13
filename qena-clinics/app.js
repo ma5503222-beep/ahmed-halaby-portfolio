@@ -216,14 +216,25 @@ function renderPublic(){
 }
 function bookingSection(){
   const c = state.selClinic;
+  const MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  const todayIso = new Date().toISOString().slice(0,10);
+  const tmr = new Date(); tmr.setDate(tmr.getDate()+1);
+  const tmrIso = tmr.toISOString().slice(0,10);
   const dateCards = state.dates.map(d => {
     const left = state.remaining[d];
     const dt = new Date(d + "T00:00:00");
     const full = left !== undefined && left <= 0;
-    return `<button class="date-card ${state.selDate===d?"sel":""}" ${full?"disabled":""} onclick="pickDate('${d}')">
-      <div class="dow">${DAY_NAMES[dt.getDay()]}</div>
-      <div class="dnum">${dt.getDate()}/${dt.getMonth()+1}/${dt.getFullYear()}</div>
-      <div class="left ${full?"full":""}">${left===undefined?"…":full?"اكتمل العدد":"متبقي "+left+" مكان"}</div>
+    const tag = d===todayIso ? "النهارده" : d===tmrIso ? "بكره" : "";
+    const cap = c.capacity || 50;
+    const pct = left===undefined ? 0 : Math.max(0, Math.min(100, Math.round(left/cap*100)));
+    return `<button class="day-card ${state.selDate===d?"sel":""} ${full?"full":""}" ${full?"disabled":""} onclick="pickDate('${d}')">
+      ${tag?`<span class="day-tag">${tag}</span>`:""}
+      <span class="day-dow">${DAY_NAMES[dt.getDay()]}</span>
+      <span class="day-num">${dt.getDate()}</span>
+      <span class="day-mon">${MONTHS[dt.getMonth()]} ${dt.getFullYear()}</span>
+      <span class="day-bar"><i style="width:${pct}%"></i></span>
+      <span class="day-left">${left===undefined?"جاري التحقق…":full?"اكتمل العدد":"متبقي "+left+" مكان"}</span>
+      ${state.selDate===d?'<span class="day-check">✓</span>':""}
     </button>`;
   }).join("");
   return `
@@ -235,7 +246,7 @@ function bookingSection(){
     </div>
     <h2 class="sec-title">اختر يوم الحجز</h2>
     <p class="sec-sub">الأيام المتاحة خلال الأسبوعين الجايين حسب أيام عمل العيادة</p>
-    <div class="grid dates-grid">${dateCards || '<div class="empty">لا توجد أيام متاحة قريبًا.</div>'}</div>
+    <div class="days-strip">${dateCards || '<div class="empty">لا توجد أيام متاحة قريبًا.</div>'}</div>
     ${state.selDate ? `
     <h2 class="sec-title">بيانات المريض</h2>
     <p class="sec-sub">حجز في عيادة ${esc(c.name)} — ${fmtDate(state.selDate)}</p>

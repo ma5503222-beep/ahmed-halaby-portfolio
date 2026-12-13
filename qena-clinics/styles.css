@@ -218,3 +218,44 @@ footer{margin-top:auto}
 .gov-copy{text-align:center;color:var(--muted);font-weight:700;font-size:13.5px;margin-bottom:10px}
 @media(max-width:760px){.panels-grid{grid-template-columns:repeat(2,1fr);gap:18px}}
 @media(max-width:460px){.panels-grid{grid-template-columns:1fr}}
+
+/* ---------- premium days ---------- */
+.days-strip{display:flex;gap:14px;overflow-x:auto;padding:16px 4px 20px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.days-strip::-webkit-scrollbar{height:6px}
+.days-strip::-webkit-scrollbar-thumb{background:#bcd9ea;border-radius:99px}
+.day-card{
+  scroll-snap-align:start;flex:0 0 132px;position:relative;cursor:pointer;font-family:inherit;
+  background:linear-gradient(180deg,#ffffff,#f4fbfe);border:1.5px solid var(--line);border-radius:24px;
+  padding:20px 12px 16px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  box-shadow:0 8px 22px rgba(10,61,92,.08);transition:.2s;color:var(--ink);
+}
+.day-card:hover{transform:translateY(-4px);border-color:var(--teal);box-shadow:0 16px 32px rgba(13,148,136,.18)}
+.day-card.sel{
+  background:linear-gradient(160deg,var(--deep),var(--blue) 55%,var(--teal-d));border-color:transparent;color:#fff;
+  box-shadow:0 18px 38px rgba(14,90,138,.38);transform:translateY(-4px) scale(1.03);
+}
+.day-card.full{opacity:.45;cursor:not-allowed}
+.day-card.full:hover{transform:none}
+.day-tag{
+  position:absolute;top:-11px;inset-inline:0;margin-inline:auto;width:fit-content;
+  background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff;font-size:11.5px;font-weight:900;
+  padding:3px 14px;border-radius:999px;box-shadow:0 6px 14px rgba(249,115,22,.4);
+}
+.day-dow{font-size:14px;font-weight:900;color:var(--blue)}
+.day-card.sel .day-dow{color:#bfe9ff}
+.day-num{font-size:44px;font-weight:900;line-height:1.1;color:var(--deep)}
+.day-card.sel .day-num{color:#fff}
+.day-mon{font-size:12.5px;font-weight:800;color:var(--muted)}
+.day-card.sel .day-mon{color:#d7eef7}
+.day-bar{width:100%;height:6px;border-radius:99px;background:#e2eef6;margin:12px 0 8px;overflow:hidden}
+.day-card.sel .day-bar{background:rgba(255,255,255,.28)}
+.day-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--teal),#34d399);transition:width .5s}
+.day-card.full .day-bar i{background:var(--red)}
+.day-left{font-size:12px;font-weight:900;color:var(--teal-d)}
+.day-card.sel .day-left{color:#a7f3ea}
+.day-card.full .day-left{color:var(--red)}
+.day-check{
+  position:absolute;top:10px;inset-inline-end:10px;width:24px;height:24px;border-radius:50%;
+  background:#fff;color:var(--teal-d);font-weight:900;display:grid;place-items:center;font-size:14px;
+  box-shadow:0 4px 10px rgba(0,0,0,.18);
+}
