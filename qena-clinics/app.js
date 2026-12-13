@@ -285,7 +285,7 @@ window.submitBooking = async () => {
   const phone = document.getElementById("f-phone").value.trim();
   const notes = document.getElementById("f-notes").value.trim();
   const errBox = document.getElementById("book-err");
-  const fail = m => { errBox.innerHTML = `<div class="err">${m}</div>`; errBox.scrollIntoView({behavior:"smooth"}); };
+  const fail = m => { errBox.innerHTML = `<div class="err">${m}</div>`; toast(m); errBox.scrollIntoView({behavior:"smooth", block:"center"}); };
   if (name.split(/\s+/).length < 3) return fail("من فضلك اكتب الاسم رباعيًا كما في البطاقة.");
   if (!validNationalId(nid)) return fail("الرقم القومي غير صحيح — لازم يكون 14 رقمًا ويبدأ بـ 2 أو 3.");
   if (!validPhone(phone)) return fail("رقم الموبايل غير صحيح — لازم يكون 11 رقمًا ويبدأ بـ 01.");
