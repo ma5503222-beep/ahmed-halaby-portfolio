@@ -94,7 +94,7 @@ function shell(inner){
   $app.innerHTML = `
   <header class="topbar"><div class="wrap topbar-in">
     <div class="logo-tile">✚</div>
-    <div class="brand" onclick="goHome()" style="cursor:pointer"><b>منصة حجز العيادات الخارجية</b><span>مستشفيات قنا الجامعية</span></div>
+    <div class="brand" onclick="goHome()" style="cursor:pointer"><b>مبادرة الحوكمة الإلكترونية</b><span>لمستشفيات قنا الجامعية</span></div>
     <div class="spacer"></div>
     <button class="btn btn-ghost btn-sm" onclick="goHome()">الخدمات</button>
     <button class="btn btn-ghost btn-sm" onclick="goPublic()">احجز موعدك</button>
@@ -112,7 +112,7 @@ function setupErrorView(){
     <div style="font-size:52px">🛠️</div>
     <h2 style="color:var(--deep);font-weight:900;margin:10px 0">النظام لسه بيتم تجهيزه</h2>
     <p style="color:var(--muted);font-weight:700;line-height:1.9">
-      منصة حجز العيادات الخارجية بمستشفيات قنا الجامعية في مرحلة الإعداد حاليًا،
+      مبادرة الحوكمة الإلكترونية لمستشفيات قنا الجامعية في مرحلة الإعداد حاليًا،
       وستكون متاحة للحجز قريبًا إن شاء الله.</p>
     <button class="btn btn-primary" style="margin-top:18px" onclick="location.reload()">إعادة المحاولة</button>
   </div>`);
@@ -143,7 +143,7 @@ function renderHome(){
   shell(`
   <section class="gov-hero">
     <h1>مبادرة الحوكمة الإلكترونية لمستشفيات قنا الجامعية</h1>
-    <p>منصة حجز العيادات الخارجية — احجز موعدك إلكترونيًا وتابع حجزك برقمك القومي</p>
+    <p>احجز موعدك في العيادات الخارجية إلكترونيًا وتابع حجزك برقمك القومي</p>
   </section>
   <div class="panels-grid">${cards}</div>
   <div style="text-align:center;margin:30px 0 6px">
