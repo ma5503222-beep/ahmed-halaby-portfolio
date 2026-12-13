@@ -89,8 +89,8 @@ function nextDates(clinic){
 /* ---------- shell ---------- */
 function shell(inner){
   const adminBtn = state.admin
-    ? '<button class="btn btn-ghost btn-sm" onclick="goAdmin()">لوحة الإدارة</button>'
-    : '<button class="btn btn-ghost btn-sm" onclick="goAuth()">دخول الإدارة</button>';
+    ? '<button class="btn btn-ghost btn-sm" onclick="goAdmin()">لوحة المسئول</button>'
+    : '<button class="btn btn-ghost btn-sm" onclick="goAuth()">دخول المسئول</button>';
   $app.innerHTML = `
   <header class="topbar"><div class="wrap topbar-in">
     <div class="logo-tile">✚</div>
@@ -423,12 +423,12 @@ function renderAuth(firstRun){
   <div class="card auth-box">
     <div style="text-align:center;font-size:46px">${firstRun ? "🛡️" : "🔐"}</div>
     <h2 style="text-align:center;color:var(--deep);font-weight:900;margin:8px 0 4px">
-      ${firstRun ? "إنشاء حساب المسؤول" : "دخول الإدارة"}</h2>
+      ${firstRun ? "إنشاء حساب المسئول" : "دخول المسئول"}</h2>
     <p style="text-align:center;color:var(--muted);font-weight:700">
-      ${firstRun ? "دي أول مرة — أنشئ حساب المسؤول عن المنصة قبل مشاركة الرابط مع أي حد."
+      ${firstRun ? "دي أول مرة — أنشئ حساب المسئول عن المنصة قبل مشاركة الرابط مع أي حد."
                  : "لوحة إدارة حجوزات العيادات الخارجية"}</p>
     <div id="auth-err"></div>
-    ${firstRun ? `<label class="f">الاسم</label><input class="in" id="a-name" placeholder="اسم المسؤول">` : ""}
+    ${firstRun ? `<label class="f">الاسم</label><input class="in" id="a-name" placeholder="اسم المسئول">` : ""}
     <label class="f">رقم الموبايل</label>
     <input class="in" id="a-phone" inputmode="tel" maxlength="11" placeholder="01xxxxxxxxx">
     <label class="f">كلمة السر</label>
@@ -445,14 +445,14 @@ window.createAdmin = async () => {
   const pass2 = document.getElementById("a-pass2").value;
   const errBox = document.getElementById("auth-err");
   const fail = m => errBox.innerHTML = `<div class="err">${m}</div>`;
-  if (name.length < 3) return fail("اكتب اسم المسؤول.");
+  if (name.length < 3) return fail("اكتب اسم المسئول.");
   if (!validPhone(phone)) return fail("رقم الموبايل غير صحيح.");
   if (pass.length < 6) return fail("كلمة السر لازم تكون 6 حروف على الأقل.");
   if (pass !== pass2) return fail("كلمتا السر غير متطابقتين.");
   const btn = document.getElementById("auth-btn"); btn.disabled = true;
   try {
     const existing = await api("qena_admins?select=id&limit=1");
-    if (existing.length) return fail("تم إنشاء حساب المسؤول بالفعل، سجّل دخولك.");
+    if (existing.length) return fail("تم إنشاء حساب المسئول بالفعل، سجّل دخولك.");
     const salt = randSalt();
     const rows = await api("qena_admins", { method: "POST", prefer: "return=representation",
       body: { name, phone, salt, pass_hash: await sha256(salt + pass), is_admin: true } });
@@ -489,7 +489,7 @@ window.logout = () => {
 window.goAdmin = async () => {
   if (!state.admin) return goAuth();
   state.view = "admin";
-  shell(`<div class="card auth-box empty"><span class="big">⏳</span>جاري تحميل لوحة الإدارة…</div>`);
+  shell(`<div class="card auth-box empty"><span class="big">⏳</span>جاري تحميل لوحة المسئول…</div>`);
   try {
     await loadClinics();
     await loadAdminData();
@@ -517,7 +517,7 @@ function renderAdmin(){
   if (state.admin.is_admin) tabs.push(["accounts","👥","الحسابات"]);
   const side = `<aside class="side no-print">
     <div class="who"><b>${esc(state.admin.name)}</b>
-      <span>${state.admin.is_admin ? "مسؤول المنصة" : "استقبال"}</span></div>
+      <span>${state.admin.is_admin ? "مسئول المنصة" : "استقبال"}</span></div>
     ${tabs.map(([k,ic,l]) => `<button class="${state.tab===k?"on":""}" onclick="setTab('${k}')">${ic} ${l}</button>`).join("")}
     <button onclick="goPublic()">🌐 صفحة الحجز</button>
     <button onclick="logout()">🚪 تسجيل الخروج</button>
@@ -779,7 +779,7 @@ function tabAccounts(){
   return `
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
     <div><h2 class="sec-title" style="margin-top:0">الحسابات</h2>
-    <p class="sec-sub" style="margin-bottom:0">حسابات الإدارة والاستقبال اللي تقدر تدخل لوحة التحكم</p></div>
+    <p class="sec-sub" style="margin-bottom:0">حسابات المسئولين والاستقبال اللي تقدر تدخل لوحة التحكم</p></div>
     <button class="btn btn-primary" onclick="accountForm()">➕ حساب جديد</button>
   </div>
   <div class="card tbl-wrap" style="padding:8px 18px;margin-top:18px">
@@ -788,7 +788,7 @@ function tabAccounts(){
       ${state.admins.map(a => `<tr>
         <td><b>${esc(a.name)}</b>${a.id === state.admin.id ? ' <span class="badge b-book">انت</span>' : ""}</td>
         <td dir="ltr" style="text-align:end">${esc(a.phone)}</td>
-        <td>${a.is_admin ? "مسؤول" : "استقبال"}</td>
+        <td>${a.is_admin ? "مسئول" : "استقبال"}</td>
         <td>${a.id !== state.admin.id
           ? `<button class="btn btn-danger btn-sm" onclick="deleteAccount('${a.id}')">حذف</button>` : ""}</td>
       </tr>`).join("")}
@@ -810,7 +810,7 @@ window.accountForm = () => {
       <label class="f">الدور</label>
       <div class="seg">
         <button type="button" id="ac-role-staff" class="on" onclick="setRole(false)">استقبال</button>
-        <button type="button" id="ac-role-admin" onclick="setRole(true)">مسؤول</button>
+        <button type="button" id="ac-role-admin" onclick="setRole(true)">مسئول</button>
       </div>
       <div style="display:flex;gap:10px;margin-top:24px">
         <button class="btn btn-primary" style="flex:1" onclick="saveAccount()">إنشاء الحساب</button>
