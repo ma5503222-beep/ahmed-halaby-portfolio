@@ -14,7 +14,14 @@ h1{font-size:34px;font-weight:900}
 .stage{position:relative;width:min(300px,80vw);aspect-ratio:1;display:grid;place-items:center}
 .blob{width:78%;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 18px 24px rgba(0,0,0,.45))}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-.blob.talking{animation:talk .35s ease-in-out infinite}
+.blob.talking{animation:talk .32s ease-in-out infinite}
+.blob.wave{animation:wave 1.2s ease-in-out}
+@keyframes wave{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) translateY(-6px)}75%{transform:rotate(4deg) translateY(-6px)}}
+#armR{transform-origin:160px 155px}
+.blob.wave #armR{animation:armwave .4s ease-in-out 3}
+@keyframes armwave{0%,100%{transform:rotate(0)}50%{transform:rotate(-38deg) translateY(-14px)}}
+.blob.bounce{animation:bouncey .7s ease}
+@keyframes bouncey{0%,100%{transform:translateY(0) scale(1,1)}40%{transform:translateY(-22px) scale(.97,1.04)}70%{transform:translateY(0) scale(1.05,.94)}}
 @keyframes talk{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.96)}}
 .bubble{background:#fff;color:#4a0e1e;border-radius:18px;padding:12px 16px;max-width:520px;width:100%;text-align:center;font-weight:700;font-size:17px;box-shadow:0 8px 24px rgba(0,0,0,.35);min-height:54px;display:grid;place-items:center}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:520px;margin-top:14px}
@@ -43,16 +50,18 @@ footer{margin-top:16px;color:#e8a7b8;font-size:12px}
 <defs><radialGradient id="g" cx="35%" cy="28%"><stop offset="0%" stop-color="#c94f6d"/><stop offset="55%" stop-color="#8e1f3c"/><stop offset="100%" stop-color="#5c1226"/></radialGradient></defs>
 <ellipse cx="100" cy="112" rx="82" ry="72" fill="url(#g)"/>
 <ellipse cx="66" cy="62" rx="26" ry="14" fill="#ffffff" opacity=".35" transform="rotate(-24 66 62)"/>
-<circle cx="72" cy="112" r="11" fill="#1d050b"/><circle cx="128" cy="112" r="11" fill="#1d050b"/>
+<g id="eyes"><ellipse id="eyeL" cx="72" cy="112" rx="11" ry="12" fill="#1d050b"/><ellipse id="eyeR" cx="128" cy="112" rx="11" ry="12" fill="#1d050b"/></g>
 <circle cx="76" cy="108" r="3.5" fill="#fff"/><circle cx="132" cy="108" r="3.5" fill="#fff"/>
-<path id="mouth" d="M82 140 Q100 154 118 140" stroke="#1d050b" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path id="browL" d="M58 92 Q72 84 86 92" stroke="#3d0a18" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path id="browR" d="M114 92 Q128 84 142 92" stroke="#3d0a18" stroke-width="5" fill="none" stroke-linecap="round"/>
+<g id="mouthG"><ellipse id="mouthOpen" cx="100" cy="144" rx="13" ry="2" fill="#4d0d20"/><ellipse id="tongue" cx="100" cy="149" rx="8" ry="3" fill="#e56b8a" opacity="0"/><path id="mouth" d="M82 140 Q100 154 118 140" stroke="#1d050b" stroke-width="5" fill="none" stroke-linecap="round"/></g>
 <ellipse cx="48" cy="134" rx="11" ry="7" fill="#ff8fab" opacity=".65"/>
 <ellipse cx="152" cy="134" rx="11" ry="7" fill="#ff8fab" opacity=".65"/>
-<ellipse cx="34" cy="168" rx="18" ry="11" fill="#7a1832"/>
-<ellipse cx="166" cy="168" rx="18" ry="11" fill="#7a1832"/>
+<ellipse id="armL" cx="30" cy="160" rx="20" ry="12" fill="#7a1832"/>
+<ellipse id="armR" cx="170" cy="160" rx="20" ry="12" fill="#7a1832"/>
 </svg>
 </div>
-<div class="bubble" id="bubble">أهلًا بيك! أنا ناصح، صاحبك. قولي أقدر أساعدك في إيه النهارده؟</div>
+<div class="bubble" id="bubble">أهلًا بيك يا برنس! أنا ناصح، صاحبك اللي دايمًا جنبك. قولي بقى، أقدر أخدمك في إيه النهارده؟</div>
 <div class="cards">
 <div class="card"><div class="t">الصلاة الجاية</div><div class="v" id="prayer">…</div></div>
 <div class="card"><div class="t">الطقس</div><div class="v" id="weather">…</div></div>
@@ -71,25 +80,43 @@ let rems=JSON.parse(localStorage.getItem('naseh_rems')||'[]');
 function saveRems(){localStorage.setItem('naseh_rems',JSON.stringify(rems));renderRems()}
 function renderRems(){const ul=document.getElementById('remList');ul.innerHTML='';document.getElementById('remEmpty').style.display=rems.length?'none':'block';
 rems.forEach((r,i)=>{const li=document.createElement('li');li.innerHTML='<span>'+r.text+(r.time?' — '+r.time:'')+'</span>';const b=document.createElement('button');b.textContent='✕';b.onclick=()=>{rems.splice(i,1);saveRems()};li.appendChild(b);ul.appendChild(li)})}
-function say(t){bubble.textContent=t;blob.classList.add('talking');
-try{const u=new SpeechSynthesisUtterance(t);u.lang='ar-EG';u.rate=.95;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('ar'));if(v)u.voice=v;u.onend=()=>blob.classList.remove('talking');speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(()=>blob.classList.remove('talking'),6000)}catch(e){blob.classList.remove('talking')}}
+let mouthTimer=null,blinkTimer=null;
+function setMood(m){const bl=document.getElementById('browL'),br=document.getElementById('browR'),mo=document.getElementById('mouth');
+if(m==='happy'){bl.setAttribute('d','M58 90 Q72 80 86 90');br.setAttribute('d','M114 90 Q128 80 142 90');mo.setAttribute('d','M78 138 Q100 160 122 138')}
+else if(m==='surprised'){bl.setAttribute('d','M58 84 Q72 76 86 84');br.setAttribute('d','M114 84 Q128 76 142 84');mo.setAttribute('d','M90 146 Q100 152 110 146')}
+else if(m==='thinking'){bl.setAttribute('d','M58 96 Q72 90 86 88');br.setAttribute('d','M114 88 Q128 90 142 96');mo.setAttribute('d','M86 146 Q100 142 114 146')}
+else{bl.setAttribute('d','M58 92 Q72 84 86 92');br.setAttribute('d','M114 92 Q128 84 142 92');mo.setAttribute('d','M82 140 Q100 154 118 140')}}
+function animateMouth(on){const mo=document.getElementById('mouthOpen'),tg=document.getElementById('tongue'),line=document.getElementById('mouth');
+clearInterval(mouthTimer);
+if(!on){mo.setAttribute('ry',2);tg.setAttribute('opacity',0);line.style.opacity=1;return}
+line.style.opacity=0;const shapes=[9,3,12,5,10,2,8,13,4,7];let i=0;
+mouthTimer=setInterval(()=>{const ry=shapes[i++%shapes.length];mo.setAttribute('ry',ry);tg.setAttribute('opacity',ry>7?.95:0)},115)}
+function blink(){const e1=document.getElementById('eyeL'),e2=document.getElementById('eyeR');e1.setAttribute('ry',1.5);e2.setAttribute('ry',1.5);setTimeout(()=>{e1.setAttribute('ry',12);e2.setAttribute('ry',12)},140)}
+setInterval(()=>{if(Math.random()<.8)blink()},3200);
+function gesture(g){blob.classList.remove('wave','bounce');void blob.offsetWidth;blob.classList.add(g);setTimeout(()=>blob.classList.remove(g),1400)}
+function say(t,mood){bubble.textContent=t;setMood(mood||'happy');blob.classList.add('talking');animateMouth(true);
+const done=()=>{blob.classList.remove('talking');animateMouth(false);setMood('calm')};
+try{const u=new SpeechSynthesisUtterance(t);u.lang='ar-EG';u.rate=.92;u.pitch=1.05;
+const vs=speechSynthesis.getVoices();const v=vs.find(v=>/ar[-_]EG/i.test(v.lang))||vs.find(v=>v.lang&&v.lang.startsWith('ar'));if(v)u.voice=v;
+u.onend=done;u.onerror=done;speechSynthesis.cancel();speechSynthesis.speak(u);
+setTimeout(done,Math.max(2500,t.length*150));}catch(e){setTimeout(done,2200)}}
 const apps={'يوتيوب':'https://youtube.com','فيسبوك':'https://facebook.com','واتساب':'https://wa.me','جوجل':'https://google.com','خرائط':'https://maps.google.com','انستجرام':'https://instagram.com','تيك توك':'https://tiktok.com','دفتري':'https://daftari-eg.pages.dev'};
 function reply(q){
 q=q.trim();if(!q)return;
 let m=q.match(/فكرني\s+(.+)/);
-if(m){let txt=m[1];let tm=txt.match(/الساعة\s*([\d٠-٩]+(?::[\d٠-٩]+)?)/);rems.push({text:txt,time:tm?('الساعة '+tm[1]):''});saveRems();say('حاضر يا صاحبي، سجلتها عندي: '+txt+'. هفكرك بيها.');return}
+if(m){let txt=m[1];let tm=txt.match(/الساعة\s*([\d٠-٩]+(?::[\d٠-٩]+)?)/);rems.push({text:txt,time:tm?('الساعة '+tm[1]):''});saveRems();say('تمام يا معلم، كتبتها عندي خلاص: '+txt+'. ومتقلقش، هفكرك بيها في معادها.');return}
 if(/تذكير|فاكر|عندي ايه|عندي إيه/.test(q)){say(rems.length?('عندك '+rems.length+' تذكير: '+rems.map(r=>r.text).join('، ')):'لسه مفيش تذكيرات عندك. قولي فكرني بأي حاجة وأنا أسجلها.');return}
-for(const k in apps){if(q.includes('افتح')&&q.includes(k)){say('حاضر، هفتح لك '+k+' دلوقتي.');setTimeout(()=>window.open(apps[k],'_blank'),900);return}}
+for(const k in apps){if(q.includes('افتح')&&q.includes(k)){say('من عينيا، هفتح لك '+k+' دلوقتي حالًا.');setTimeout(()=>window.open(apps[k],'_blank'),900);return}}
 if(/صلاة|الاذان|الأذان|مواقيت/.test(q)){say('الصلاة الجاية: '+document.getElementById('prayer').textContent+'. ربنا يتقبل.');return}
 if(/طقس|الجو|حرارة/.test(q)){say('الطقس دلوقتي: '+document.getElementById('weather').textContent+'.');return}
 if(/دولار/.test(q)){say('الدولار النهارده بحوالي '+document.getElementById('dollar').textContent+'.');return}
-if(/ازيك|عامل ايه|عامل إيه|اخبارك|أخبارك/.test(q)){say('أنا تمام والحمد لله، مبسوط إني بكلمك. انت عامل إيه النهارده؟');return}
-if(/سلام|اهلا|أهلا|صباح|مساء/.test(q)){say('أهلًا أهلًا، نورت يا صاحبي. قولي أقدر أساعدك في إيه؟');return}
+if(/ازيك|عامل ايه|عامل إيه|اخبارك|أخبارك/.test(q)){say('أنا زي الفل والحمد لله، ومبسوط أوي إني بكلمك. انت بقى عامل إيه النهارده؟');return}
+if(/سلام|اهلا|أهلا|صباح|مساء/.test(q)){gesture('wave');say('أهلًا أهلًا، نورت يا برنس! قولي بقى، أقدر أخدمك في إيه؟');return}
 if(/اسمك/.test(q)){say('أنا ناصح، صاحبك الذكي. معمول بحب من MindSketch.');return}
-if(/شكرا|تسلم/.test(q)){say('العفو يا صاحبي، أنا موجود عشانك في أي وقت.');return}
-if(/نكتة|ضحكني/.test(q)){say('مرة واحد اشترى ساعة ضد المية، حطها في الحوض وفضل مستنيها تعوم.');return}
+if(/شكرا|تسلم/.test(q)){say('العفو يا خال، ده واجبي. أنا موجود جنبك في أي وقت تحتاجني.');return}
+if(/نكتة|ضحكني/.test(q)){gesture('bounce');say('مرة واحد اشترى ساعة ضد المية، راح حطها في الحوض وقعد مستنيها تعوم. إيه رأيك في دي؟');return}
 if(/الساعة كام|الوقت/.test(q)){say('الساعة دلوقتي '+new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})+'.');return}
-say('سمعتك يا صاحبي. أنا لسه بتعلم، بس أقدر أفكرك بحاجاتك، وأقولك مواقيت الصلاة والطقس والدولار، وأفتح لك تطبيقاتك. جرب تقولي: فكرني أكلم ماما الساعة ٥.');}
+say('سمعتك يا معلم، بس الحتة دي لسه بتعلمها. اللي أقدر عليه دلوقتي: أفكرك بحاجاتك، وأقولك مواقيت الصلاة والطقس والدولار، وأفتح لك تطبيقاتك. جرب تقولي: فكرني أكلم ماما الساعة خمسة.');}
 document.getElementById('send').onclick=()=>{reply(inp.value);inp.value=''};
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'){reply(inp.value);inp.value=''}});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const mic=document.getElementById('mic');
