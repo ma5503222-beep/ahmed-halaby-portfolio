@@ -73,7 +73,7 @@ function speakDevice(t,done){
     if(v)u.voice=v;
     let o=false;mouthTimer=setInterval(()=>{o=!o;setMouth(o?2:1);stage.style.transform='rotate('+(o?1.6:-1.6)+'deg)';},170);
     u.onend=done;u.onerror=done;
-    speechSynthesis.cancel();speechSynthesis.speak(u);
+    speechSynthesis.cancel();speechSynthesis.say(u);
     setTimeout(done,Math.max(3000,t.length*170));
   }catch(e){done();}
 }
@@ -94,14 +94,16 @@ function say(t,clip){
   speakDevice(t,done);
 }
 const apps={'يوتيوب':'https://youtube.com','فيسبوك':'https://facebook.com','واتساب':'https://wa.me','جوجل':'https://google.com','خرائط':'https://maps.google.com','انستجرام':'https://instagram.com','تيك توك':'https://tiktok.com','دفتري':'https://daftari-eg.pages.dev','تليجرام':'https://telegram.org','الايميل':'https://mail.google.com'};
-function norm(s){return s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));}
+function norm(s){return s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');}
+let mem=JSON.parse(localStorage.getItem('naseh_mem')||'{"name":"","facts":[]}');
+function saveMem(){localStorage.setItem('naseh_mem',JSON.stringify(mem));}
 function reply(raw){
   let q=norm((raw||'').trim());if(!q)return;let m;
- if(m=t.match(/(?:اسمي|انا اسمي)\s+(.+)/)){mem.name=m[1].trim();saveMem();speak('اتشرفت بيك يا '+mem.name+'، حفظت اسمك عندي ومش هنساه');return;}
- if(/انا اسمي ايه|اسمي ايه|فاكر اسمي/.test(tl)){speak(mem.name?'اسمك '+mem.name+' طبعا، هو انا اقدر انساك':'لسه مقلتليش اسمك، قول اسمي كذا وانا احفظه');return;}
- if(m=t.match(/(?:افتكر ان|افتكر إن|خليك فاكر ان|احفظ ان)\s+(.+)/)){mem.facts.push(m[1].trim());saveMem();speak('حاضر، حفظتها عندي: '+m[1].trim());return;}
- if(/فاكر ايه عني|انت فاكر ايه|ذاكرتك فيها ايه/.test(tl)){speak((mem.name?'اسمك '+mem.name+'. ':'')+(mem.facts.length?'وفاكر ان '+mem.facts.join('، وكمان '):'ولسه معنديش حاجات محفوظة عنك، قولي افتكر ان كذا'));return;}
- if(/امسح ذاكرتك|انساني|انسي كل حاجه/.test(tl)){mem={name:'',facts:[]};saveMem();speak('تمام، مسحت كل اللي كنت فاكره عنك');return;}
+ if(m=q.match(/(?:اسمي|انا اسمي)\s+(.+)/)){mem.name=m[1].trim();saveMem();say('اتشرفت بيك يا '+mem.name+'، حفظت اسمك عندي ومش هنساه');return;}
+ if(/انا اسمي ايه|اسمي ايه|فاكر اسمي/.test(q)){say(mem.name?'اسمك '+mem.name+' طبعا، هو انا اقدر انساك':'لسه مقلتليش اسمك، قول اسمي كذا وانا احفظه');return;}
+ if(m=q.match(/(?:افتكر ان|افتكر إن|خليك فاكر ان|احفظ ان)\s+(.+)/)){mem.facts.push(m[1].trim());saveMem();say('حاضر، حفظتها عندي: '+m[1].trim());return;}
+ if(/فاكر ايه عني|انت فاكر ايه|ذاكرتك فيها ايه/.test(q)){say((mem.name?'اسمك '+mem.name+'. ':'')+(mem.facts.length?'وفاكر ان '+mem.facts.join('، وكمان '):'ولسه معنديش حاجات محفوظة عنك، قولي افتكر ان كذا'));return;}
+ if(/امسح ذاكرتك|انساني|انسي كل حاجه/.test(q)){mem={name:'',facts:[]};saveMem();say('تمام، مسحت كل اللي كنت فاكره عنك');return;}
   m=q.match(/(?:احسب|كام|ناتج)?\s*([\d\s\.\+\-\*\/x×÷\(\)]+)\s*(?:يساوي كام|بكام|=|\?|؟)?$/);
   if(m&&/[\+\-\*\/x×÷]/.test(m[1])&&/\d/.test(m[1])){
     try{const expr=m[1].replace(/[x×]/g,'*').replace(/÷/g,'/');const val=Function('"use strict";return('+expr+')')();
@@ -123,17 +125,17 @@ function reply(raw){
   for(const k in apps){if(q.includes(k)&&/افتح|روح|وديني/.test(q)){say('من عينيا، هفتح لك '+k+' دلوقتي حالًا.','open');setTimeout(()=>window.open(apps[k],'_blank'),1300);return;}}
   m=q.match(/افتح\s+(.+)/);
   if(m){say('تمام يا معلم، هدور لك عليها وافتحها لك.','search');setTimeout(()=>window.open('https://www.google.com/search?q='+encodeURIComponent(m[1]),'_blank'),1400);return;}
-  if(/صلاة|الاذان|الأذان|مواقيت/.test(q)){say('الصلاة الجاية '+(info.prayer||'لسه بحملها')+'. ربنا يتقبل منك.');return;}
-  if(/طقس|الجو|حرارة/.test(q)){say('الطقس دلوقتي '+(info.weather||'لسه بحمله')+'. خلي بالك من نفسك.');return;}
+  if(/صلاه|الاذان|مواقيت|اصلي امتي/.test(q)){say('الصلاة الجاية '+(info.prayer||'لسه بحملها')+'. ربنا يتقبل منك.');return;}
+  if(/طقس|الجو|حراره|في مطر|الدنيا حر|الدنيا برد/.test(q)){say('الطقس دلوقتي '+(info.weather||'لسه بحمله')+'. خلي بالك من نفسك.');return;}
   if(/دولار/.test(q)){say('الدولار النهارده بحوالي '+(info.dollar||'لسه بحمله')+'.');return;}
-  if(/الساعة كام|الوقت/.test(q)){say('الساعة دلوقتي '+new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})+'.');return;}
-  if(/النهارده ايه|تاريخ|اليوم ايه/.test(q)){say('النهارده '+new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.');return;}
+  if(/الساعه كام|الوقت|احنا الساعه كام/.test(q)){say('الساعة دلوقتي '+new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})+'.');return;}
+  if(/النهارده ايه|تاريخ|اليوم ايه|احنا يوم ايه/.test(q)){say('النهارده '+new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.');return;}
   if(/ازيك|عامل ايه|اخبارك|ايه الدنيا|عامل ايه يا|اخبار الدنيا/.test(q)){say('أنا زي الفل والحمد لله، ومبسوط أوي إني بكلمك. انت بقى عامل إيه النهارده؟','how');return;}
-  if(/سلام|اهلا|صباح|مساء/.test(q)){say('أهلًا أهلًا، نورت يا برنس! قولي بقى، أقدر أخدمك في إيه؟','greet');return;}
+  if(/سلام|اهلا|صباح|مساء/.test(q)){mem.name?say('اهلا يا '+mem.name+'، نورت! اقدر اخدمك في ايه؟'):say('أهلًا أهلًا، نورت يا برنس! قولي بقى، أقدر أخدمك في إيه؟','greet');return;}
   if(/اسمك|انت مين/.test(q)){say('أنا ناصح، صاحبك اللي دايمًا جنبك، من MindSketch.','name');return;}
-  if(/شكرا|تسلم|حبيبي/.test(q)){say('العفو يا خال، ده واجبي. أنا موجود جنبك في أي وقت تحتاجني.','thanks');return;}
-  if(/نكتة|ضحكني/.test(q)){say('مرة واحد اشترى ساعة ضد المية، راح حطها في الحوض وقعد مستنيها تعوم. إيه رأيك في دي؟','joke');return;}
-  if(/تعبان|زهقان|مضايق|حزين/.test(q)){say('مالك يا صاحبي؟ خد نفس عميق، أنا جنبك. احكيلي إيه اللي مضايقك وهنلاقي حل مع بعض.');return;}
+  if(/شكرا|تسلم|حبيبي|ربنا يخليك/.test(q)){say('العفو يا خال، ده واجبي. أنا موجود جنبك في أي وقت تحتاجني.','thanks');return;}
+  if(/نكته|ضحكني|فرفشني|قول حاجه تضحك/.test(q)){say('مرة واحد اشترى ساعة ضد المية، راح حطها في الحوض وقعد مستنيها تعوم. إيه رأيك في دي؟','joke');return;}
+  if(/تعبان|زهقان|مضايق|حزين|مخنوق/.test(q)){say('مالك يا صاحبي؟ خد نفس عميق، أنا جنبك. احكيلي إيه اللي مضايقك وهنلاقي حل مع بعض.');return;}
   if(/تقدر تعمل ايه|بتعمل ايه|ساعدني/.test(q)){say('أقدر أعمل حاجات كتير: أفكرك بمواعيدك، أسجل ملاحظاتك، أحسب لك، أدور لك على أي حاجة، أشغل لك يوتيوب، أفتح تطبيقاتك، وأقولك الصلاة والطقس والدولار. قولي بس اعمل إيه.');return;}
   say('تمام يا معلم، هدور لك عليها دلوقتي وافتح لك النتيجة.','search');
   setTimeout(()=>window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank'),1600);
