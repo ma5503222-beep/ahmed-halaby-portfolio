@@ -7,7 +7,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Cairo',sans-serif;height:100dvh;color:#fff;overflow:hidden;background:#0d2a6e}
 #stage{position:fixed;inset:0;transform-origin:50% 78%}
-.frame{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%}
+.frame{position:absolute;left:50%;top:6%;transform:translateX(-50%);height:68%;width:auto;max-width:96%;object-fit:contain;border-radius:28px}
 #fSmall,#fWide,#fBlink{opacity:0}
 .shade{position:fixed;inset:0;background:linear-gradient(180deg,rgba(10,30,90,.55),transparent 22%,transparent 62%,rgba(8,24,74,.88));pointer-events:none}
 h1{position:fixed;top:16px;right:0;left:0;text-align:center;font-size:28px;font-weight:900;color:#eaf6ff;text-shadow:0 3px 14px rgba(0,0,0,.45);z-index:3}
@@ -97,6 +97,11 @@ const apps={'يوتيوب':'https://youtube.com','فيسبوك':'https://faceboo
 function norm(s){return s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));}
 function reply(raw){
   let q=norm((raw||'').trim());if(!q)return;let m;
+ if(m=t.match(/(?:اسمي|انا اسمي)\s+(.+)/)){mem.name=m[1].trim();saveMem();speak('اتشرفت بيك يا '+mem.name+'، حفظت اسمك عندي ومش هنساه');return;}
+ if(/انا اسمي ايه|اسمي ايه|فاكر اسمي/.test(tl)){speak(mem.name?'اسمك '+mem.name+' طبعا، هو انا اقدر انساك':'لسه مقلتليش اسمك، قول اسمي كذا وانا احفظه');return;}
+ if(m=t.match(/(?:افتكر ان|افتكر إن|خليك فاكر ان|احفظ ان)\s+(.+)/)){mem.facts.push(m[1].trim());saveMem();speak('حاضر، حفظتها عندي: '+m[1].trim());return;}
+ if(/فاكر ايه عني|انت فاكر ايه|ذاكرتك فيها ايه/.test(tl)){speak((mem.name?'اسمك '+mem.name+'. ':'')+(mem.facts.length?'وفاكر ان '+mem.facts.join('، وكمان '):'ولسه معنديش حاجات محفوظة عنك، قولي افتكر ان كذا'));return;}
+ if(/امسح ذاكرتك|انساني|انسي كل حاجه/.test(tl)){mem={name:'',facts:[]};saveMem();speak('تمام، مسحت كل اللي كنت فاكره عنك');return;}
   m=q.match(/(?:احسب|كام|ناتج)?\s*([\d\s\.\+\-\*\/x×÷\(\)]+)\s*(?:يساوي كام|بكام|=|\?|؟)?$/);
   if(m&&/[\+\-\*\/x×÷]/.test(m[1])&&/\d/.test(m[1])){
     try{const expr=m[1].replace(/[x×]/g,'*').replace(/÷/g,'/');const val=Function('"use strict";return('+expr+')')();
@@ -123,7 +128,7 @@ function reply(raw){
   if(/دولار/.test(q)){say('الدولار النهارده بحوالي '+(info.dollar||'لسه بحمله')+'.');return;}
   if(/الساعة كام|الوقت/.test(q)){say('الساعة دلوقتي '+new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})+'.');return;}
   if(/النهارده ايه|تاريخ|اليوم ايه/.test(q)){say('النهارده '+new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.');return;}
-  if(/ازيك|عامل ايه|اخبارك/.test(q)){say('أنا زي الفل والحمد لله، ومبسوط أوي إني بكلمك. انت بقى عامل إيه النهارده؟','how');return;}
+  if(/ازيك|عامل ايه|اخبارك|ايه الدنيا|عامل ايه يا|اخبار الدنيا/.test(q)){say('أنا زي الفل والحمد لله، ومبسوط أوي إني بكلمك. انت بقى عامل إيه النهارده؟','how');return;}
   if(/سلام|اهلا|صباح|مساء/.test(q)){say('أهلًا أهلًا، نورت يا برنس! قولي بقى، أقدر أخدمك في إيه؟','greet');return;}
   if(/اسمك|انت مين/.test(q)){say('أنا ناصح، صاحبك اللي دايمًا جنبك، من MindSketch.','name');return;}
   if(/شكرا|تسلم|حبيبي/.test(q)){say('العفو يا خال، ده واجبي. أنا موجود جنبك في أي وقت تحتاجني.','thanks');return;}
