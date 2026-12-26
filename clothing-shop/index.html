@@ -24,6 +24,26 @@ h2{text-align:center;color:#7b2d4e;font-size:30px}
 .info{background:#fff;border-radius:18px;padding:24px;box-shadow:0 6px 18px rgba(123,45,78,.10);line-height:2}
 footer{text-align:center;padding:26px;color:#7a5a68}
 .float{position:fixed;bottom:18px;left:18px;background:#25d366;color:#fff;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+
+/* animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes zoomIn{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+header h1,header p,header .btn{animation:fadeUp .8s ease both}
+header p{animation-delay:.15s}header .btn{animation-delay:.3s}
+.card{animation:fadeUp .6s ease both;transition:transform .35s ease,box-shadow .35s ease}
+.card:hover{transform:translateY(-8px);box-shadow:0 16px 34px rgba(123,45,78,.22)}
+.card img{transition:transform .5s ease}
+.card:hover img{transform:scale(1.06)}
+.card{overflow:hidden}
+.cats button{transition:all .25s ease}
+.cats button:hover{transform:translateY(-2px)}
+.order,.btn{transition:transform .25s ease,box-shadow .25s ease}
+.order:hover,.btn:hover{transform:scale(1.04)}
+.float{animation:floaty 2.4s ease-in-out infinite}
+#lightbox{backdrop-filter:blur(6px);transition:opacity .3s ease}
+#lightbox img{animation:zoomIn .35s cubic-bezier(.2,.9,.3,1.2) both;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.info{animation:fadeUp .7s ease both}
 </style></head><body>
 <header><h1 id="shopName">محل الملابس الحريمي</h1><p>أحدث تشكيلة ملابس أطفال — البيع من المحل</p>
 <a class="btn" id="waTop" href="#">💬 اسأل على واتساب</a></header>
@@ -55,7 +75,7 @@ CATS.forEach(c=>{const b=document.createElement('button');b.textContent=c;if(c==
 function render(){
  const list=PRODUCTS.filter(p=>cur==="الكل"||p.cat===cur);
  document.getElementById('empty').style.display=list.length?'none':'block';
- document.getElementById('grid').innerHTML=list.map(p=>`<div class="card"><img src="${p.img}" alt="${p.name}" onclick="openLB(this.src)">
+ document.getElementById('grid').innerHTML=list.map((p,i)=>`<div class="card" style="animation-delay:${(i%8)*0.07}s"><img src="${p.img}" alt="${p.name}" onclick="openLB(this.src)">
  <div class="in"><h3>${p.name}</h3><div class="price">اسأل عن السعر والمقاسات</div>
  <a class="order" href="${wa('أهلًا، عايز أستفسر عن: '+p.name)}">اسأل عنه واتساب</a></div></div>`).join('');
 }
