@@ -14,7 +14,10 @@ h2{text-align:center;color:#7b2d4e;font-size:30px}
 .cats button.on{background:#c2517d;color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
 .card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 6px 18px rgba(123,45,78,.12)}
-.card img{width:100%;height:280px;object-fit:cover;display:block;background:#f6dbe6}
+.card img{width:100%;height:280px;object-fit:cover;display:block;background:#f6dbe6;cursor:zoom-in}
+#lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;align-items:center;justify-content:center;padding:16px}
+#lightbox img{max-width:100%;max-height:92vh;object-fit:contain;border-radius:10px}
+#lightbox span{position:absolute;top:14px;left:20px;color:#fff;font-size:36px;cursor:pointer}
 .card .in{padding:14px}.card h3{margin:0 0 4px;font-size:19px}.price{color:#c2517d;font-weight:900;font-size:20px}
 .sizes{color:#7a5a68;font-size:14px}.order{display:block;text-align:center;background:#7b2d4e;color:#fff;text-decoration:none;padding:11px;border-radius:12px;font-weight:900;margin-top:12px}
 .empty{text-align:center;color:#7a5a68;padding:40px;font-size:18px}
@@ -33,6 +36,7 @@ footer{text-align:center;padding:26px;color:#7a5a68}
 <div class="info" id="info">📍 العنوان: [اكتب عنوان المحل هنا]<br>🕐 مواعيد العمل: [اكتب المواعيد هنا]<br>📱 واتساب: 01030729484</div>
 </div>
 <footer>Made by MindSketch Agency</footer>
+<div id="lightbox" onclick="this.style.display='none'"><span>×</span><img id="lbImg"></div>
 <a class="float" id="waFloat" href="#">💬</a>
 <script>
 // ===== عدّل هنا بس =====
@@ -51,9 +55,10 @@ CATS.forEach(c=>{const b=document.createElement('button');b.textContent=c;if(c==
 function render(){
  const list=PRODUCTS.filter(p=>cur==="الكل"||p.cat===cur);
  document.getElementById('empty').style.display=list.length?'none':'block';
- document.getElementById('grid').innerHTML=list.map(p=>`<div class="card"><img src="${p.img}" alt="${p.name}">
+ document.getElementById('grid').innerHTML=list.map(p=>`<div class="card"><img src="${p.img}" alt="${p.name}" onclick="openLB(this.src)">
  <div class="in"><h3>${p.name}</h3><div class="price">اسأل عن السعر والمقاسات</div>
  <a class="order" href="${wa('أهلًا، عايز أستفسر عن: '+p.name)}">اسأل عنه واتساب</a></div></div>`).join('');
 }
+function openLB(s){document.getElementById('lbImg').src=s;document.getElementById('lightbox').style.display='flex'}
 render();
 </script></body></html>
