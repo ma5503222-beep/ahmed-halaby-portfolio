@@ -105,11 +105,17 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
 .tabs{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
 .tabs button{flex:1;min-width:120px;padding:13px;border-radius:14px;border:2px solid var(--line);background:#fff;font-family:Cairo;font-weight:900;font-size:16px;color:var(--navy);cursor:pointer}
 .tabs button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
-.slotGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:9px;margin-top:8px}
-.timeBtn{padding:13px 6px;border:2px solid var(--line);border-radius:13px;background:#fff;font-family:Cairo;font-weight:900;font-size:16px;color:var(--navy);cursor:pointer}
+.slotGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:9px;margin-top:8px}
+.slotsNotice{grid-column:1/-1;margin:0;padding:14px 16px;border:2px solid var(--gold);border-radius:14px;background:#fff8e8;color:var(--navy);font-size:17px;font-weight:900;line-height:1.8;text-align:center}
+.timeBtn{padding:13px 6px;border:2px solid var(--line);border-radius:13px;background:#fff;font-family:Cairo;font-weight:900;font-size:17px;color:var(--navy);cursor:pointer}
 .timeBtn.on{background:var(--teal);color:#fff;border-color:var(--teal)}
-.timeBtn:disabled{opacity:.42;cursor:not-allowed;text-decoration:line-through}
-.timeBtn small{display:block;font-size:11.5px;font-weight:700}
+.timeBtn:disabled{opacity:.58;cursor:not-allowed;background:#f3f6f6}
+.timeBtn:disabled .timeLabel{text-decoration:line-through}
+.timeBtn small{display:block;margin-top:4px;font-size:14px;font-weight:900;line-height:1.5}
+.timeBtn .slotStatus.available{color:var(--teal)}
+.timeBtn .slotStatus.full{color:var(--err)}
+.timeBtn .slotStatus.past{color:#687b82}
+.timeBtn.on .slotStatus{color:#fff}
 .bookCard{border:1.5px solid var(--line);border-radius:16px;padding:15px;margin:11px 0;background:linear-gradient(180deg,#fff,#f8fbfb);line-height:1.95}
 .refCode{font-weight:900;color:var(--teal);direction:ltr;display:inline-block}
 .checkRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
@@ -1239,6 +1245,15 @@ function bookingDates(fac){
  }
  return out;
 }
+function dateHasFutureSlot(date,now=new Date()){
+ const dateKey=typeof date==='string'?date:fmtDate(date),todayKey=fmtDate(now);
+ if(dateKey!==todayKey)return dateKey>todayKey;
+ const nowTime=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+ return slotTimes().some(t=>t>nowTime);
+}
+function firstBookableDate(dates,now=new Date()){
+ return dates.find(d=>dateHasFutureSlot(d,now))||dates[dates.length-1]||null;
+}
 async function showBookingForm(){
  $('bkIdentify').classList.add('hidden');
  $('bkForm').classList.remove('hidden');
@@ -1280,7 +1295,9 @@ async function bookingFacilityChanged(){
  const fac=facs.find(f=>f.id===bk.facilityId);
  const dates=bookingDates(fac);
  $('bkDate').innerHTML=dates.map(d=>`<option value="${fmtDate(d)}">${DAY_NAMES[d.getDay()]} ${d.toLocaleDateString('ar-EG')}</option>`).join('');
- bk.date=dates.length?fmtDate(dates[0]):'';
+ const defaultDate=firstBookableDate(dates);
+ bk.date=defaultDate?fmtDate(defaultDate):'';
+ $('bkDate').value=bk.date;
  loadBookingSlots();
 }
 async function slotCounts(facilityId,date,service){
@@ -1299,12 +1316,18 @@ async function loadBookingSlots(){
   const cap=(fac&&fac.capacity)||DEFAULT_CAPACITY;
   const counts=await slotCounts(bk.facilityId,bk.date,bk.service);
   const now=new Date(),isToday=bk.date===fmtDate(now);
-  $('bkSlots').innerHTML=slotTimes().map(t=>{
+  const nowTime=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const slots=slotTimes().map(t=>{
    const taken=counts[t]||0,left=cap-taken;
-   const past=isToday&&t<=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+   const past=bk.date<fmtDate(now)||(isToday&&t<=nowTime);
    const dis=left<=0||past;
-   return `<button type="button" class="timeBtn" ${dis?'disabled':''} onclick="setBkTime('${t}',this)">${t}<small>${past?'فات':left<=0?'مكتمل':'متاح '+left}</small></button>`;
-  }).join('');
+   const status=past?'فات ميعاده':left<=0?'مكتمل':'متاح '+left+' مكان';
+   const statusClass=past?'past':left<=0?'full':'available';
+   return {past,html:`<button type="button" class="timeBtn" ${dis?'disabled':''} onclick="setBkTime('${t}',this)"><span class="timeLabel">${t}</span><small class="slotStatus ${statusClass}">${status}</small></button>`};
+  });
+  const allPast=slots.length&&slots.every(s=>s.past);
+  const notice=allPast?`<p class="slotsNotice">${isToday?'مواعيد النهاردة خلصت، اختار يوم تاني':'مواعيد اليوم ده خلصت، اختار يوم تاني'}</p>`:'';
+  $('bkSlots').innerHTML=notice+slots.map(s=>s.html).join('');
  }catch(e){$('bkSlots').innerHTML='<p class="sub">'+esc(friendly(e))+'</p>'}
 }
 function setBkTime(t,btn){
