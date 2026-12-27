@@ -1426,7 +1426,11 @@ async function toggleStaff(id,active){
  catch(e){msg(friendly(e),'err')}
 }
 /* ===== الحجز: تحديث ملف / خدمة عملاء ===== */
-const SLOT_START=9,SLOT_END=15,SLOT_STEP_MIN=15,DEFAULT_CAPACITY=1,BOOKING_DAYS=14;
+const SLOT_STEP_MIN=15,DEFAULT_CAPACITY=1,BOOKING_DAYS=14;
+/* مواعيد الحجز من 9 الصبح لـ3 الضهر في كل المنشآت، ماعدا الفرع الرئيسي من 8 الصبح لـ7 مساءً */
+function facilityHours(fac){
+ return (fac&&String(fac.name||'').trim()==='الفرع الرئيسي')?{start:8,end:19,label:'من 8 الصبح لـ7 مساءً'}:{start:9,end:15,label:'من 9 الصبح لـ3 الضهر'};
+}
 const CATEGORY_CAPACITY={'وحدة طب أسرة':1,'مستشفى':1,'فرع رئيسي':1,'مركز تكنولوجي':3};
 const SERVICE_CATS={'تحديث ملف':['وحدة طب أسرة','مركز تكنولوجي','فرع رئيسي'],'خدمة عملاء':['مستشفى','فرع رئيسي']};
 const DAY_NAMES=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -1462,9 +1466,9 @@ async function bookingIdentify(){
   bk.family=rows[0];msg('');showBookingForm();
  }catch(e){msg(friendly(e),'err')}
 }
-function slotTimes(){
- const out=[];
- for(let m=SLOT_START*60;m<SLOT_END*60;m+=SLOT_STEP_MIN)
+function slotTimes(fac){
+ const h=facilityHours(fac),out=[];
+ for(let m=h.start*60;m<h.end*60;m+=SLOT_STEP_MIN)
   out.push(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));
  return out;
 }
@@ -1477,14 +1481,14 @@ function bookingDates(fac){
  }
  return out;
 }
-function dateHasFutureSlot(date,now=new Date()){
+function dateHasFutureSlot(date,now=new Date(),fac){
  const dateKey=typeof date==='string'?date:fmtDate(date),todayKey=fmtDate(now);
  if(dateKey!==todayKey)return dateKey>todayKey;
  const nowTime=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
- return slotTimes().some(t=>t>nowTime);
+ return slotTimes(fac).some(t=>t>nowTime);
 }
-function firstBookableDate(dates,now=new Date()){
- return dates.find(d=>dateHasFutureSlot(d,now))||dates[dates.length-1]||null;
+function firstBookableDate(dates,now=new Date(),fac){
+ return dates.find(d=>dateHasFutureSlot(d,now,fac))||dates[dates.length-1]||null;
 }
 async function showBookingForm(){
  $('bkIdentify').classList.add('hidden');
@@ -1527,7 +1531,7 @@ async function bookingFacilityChanged(){
  const fac=facs.find(f=>f.id===bk.facilityId);
  const dates=bookingDates(fac);
  $('bkDate').innerHTML=dates.map(d=>`<option value="${fmtDate(d)}">${DAY_NAMES[d.getDay()]} ${d.toLocaleDateString('ar-EG')}</option>`).join('');
- const defaultDate=firstBookableDate(dates);
+ const defaultDate=firstBookableDate(dates,new Date(),fac);
  bk.date=defaultDate?fmtDate(defaultDate):'';
  $('bkDate').value=bk.date;
  loadBookingSlots();
@@ -1549,7 +1553,7 @@ async function loadBookingSlots(){
   const counts=await slotCounts(bk.facilityId,bk.date,bk.service);
   const now=new Date(),isToday=bk.date===fmtDate(now);
   const nowTime=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  const slots=slotTimes().map(t=>{
+  const slots=slotTimes(fac).map(t=>{
    const taken=counts[t]||0,left=cap-taken;
    const past=bk.date<fmtDate(now)||(isToday&&t<=nowTime);
    const dis=left<=0||past;
@@ -1559,7 +1563,8 @@ async function loadBookingSlots(){
   });
   const allPast=slots.length&&slots.every(s=>s.past);
   const notice=allPast?`<p class="slotsNotice">${isToday?'مواعيد النهاردة خلصت، اختار يوم تاني':'مواعيد اليوم ده خلصت، اختار يوم تاني'}</p>`:'';
-  $('bkSlots').innerHTML=notice+slots.map(s=>s.html).join('');
+  const hoursNote=fac?`<p class="sub">🕐 مواعيد الحجز في ${esc(fac.name)} ${facilityHours(fac).label}، وكل منتفع 15 دقيقة.</p>`:'';
+  $('bkSlots').innerHTML=hoursNote+notice+slots.map(s=>s.html).join('');
  }catch(e){$('bkSlots').innerHTML='<p class="sub">'+esc(friendly(e))+'</p>'}
 }
 function setBkTime(t,btn){
