@@ -371,7 +371,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <div class="row"><div><label>اسم الموظف</label><input id="nsName"></div>
   <div><label>اسم المستخدم</label><input id="nsUser"></div>
   <div><label>كلمة السر</label><input id="nsPass"></div>
-  <div><label>نوع الشغل (الدور)</label><select id="nsRole"><option value="تحديث ملف">موظف تحديث ملف</option><option value="خدمة عملاء">موظف خدمة عملاء</option></select></div>
+  <div><label>نوع الشغل (الدور)</label><select id="nsRole"><option value="تحديث ملف">موظف التسجيل والإصدار</option><option value="خدمة عملاء">موظف خدمة عملاء</option></select></div>
   <div><label>الوحدة / المنشأة التابع لها</label><select id="nsFacility"><option value="">كل المنشآت</option></select></div></div>
   <p class="sub">موظف تحديث الملف يشوف حجوزات تحديث الملف بس، وموظف خدمة العملاء يشوف حجوزات خدمة العملاء بس. ولو اخترت للموظف وحدة أو منشأة، حجوزاته وعداداته هتبقى على منشأته بس. وملف الأسرة كامل مفتوح للاتنين.</p>
   <button class="btn alt" onclick="createStaff()">➕ إنشاء حساب موظف</button>
@@ -384,10 +384,10 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
  <div class="card" id="fileInfo" style="margin-top:14px"></div>
  <div class="card"><h2>الأفراد</h2><div id="fileMembers"></div></div>
  <div class="card"><h2>المستندات</h2><div class="docgrid" id="fileDocs"></div>
-  <h3>إضافة مستند للملف</h3>
+  <div id="staffAddDocWrap"><h3>إضافة مستند للملف</h3>
   <label>نوع المستند</label><select id="sdType"></select>
   <label>الصورة</label><input type="file" accept="image/*" id="sdFile">
-  <button class="btn alt" onclick="staffAddDoc()">رفع المستند</button>
+  <button class="btn alt" onclick="staffAddDoc()">رفع المستند</button></div>
  </div>
  <div class="card"><h2>🔍 التحقق من ضهر البطاقة قبل القبول</h2>
   <p class="sub" id="verifyIntro">البيانات اللي كتبتها الأسرة (تاريخ السريان والمهنة والحالة الاجتماعية) <b>غير مؤكدة</b> لحد ما تتحقق منها بنفسك من صورة ضهر البطاقة. قارن كل بيان بالصورة وعلّم على التأكيدات، وزرار القبول مش هيتفعّل غير بعد ما تخلّصها كلها. الرفض وطلب الاستكمال متاحين في أي وقت.</p>
@@ -1005,8 +1005,14 @@ const DOC_LABELS={id_front:'بطاقة (الوش)',id_back:'بطاقة (الضه
 let me=null,myFamily=null,allFamilies=[],searchedFamilies=[],fileSearchNid='',fileSearchDone=false,showAllFiles=false,pendingFamilies=0,curFile=null,curFilter='الكل',curMembers=[],curDocs=[];
 /* فصل الحجوزات بس: تحديث ملف غير خدمة عملاء، لكن ملف الأسرة كامل للاتنين، والمدير يشوف الكل */
 function staffRole(s){s=s||me;if(!s)return '';if(s.is_admin||s.role==='مدير')return 'مدير';return s.role==='خدمة عملاء'?'خدمة عملاء':'تحديث ملف'}
-function roleLabel(s){const r=staffRole(s);return r==='مدير'?'المدير':r==='خدمة عملاء'?'موظف خدمة عملاء':'موظف تحديث ملف'}
+function roleLabel(s){const r=staffRole(s);return r==='مدير'?'المدير':r==='خدمة عملاء'?'موظف خدمة عملاء':'موظف التسجيل والإصدار'}
 function isAdmin(){return staffRole()==='مدير'}
+function isReg(){return staffRole()==='تحديث ملف'}
+function isCS(){return staffRole()==='خدمة عملاء'}
+function normUnit(x){return String(x||'').trim().replace(/\s+/g,' ')}
+function unitMatch(f){if(isAdmin()||!me||!me.facility_name)return true;if(!f||!normUnit(f.unit_name))return true;return normUnit(f.unit_name)===normUnit(me.facility_name)}
+function canDecideFile(f){return (isAdmin()||isReg())&&unitMatch(f)}
+function canEditFile(f){return (isAdmin()||isReg())&&unitMatch(f)}
 function canSeeFiles(){return !!me} /* كل موظف يفتح ملف الأسرة كامل */
 function myService(){return isAdmin()?null:staffRole()}
 function myFacilityId(){return (!isAdmin()&&me&&me.facility_id)?me.facility_id:null}
@@ -1027,7 +1033,7 @@ function applyRoleUI(){
  $('staffRoleHeader').textContent='أهلًا '+me.name+' — '+roleLabel()+(me.facility_name?' — '+me.facility_name:'');
  $('staffRoleSub').textContent=r==='مدير'?'حساب المدير: ملفات الأسر وحجوزات تحديث الملف وخدمة العملاء والمنشآت وحسابات الموظفين.'
   :r==='خدمة عملاء'?'شغلك: حجوزات خدمة العملاء بس (المستشفيات والفرع الرئيسي)، وتسجيل حضور المنتفعين. وملفات الأسر تقدر تفتحها كاملة.'
-  :'شغلك: مراجعة ملفات الأسر وحجوزات تحديث الملف بس (وحدات طب الأسرة والمراكز التكنولوجية والفرع الرئيسي). وملف الأسرة كامل قدامك.';
+  :'شغلك: ملفات أسر وحدتك وحجوزات تحديث الملف (وحدات طب الأسرة والمراكز التكنولوجية والفرع الرئيسي)، والموافقة على الملف أو التحديث مرة واحدة بعد التحقق من ضهر البطاقة.';
  $('tabFiles').classList.toggle('hidden',!canSeeFiles());
  $('tabFacilities').classList.toggle('hidden',!isAdmin());
  const sv=myService();
@@ -1088,8 +1094,8 @@ async function loadStaff(){
  try{
   applyRoleUI();
   if(canSeeFiles()){
-   const stRows=await api('uhia_families?select=status');
-   pendingFamilies=stRows.filter(f=>f.status==='قيد المراجعة').length;
+   let stRows;try{stRows=await api('uhia_families?select=status,unit_name')}catch(e){stRows=await api('uhia_families?select=status')}
+   pendingFamilies=stRows.filter(f=>f.status==='قيد المراجعة'&&(!isReg()||unitMatch(f))).length;
    if(showAllFiles&&isAdmin())allFamilies=await api('uhia_families?select=*&order=created_at.desc');
    else if(fileSearchDone&&fileSearchNid)searchedFamilies=await api('uhia_families?national_id=eq.'+encodeURIComponent(fileSearchNid)+'&select=*');
    $('staffTitle').textContent='ملفات الأسر — أهلًا '+me.name;
@@ -1155,6 +1161,9 @@ async function searchFamilyByNid(){
  if(nid.length!==14)return msg('اكتب الرقم القومي لرب الأسرة كامل (14 رقم)','err');
  try{
   searchedFamilies=await api('uhia_families?national_id=eq.'+encodeURIComponent(nid)+'&select=*');
+  if(isReg()&&me.facility_name&&searchedFamilies.length&&!unitMatch(searchedFamilies[0])){
+   const u=searchedFamilies[0].unit_name||'وحدة تانية';searchedFamilies=[];fileSearchNid='';fileSearchDone=false;
+   msg('الملف ده تابع لوحدة «'+u+'»، مش وحدتك ('+me.facility_name+'). ملف الأسرة بيظهر لموظف التسجيل والإصدار بتاع وحدتها بس.','err');renderStaffList();return}
   fileSearchNid=nid;fileSearchDone=true;showAllFiles=false;curFilter='الكل';
   if(isAdmin())$('adminShowAllBtn').textContent='عرض كل الملفات (للمدير)';
   msg(searchedFamilies.length?'':'مفيش ملف بالرقم القومي ده.',searchedFamilies.length?'info':'err');
@@ -1177,6 +1186,7 @@ async function openFile(id){
  if(!canSeeFiles())return msg('ملفات الأسر مش من شغل موظف خدمة العملاء.','err');
  try{
   curFile=(await api('uhia_families?id=eq.'+id+'&select=*'))[0];
+  if(isReg()&&me.facility_name&&!unitMatch(curFile))return msg('الملف ده تابع لوحدة «'+(curFile.unit_name||'وحدة تانية')+'»، مش وحدتك ('+me.facility_name+').','err');
   const members=await api('uhia_members?family_id=eq.'+id+'&select=*&order=created_at');
   const docsRows=await api('uhia_documents?family_id=eq.'+id+'&select=*&order=created_at');
   curMembers=members;curDocs=docsRows;
@@ -1184,22 +1194,26 @@ async function openFile(id){
    <p>الحالة: ${stBadge(curFile.status)} ${curFile.reviewed_by?'— آخر مراجعة: '+esc(curFile.reviewed_by):''}</p>
    <p>رب الأسرة: ${esc(curFile.head_gender)} — الحالة الاجتماعية: ${esc(curFile.marital_status)}<br>
    ${curFile.unit_name?'الوحدة التابع ليها: '+esc(curFile.unit_name)+'<br>':''}الرقم القومي: ${esc(curFile.national_id)} — الموبايل: ${esc(curFile.phone)}</p>
+   ${curFile.status==='مقبول'?`<div class="msg ok" style="display:block">✅ تمت الموافقة على الملف${curFile.reviewed_by?' بواسطة '+esc(curFile.reviewed_by):''}. الموافقة بتتم مرة واحدة، ومحدش يقدر يوافق تاني غير لو المنتفع عمل تحديث جديد ورجع الملف قيد المراجعة.</div>`:''}
    ${curFile.staff_note?`<div class="msg info" style="display:block">📝 ${esc(curFile.staff_note)}</div>`:''}`;
   $('fileMembers').innerHTML=members.map(m=>`<div class="member ${m.separated?'sep':''}">
    <b>${esc(m.name)}</b> — ${esc(m.relation)}${m.age!=null?' — '+m.age+' سنة':''}${m.national_id?' — قومي: '+esc(m.national_id):''}
    ${m.separated?'<br><b>مفصول</b> — '+esc(m.separation_reason||''):''}
-   <div>
+   ${canEditFile(curFile)?`<div>
     <button class="btn small alt" onclick="editMember('${m.id}','${esc(m.name)}','${esc(m.relation)}','${m.age??''}')">✏️ تعديل</button>
     ${m.separated?'':`<button class="btn small amber" onclick="separateMember('${m.id}')">فصل فرد</button>`}
     <button class="btn small red" onclick="deleteMember('${m.id}')">حذف</button>
-   </div></div>`).join('')||'<p>مفيش أفراد.</p>';
+   </div>`:''}</div>`).join('')||'<p>مفيش أفراد.</p>';
   $('fileDocs').innerHTML=docsRows.map(d=>`<figure><img src="${d.image_data}" onclick="openLB(this.src)"><figcaption>${esc(d.label)}<br><small>${esc(d.uploaded_by||'')}</small></figcaption></figure>`).join('')||'<p>مفيش مستندات.</p>';
   $('sdType').innerHTML=Object.keys(DOC_LABELS).map(k=>`<option value="${k}">${esc(DOC_LABELS[k])}</option>`).join('');
   $('reviewNote').value=curFile.staff_note||'';
-  $('reviewDecisionCard').classList.toggle('hidden',!isAdmin());
-  $('verifyIntro').innerHTML=isAdmin()
-   ?'البيانات اللي كتبتها الأسرة (تاريخ السريان والمهنة والحالة الاجتماعية) <b>غير مؤكدة</b> لحد ما تتحقق منها بنفسك من صورة ضهر البطاقة. قارن كل بيان بالصورة وعلّم على التأكيدات، وزرار القبول مش هيتفعّل غير بعد ما تخلّصها كلها. الرفض وطلب الاستكمال متاحين في أي وقت.'
-   :'البيانات اللي كتبتها الأسرة <b>غير مؤكدة</b>، وقرار المراجعة (قبول / رفض / يحتاج استكمال) للمدير بس. تقدر تشوف الملف كامل وحالة التحقق من ضهر البطاقة.';
+  $('staffAddDocWrap').classList.toggle('hidden',!canEditFile(curFile));
+  $('reviewDecisionCard').classList.toggle('hidden',!(canDecideFile(curFile)&&curFile.status!=='مقبول'));
+  $('verifyIntro').innerHTML=curFile.status==='مقبول'
+   ?'الملف ده <b>تمت الموافقة عليه خلاص</b>، والموافقة بتتم مرة واحدة. قسم التحقق ده للعرض بس دلوقتي.'
+   :canDecideFile(curFile)
+   ?'البيانات اللي كتبتها الأسرة (تاريخ السريان والمهنة والحالة الاجتماعية) <b>غير مؤكدة</b> لحد ما تتحقق منها بنفسك من صورة ضهر البطاقة. قارن كل بيان بالصورة وعلّم على التأكيدات، وزرار القبول مش هيتفعّل غير بعد ما تخلّصها كلها. الموافقة بتتم مرة واحدة بس.'
+   :'البيانات اللي كتبتها الأسرة <b>غير مؤكدة</b>، وقرار المراجعة لموظف التسجيل والإصدار بتاع وحدة الأسرة. انت تقدر تشوف الملف كامل للعرض بس، من غير تعديل.';
   renderVerification();
   show('viewFile');
  }catch(e){msg(friendly(e),'err')}
@@ -1231,7 +1245,7 @@ function renderVerification(){
  $('verifyArea').innerHTML=persons.map((p,i)=>{
   const c=p.doc?parseClaims(p.doc.label):{expiry:'',prof:''};
   const expiredClaim=c.expiry&&new Date(c.expiry)<today;
-  const dis=(p.doc&&isAdmin())?'':'disabled';
+  const dis=(p.doc&&canDecideFile(curFile)&&curFile.status!=='مقبول')?'':'disabled';
   return `<div class="verifyCard"><h3>${esc(p.name)}</h3>
    <div class="verifyGrid">
     <div>${p.doc?`<img src="${p.doc.image_data}" onclick="openLB(this.src)" alt="ضهر البطاقة"><div class="hint" style="color:var(--mut);font-size:13px;margin-top:6px">دوس على الصورة لتكبيرها. ركّز على سطر «البطاقة سارية حتى» فوق الشريط، والمهنة، ${p.isHead?'والحالة الاجتماعية، ':''}في ضهر البطاقة.</div>`
@@ -1251,7 +1265,7 @@ function renderVerification(){
  updateApproveGate();
 }
 function updateApproveGate(){
- if(!isAdmin()){if($('approveBtn'))$('approveBtn').disabled=true;return false}
+ if(!canDecideFile(curFile)||curFile.status==='مقبول'){if($('approveBtn'))$('approveBtn').disabled=true;return false}
  const boxes=[...document.querySelectorAll('.verifyBox')];
  const done=boxes.filter(b=>b.checked).length;
  const missingDoc=verifyPersons().some(p=>!p.doc);
@@ -1263,12 +1277,14 @@ function updateApproveGate(){
  return ok;
 }
 function presetReview(status,note){
- if(!isAdmin())return msg('قرار المراجعة للمدير بس.','err');
+ if(!canDecideFile(curFile))return msg('قرار المراجعة لموظف التسجيل والإصدار بتاع وحدة الأسرة بس.','err');
+ if(curFile.status==='مقبول')return msg('الملف ده تمت الموافقة عليه خلاص، والموافقة بتتم مرة واحدة.','err');
  $('reviewNote').value=note;
  if(confirm('هيتسجل القرار «'+status+'» بالملاحظة دي:\n'+note))review(status);
 }
 async function review(status){
- if(!isAdmin())return msg('قرار المراجعة (قبول / رفض / يحتاج استكمال) للمدير بس.','err');
+ if(!canDecideFile(curFile))return msg('قرار المراجعة (قبول / رفض / يحتاج استكمال) لموظف التسجيل والإصدار بتاع وحدة الأسرة بس.','err');
+ if(curFile.status==='مقبول')return msg('الملف ده تمت الموافقة عليه خلاص، ومحدش يقدر يوافق تاني غير لو حصل تحديث جديد.','err');
  if(status==='مقبول'&&!updateApproveGate())return msg('⛔ مش ممكن قبول الملف قبل ما تتحقق بنفسك من ضهر كل بطاقة وتعلّم على كل تأكيدات التحقق.','err');
  let note=$('reviewNote').value.trim();
  if(status==='مقبول'&&!note.includes('تم التحقق بصريًا')){
@@ -1280,7 +1296,7 @@ async function review(status){
  }catch(e){msg(friendly(e),'err')}
 }
 async function staffAddDoc(){
- if(!canSeeFiles())return msg('ملفات الأسر مش من شغل موظف خدمة العملاء.','err');
+ if(!canEditFile(curFile))return msg('إضافة المستندات لموظف التسجيل والإصدار بتاع وحدة الأسرة بس. موظف خدمة العملاء يشوف الملف بس.','err');
  if(!$('sdFile').files[0])return msg('اختار صورة المستند','err');
  try{const img=await compress($('sdFile').files[0]);const k=$('sdType').value;
   await api('uhia_documents',{method:'POST',body:JSON.stringify({family_id:curFile.id,doc_type:k,label:DOC_LABELS[k]||k,image_data:img,uploaded_by:me.name})});
@@ -1288,6 +1304,7 @@ async function staffAddDoc(){
  }catch(e){msg(friendly(e),'err')}
 }
 async function editMember(id,name,rel,age){
+ if(!canEditFile(curFile))return msg('تعديل الأفراد لموظف التسجيل والإصدار بتاع وحدة الأسرة بس.','err');
  const n=prompt('اسم الفرد:',name);if(n===null)return;
  const r=prompt('صلة القرابة:',rel);if(r===null)return;
  const a=prompt('السن:',age);if(a===null)return;
@@ -1296,12 +1313,14 @@ async function editMember(id,name,rel,age){
  }catch(e){msg(friendly(e),'err')}
 }
 async function separateMember(id){
+ if(!canEditFile(curFile))return msg('فصل الأفراد لموظف التسجيل والإصدار بتاع وحدة الأسرة بس.','err');
  const reason=prompt('سبب فصل الفرد من الملف:');if(reason===null)return;
  try{await api('uhia_members?id=eq.'+id,{method:'PATCH',body:JSON.stringify({separated:true,separation_reason:reason,separated_at:new Date().toISOString()})});
   msg('✅ اتفصل الفرد واتسجل السبب.','ok');openFile(curFile.id);
  }catch(e){msg(friendly(e),'err')}
 }
 async function deleteMember(id){
+ if(!canEditFile(curFile))return msg('حذف الأفراد لموظف التسجيل والإصدار بتاع وحدة الأسرة بس.','err');
  if(!confirm('متأكد إنك عايز تحذف الفرد ده نهائيًا من الملف؟'))return;
  try{await api('uhia_members?id=eq.'+id,{method:'DELETE'});msg('✅ اتحذف الفرد.','ok');openFile(curFile.id);}
  catch(e){msg(friendly(e),'err')}
@@ -1316,7 +1335,7 @@ async function loadStaffAccounts(){
  $('staffAccounts').innerHTML=rows.map(s=>`<div class="member"><b>${esc(s.name)}</b> — ${esc(s.username)} — ${esc(roleLabel(s))} — الوحدة التابع لها: <b>${esc(staffUnitLabel(s))}</b> ${s.active?'':'— <b style="color:#c0392b">موقوف</b>'}
  ${s.is_admin?'':`<div style="margin-top:8px"><label style="display:inline">نوع الشغل:</label>
   <select onchange="updateStaffRole('${s.id}',this.value)" style="width:auto;display:inline-block;padding:8px">
-   <option value="تحديث ملف" ${staffRole(s)==='تحديث ملف'?'selected':''}>موظف تحديث ملف</option>
+   <option value="تحديث ملف" ${staffRole(s)==='تحديث ملف'?'selected':''}>موظف التسجيل والإصدار</option>
    <option value="خدمة عملاء" ${staffRole(s)==='خدمة عملاء'?'selected':''}>موظف خدمة عملاء</option>
   </select>
   <label style="display:inline">الوحدة التابع لها:</label>
@@ -1332,7 +1351,7 @@ async function updateStaffFacility(id,sel){
 }
 async function updateStaffRole(id,role){
  try{await api('uhia_staff?id=eq.'+id,{method:'PATCH',body:JSON.stringify({role})});
-  msg('✅ اتعدّل نوع شغل الموظف: '+(role==='خدمة عملاء'?'موظف خدمة عملاء':'موظف تحديث ملف')+'. هيشوف شغله بس من أول دخول جاي.','ok');loadStaffAccounts();
+  msg('✅ اتعدّل نوع شغل الموظف: '+(role==='خدمة عملاء'?'موظف خدمة عملاء':'موظف التسجيل والإصدار')+'. هيشوف شغله بس من أول دخول جاي.','ok');loadStaffAccounts();
  }catch(e){msg('مش قادر أحفظ نوع الشغل. شغّل كود setup-v3.sql مرة واحدة في Supabase SQL Editor وبعدين جرّب تاني.','err');loadStaffAccounts()}
 }
 async function createStaff(){
@@ -1355,7 +1374,7 @@ async function createStaff(){
    msg('⚠️ اتعمل الحساب، بس نوع الشغل أو الوحدة التابع لها ما اتحفظوش لأن أكواد setup-v3.sql / setup-v4.sql لسه ما اتشغّلتش. شغّلهم مرة واحدة في Supabase وبعدين عدّل الموظف من القائمة.','err');loadStaffAccounts();return;
   }
   clear();
-  msg('✅ اتعمل حساب '+(role==='خدمة عملاء'?'موظف خدمة عملاء':'موظف تحديث ملف')+' — الوحدة التابع لها: '+(facility_name||'كل المنشآت')+'.','ok');loadStaffAccounts();
+  msg('✅ اتعمل حساب '+(role==='خدمة عملاء'?'موظف خدمة عملاء':'موظف التسجيل والإصدار')+' — الوحدة التابع لها: '+(facility_name||'كل المنشآت')+'.','ok');loadStaffAccounts();
  }catch(e){msg(friendly(e),'err')}
 }
 async function toggleStaff(id,active){
