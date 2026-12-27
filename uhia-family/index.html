@@ -358,46 +358,20 @@ function refreshSlot(key){
  const n=$('note_'+key);if(n)n.textContent=d.note||'';
 }
 function setNote(key,t,bad){if(docs[key]){docs[key].note=t;if(bad!==undefined)docs[key].bad=bad;refreshSlot(key)}}
-/* وش البطاقة: فحص السريان */
+/* وش البطاقة: صورة بس — تاريخ الانتهاء مكتوب في الضهر مش الوش */
 async function idFrontFile(personKey,input,label,memberTemp){
- const key=personKey+'_id_front';
- const img=await docFile(key,input,label,'id_front',memberTemp);
- if(!img)return;
- const person=personKey==='head'?head:draftMembers.find(m=>m.temp===personKey);
- setNote(key,'⏳ السيستم بيقرأ تاريخ انتهاء البطاقة...');
- try{
-  const t=await ocr(img,'ara+eng');
-  const exp=parseExpiry(t);
-  if(exp){
-   person.expiry=fmtDate(exp);
-   if(exp<new Date(new Date().toDateString())){
-    person.expiryState='expired';
-    setNote(key,'❌ البطاقة دي مش سارية، تاريخ انتهائها '+person.expiry+'. لازم بطاقة سارية، ارفع صورة بطاقة سارية.',true);
-   }else{
-    person.expiryState='ocr-ok';
-    setNote(key,'✅ البطاقة سارية حتى '+person.expiry+' (السيستم قرأ التاريخ من البطاقة).',false);
-   }
-  }else{
-   person.expiryState='manual';
-   setNote(key,'السيستم مقدرش يقرأ تاريخ الانتهاء من الصورة. اكتب تاريخ انتهاء البطاقة بنفسك في الخانة اللي تحت الصورة.',false);
-   renderExpiryField(personKey);
-  }
- }catch(e){
-  person.expiryState='manual';
-  setNote(key,'قراءة الصورة مش متاحة دلوقتي. اكتب تاريخ انتهاء البطاقة بنفسك في الخانة اللي تحت الصورة.',false);
-  renderExpiryField(personKey);
- }
+ await docFile(personKey+'_id_front',input,label,'id_front',memberTemp);
 }
 function renderExpiryField(personKey){
  const holder=$('expiry_'+personKey);if(!holder)return;
  const person=personKey==='head'?head:draftMembers.find(m=>m.temp===personKey);
- holder.innerHTML=`<label>تاريخ انتهاء البطاقة <span class="req">*</span></label>
+ holder.innerHTML=`<label>تاريخ انتهاء البطاقة (مكتوب في ضهر البطاقة) <span class="req">*</span></label>
  <input type="date" value="${esc(person.expiry||'')}" onchange="manualExpiry('${personKey}',this.value)">`;
 }
 function manualExpiry(personKey,val){
  const person=personKey==='head'?head:draftMembers.find(m=>m.temp===personKey);
  person.expiry=val;
- const key=personKey+'_id_front';
+ const key=personKey+'_id_back';
  if(!val){person.expiryState='manual';return}
  if(new Date(val)<new Date(new Date().toDateString())){
   person.expiryState='expired';
@@ -407,15 +381,16 @@ function manualExpiry(personKey,val){
   setNote(key,'✅ تاريخ الانتهاء المسجل: '+val+' — البطاقة سارية.',false);
  }
 }
-/* ضهر البطاقة: حالة اجتماعية + مهنة */
+/* ضهر البطاقة: تاريخ الانتهاء + حالة اجتماعية + مهنة (قراءة واحدة) */
 async function idBackFile(personKey,input,label,memberTemp){
  const key=personKey+'_id_back';
  const img=await docFile(key,input,label,'id_back',memberTemp);
  if(!img)return;
  const person=personKey==='head'?head:draftMembers.find(m=>m.temp===personKey);
- setNote(key,'⏳ السيستم بيقرأ ضهر البطاقة (الحالة الاجتماعية والمهنة)...');
+ person.expiry='';person.expiryState='';
+ setNote(key,'⏳ السيستم بيقرأ ضهر البطاقة (تاريخ الانتهاء والحالة الاجتماعية والمهنة)...');
  try{
-  const t=await ocr(img,'ara');
+  const t=await ocr(img,'ara+eng');
   const prof=detectProfession(t);
   if(prof){person.prof=prof;person.profDetected=prof}
   let notes=[];
@@ -426,16 +401,29 @@ async function idBackFile(personKey,input,label,memberTemp){
    else notes.push('مقدرش يقرأ الحالة الاجتماعية، هتختارها بنفسك في الخطوة الجاية');
   }
   notes.push(prof?'المهنة: «'+PROF[prof]+'»':'مقدرش يقرأ المهنة، هتختارها بنفسك في خطوة حالة الدخل');
-  setNote(key,'✅ السيستم قرأ من ضهر البطاقة: '+notes.join(' — ')+'. اتأكد إنها صح وعدّلها لو غلط.',false);
+  const exp=parseExpiry(t);
+  if(exp&&exp<new Date(new Date().toDateString())){
+   person.expiry=fmtDate(exp);person.expiryState='expired';
+   setNote(key,'❌ البطاقة دي مش سارية، تاريخ انتهائها '+person.expiry+' (مقروء من ضهر البطاقة). لازم بطاقة سارية، ارفع صورة ضهر بطاقة سارية.',true);
+  }else if(exp){
+   person.expiry=fmtDate(exp);person.expiryState='ocr-ok';
+   setNote(key,'✅ السيستم قرأ من ضهر البطاقة: '+notes.join(' — ')+' — البطاقة سارية حتى '+person.expiry+'. اتأكد إنها صح وعدّلها لو غلط.',false);
+  }else{
+   person.expiryState='manual';
+   setNote(key,'✅ السيستم قرأ من ضهر البطاقة: '+notes.join(' — ')+'. بس مقدرش يقرأ تاريخ الانتهاء، اكتبه بنفسك في الخانة اللي تحت صورة الضهر.',false);
+   renderExpiryField(personKey);
+  }
  }catch(e){
-  setNote(key,'قراءة الصورة مش متاحة دلوقتي. هتختار الحالة الاجتماعية والمهنة بنفسك في الخطوات الجاية.',false);
+  person.expiryState='manual';
+  setNote(key,'قراءة الصورة مش متاحة دلوقتي. اكتب تاريخ انتهاء البطاقة (من ضهرها) في الخانة اللي تحت الصورة، وهتختار الحالة الاجتماعية والمهنة بنفسك في الخطوات الجاية.',false);
+  renderExpiryField(personKey);
  }
  if(personKey!=='head')renderDraftMembers();
 }
 /* ===== خطوة 1 و2 ===== */
 function renderHeadSlots(){
- $('headFrontSlot').innerHTML=slotHTML('head_id_front','صورة بطاقة رب الأسرة (الوش)',true,'لازم تكون البطاقة سارية، السيستم هيقرأ تاريخ انتهائها ويرفضها لو منتهية.',`idFrontFile('head',this,'بطاقة رب الأسرة (الوش)')`)+'<div id="expiry_head"></div>';
- $('headBackSlot').innerHTML=slotHTML('head_id_back','صورة بطاقة رب الأسرة (الضهر)',true,'السيستم هيقرأ منها الحالة الاجتماعية والمهنة.',`idBackFile('head',this,'بطاقة رب الأسرة (الضهر)')`);
+ $('headFrontSlot').innerHTML=slotHTML('head_id_front','صورة بطاقة رب الأسرة (الوش)',true,'صورة واضحة لوش البطاقة.',`idFrontFile('head',this,'بطاقة رب الأسرة (الوش)')`);
+ $('headBackSlot').innerHTML=slotHTML('head_id_back','صورة بطاقة رب الأسرة (الضهر)',true,'لازم تكون البطاقة سارية. السيستم هيقرأ من الضهر تاريخ الانتهاء والحالة الاجتماعية والمهنة، ويرفض البطاقة لو منتهية.',`idBackFile('head',this,'بطاقة رب الأسرة (الضهر)')`)+'<div id="expiry_head"></div>';
  if(head.expiryState==='manual'||head.expiryState==='manual-ok')renderExpiryField('head');
 }
 function statusDocs(){
@@ -483,8 +471,8 @@ function renderDraftMembers(){
    <div class="memberHead"><b>${esc(m.name)}</b><span>${esc(m.relation)} — ${m.age} سنة</span>
    <button class="btn small red" onclick="removeMember('${m.temp}')">حذف الفرد</button></div>
    ${adult
-    ?slotHTML(m.temp+'_id_front','بطاقة '+esc(m.name)+' (الوش)',true,'لازم تكون سارية.',`idFrontFile('${m.temp}',this,'بطاقة {name} (الوش)','${m.temp}')`)+`<div id="expiry_${m.temp}"></div>`
-     +slotHTML(m.temp+'_id_back','بطاقة '+m.name+' (الضهر)',true,'السيستم هيقرأ منها المهنة عشان يحدد مستند الدخل.',`idBackFile('${m.temp}',this,'بطاقة {name} (الضهر)','${m.temp}')`)
+    ?slotHTML(m.temp+'_id_front','بطاقة '+esc(m.name)+' (الوش)',true,'صورة واضحة لوش البطاقة.',`idFrontFile('${m.temp}',this,'بطاقة {name} (الوش)','${m.temp}')`)
+     +slotHTML(m.temp+'_id_back','بطاقة '+m.name+' (الضهر)',true,'لازم تكون سارية. السيستم هيقرأ من الضهر تاريخ الانتهاء والمهنة عشان يحدد مستند الدخل، ويرفض البطاقة لو منتهية.',`idBackFile('${m.temp}',this,'بطاقة {name} (الضهر)','${m.temp}')`)+`<div id="expiry_${m.temp}"></div>`
     :slotHTML(m.temp+'_birth','شهادة ميلاد '+m.name,true,'للأطفال أقل من 15 سنة.',`docFile('${m.temp}_birth',this,'شهادة ميلاد {name}','birth_cert','${m.temp}')`)}
   </div>`}).join('')||'<p class="sub">لسه مضفتش أفراد. لو الأسرة رب الأسرة بس، دوس «التالي».</p>';
  draftMembers.forEach(m=>{if(m.expiryState==='manual'||m.expiryState==='manual-ok')renderExpiryField(m.temp)});
@@ -565,7 +553,7 @@ function gotoStep(n){
 }
 function expiryMissing(person,label){
  if(person.expiryState==='expired')return 'بطاقة '+label+' مش سارية، لازم بطاقة سارية';
- if(!person.expiry)return 'اكتب تاريخ انتهاء بطاقة '+label;
+ if(!person.expiry)return 'اكتب تاريخ انتهاء بطاقة '+label+' (مكتوب في ضهر البطاقة)';
  return null;
 }
 function validateStep(n){
@@ -575,8 +563,8 @@ function validateStep(n){
   if($('rNid').value.trim().length!==14)miss.push('الرقم القومي لرب الأسرة (14 رقم)');
   if(!$('rPhone').value.trim())miss.push('رقم التليفون للتواصل');
   if(!docs.head_id_front)miss.push('صورة بطاقة رب الأسرة (الوش)');
-  else{const e=expiryMissing(head,'رب الأسرة');if(e)miss.push(e)}
   if(!docs.head_id_back)miss.push('صورة بطاقة رب الأسرة (الضهر)');
+  else{const e=expiryMissing(head,'رب الأسرة');if(e)miss.push(e)}
  }
  if(n===2){
   statusDocs().filter(d=>d.req&&!docs[d.key]).forEach(d=>miss.push(d.label));
@@ -585,8 +573,8 @@ function validateStep(n){
   draftMembers.forEach(m=>{
    if(m.age>=15){
     if(!docs[m.temp+'_id_front'])miss.push('بطاقة '+m.name+' (الوش)');
-    else{const e=expiryMissing(m,m.name);if(e)miss.push(e)}
     if(!docs[m.temp+'_id_back'])miss.push('بطاقة '+m.name+' (الضهر)');
+    else{const e=expiryMissing(m,m.name);if(e)miss.push(e)}
    }else if(!docs[m.temp+'_birth'])miss.push('شهادة ميلاد '+m.name);
   });
   if(custodyNeeded()&&!docs.custody)miss.push('حكم حضانة الأطفال أو عقد اتفاق مكتب تسوية المنازعات بمحكمة الأسرة');
@@ -619,11 +607,9 @@ async function submitFamily(){
   const profNote=p=>p.prof?' — المهنة: '+PROF[p.prof]+(p.prof==='diploma'?(p.insuredChoice==='insured'?' (مؤمّن عليه)':' (غير مؤمّن عليه)'):''):'';
   const rows=Object.entries(docs).filter(([,d])=>!d.bad).map(([key,d])=>{
    let label=d.label;
-   if(key==='head_id_front')label+=' (سارية حتى '+head.expiry+')';
-   if(key==='head_id_back')label+=' ('+$('rStatus').value+profNote(head)+')';
+   if(key==='head_id_back')label+=' (سارية حتى '+head.expiry+' — '+$('rStatus').value+profNote(head)+')';
    const m=draftMembers.find(x=>x.temp===d.memberTemp);
-   if(m&&key===m.temp+'_id_front')label+=' (سارية حتى '+m.expiry+')';
-   if(m&&key===m.temp+'_id_back')label+=' ('+(PROF[m.prof]||'مهنة غير محددة')+')';
+   if(m&&key===m.temp+'_id_back')label+=' (سارية حتى '+m.expiry+' — '+(PROF[m.prof]||'مهنة غير محددة')+')';
    return{family_id:fam.id,member_id:d.memberTemp?memberIds[d.memberTemp]||null:null,doc_type:d.type,label,image_data:d.img,uploaded_by:'الأسرة'};
   });
   if(rows.length)await api('uhia_documents',{method:'POST',body:JSON.stringify(rows)});
