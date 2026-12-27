@@ -320,9 +320,13 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
  </div>
  <div class="card" id="staffFilesCard">
   <h2 id="staffTitle">ملفات الأسر</h2>
-  <div class="chips" id="statusChips"></div>
-  <label>بحث بالاسم أو الرقم القومي أو الموبايل</label>
-  <input id="searchBox" oninput="renderStaffList()">
+  <p class="sub">اكتب الرقم القومي لرب الأسرة عشان ملفه يظهر. مفيش ملفات بتتعرض قبل البحث.</p>
+  <label>الرقم القومي لرب الأسرة <span class="req">*</span></label>
+  <input id="searchBox" inputmode="numeric" maxlength="14" placeholder="14 رقم" dir="ltr" style="text-align:center;font-size:20px;letter-spacing:2px" onkeydown="if(event.key==='Enter')searchFamilyByNid()">
+  <button class="btn" onclick="searchFamilyByNid()">🔍 بحث عن الملف</button>
+  <button class="btn grey" onclick="clearFileSearch()">مسح البحث</button>
+  <button class="btn alt hidden" id="adminShowAllBtn" onclick="toggleShowAllFiles()">عرض كل الملفات (للمدير)</button>
+  <div class="chips hidden" id="statusChips" style="margin-top:14px"></div>
   <div id="staffList" style="margin-top:14px"></div>
  </div>
  <div class="card hidden" id="staffBookingsCard">
@@ -386,10 +390,10 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <button class="btn alt" onclick="staffAddDoc()">رفع المستند</button>
  </div>
  <div class="card"><h2>🔍 التحقق من ضهر البطاقة قبل القبول</h2>
-  <p class="sub">البيانات اللي كتبتها الأسرة (تاريخ السريان والمهنة والحالة الاجتماعية) <b>غير مؤكدة</b> لحد ما تتحقق منها بنفسك من صورة ضهر البطاقة. قارن كل بيان بالصورة وعلّم على التأكيدات، وزرار القبول مش هيتفعّل غير بعد ما تخلّصها كلها. الرفض وطلب الاستكمال متاحين في أي وقت.</p>
+  <p class="sub" id="verifyIntro">البيانات اللي كتبتها الأسرة (تاريخ السريان والمهنة والحالة الاجتماعية) <b>غير مؤكدة</b> لحد ما تتحقق منها بنفسك من صورة ضهر البطاقة. قارن كل بيان بالصورة وعلّم على التأكيدات، وزرار القبول مش هيتفعّل غير بعد ما تخلّصها كلها. الرفض وطلب الاستكمال متاحين في أي وقت.</p>
   <div id="verifyArea"></div>
  </div>
- <div class="card"><h2>قرار المراجعة</h2>
+ <div class="card hidden" id="reviewDecisionCard"><h2>قرار المراجعة</h2>
   <label>ملاحظة للأسرة (سبب الرفض أو المطلوب استكماله)</label>
   <textarea id="reviewNote" rows="3"></textarea>
   <div class="presetRow">
@@ -998,7 +1002,7 @@ async function submitFamily(){
 }
 /* ===== متابعة الأسرة والموظف ===== */
 const DOC_LABELS={id_front:'بطاقة (الوش)',id_back:'بطاقة (الضهر)',birth_cert:'شهادة ميلاد',marriage_cert:'قسيمة زواج كمبيوتر',wife_death:'شهادة وفاة الزوجة',husband_death:'شهادة وفاة الزوج',divorce_cert:'قسيمة طلاق كمبيوتر مميكنة',custody:'حكم حضانة / عقد تسوية منازعات',abandon_report:'محضر هجر',abandon_ruling:'حكم إثبات هجر',salary:'مفردات مرتب حكومي',insurance_print:'برنت تأميني (مؤمّن عليه)',not_insured:'برنت غير مؤمّن عليه',takaful:'إفادة تكافل وكرامة',takaful_visa:'فيزا قبض تكافل أو كرامة',child_death:'شهادة وفاة ابن متوفي',insurance_card_front:'كارت التأمين الصحي (الوش)',insurance_card_back:'كارت التأمين الصحي (الضهر)',other:'مستند إضافي'};
-let me=null,myFamily=null,allFamilies=[],curFile=null,curFilter='الكل',curMembers=[],curDocs=[];
+let me=null,myFamily=null,allFamilies=[],searchedFamilies=[],fileSearchNid='',fileSearchDone=false,showAllFiles=false,pendingFamilies=0,curFile=null,curFilter='الكل',curMembers=[],curDocs=[];
 /* فصل الحجوزات بس: تحديث ملف غير خدمة عملاء، لكن ملف الأسرة كامل للاتنين، والمدير يشوف الكل */
 function staffRole(s){s=s||me;if(!s)return '';if(s.is_admin||s.role==='مدير')return 'مدير';return s.role==='خدمة عملاء'?'خدمة عملاء':'تحديث ملف'}
 function roleLabel(s){const r=staffRole(s);return r==='مدير'?'المدير':r==='خدمة عملاء'?'موظف خدمة عملاء':'موظف تحديث ملف'}
@@ -1048,7 +1052,7 @@ async function staffLogin(){
   me=rows[0];localStorage.setItem('uhia_staff',me.id);msg('');loadStaff();
  }catch(e){msg(friendly(e),'err')}
 }
-function logout(){localStorage.removeItem('uhia_staff');me=null;curStaffTab='files';allBookings=[];allFamilies=[];myFamily=null;resetWizard();resetBooking();['lkNid','lkPhone','fmName','fmAge'].forEach(id=>{if($(id))$(id).value=''});if($('fdFile'))$('fdFile').value='';show('viewAuth');msg('')}
+function logout(){localStorage.removeItem('uhia_staff');me=null;curStaffTab='files';allBookings=[];allFamilies=[];searchedFamilies=[];fileSearchNid='';fileSearchDone=false;showAllFiles=false;pendingFamilies=0;if($('searchBox'))$('searchBox').value='';myFamily=null;resetWizard();resetBooking();['lkNid','lkPhone','fmName','fmAge'].forEach(id=>{if($(id))$(id).value=''});if($('fdFile'))$('fdFile').value='';show('viewAuth');msg('')}
 async function loadFamily(id){
  try{
   myFamily=(await api('uhia_families?id=eq.'+id+'&select=*'))[0];
@@ -1084,11 +1088,16 @@ async function loadStaff(){
  try{
   applyRoleUI();
   if(canSeeFiles()){
-   allFamilies=await api('uhia_families?select=*&order=created_at.desc');
+   const stRows=await api('uhia_families?select=status');
+   pendingFamilies=stRows.filter(f=>f.status==='قيد المراجعة').length;
+   if(showAllFiles&&isAdmin())allFamilies=await api('uhia_families?select=*&order=created_at.desc');
+   else if(fileSearchDone&&fileSearchNid)searchedFamilies=await api('uhia_families?national_id=eq.'+encodeURIComponent(fileSearchNid)+'&select=*');
    $('staffTitle').textContent='ملفات الأسر — أهلًا '+me.name;
-   $('statusChips').innerHTML=['الكل','قيد المراجعة','مقبول','يحتاج استكمال','مرفوض'].map(s=>`<button class="${curFilter===s?'on':''}" onclick="curFilter='${s}';loadStaff()">${s}</button>`).join('');
+   $('adminShowAllBtn').classList.toggle('hidden',!isAdmin());
+   $('adminShowAllBtn').textContent=showAllFiles?'إخفاء كل الملفات (بحث بالرقم القومي)':'عرض كل الملفات (للمدير)';
+   $('statusChips').innerHTML=['الكل','قيد المراجعة','مقبول','يحتاج استكمال','مرفوض'].map(s=>`<button class="${curFilter===s?'on':''}" onclick="curFilter='${s}';renderStaffList()">${s}</button>`).join('');
    renderStaffList();
-  }else{allFamilies=[];$('staffList').innerHTML=''}
+  }else{allFamilies=[];searchedFamilies=[];$('staffList').innerHTML=''}
   renderStaffHomeCounters();loadBookingCounters();
   const allowed=canSeeFiles()?['files','bookings',...(isAdmin()?['facilities']:[])]:['bookings'];
   staffTab(allowed.includes(curStaffTab)?curStaffTab:allowed[0],true);
@@ -1101,7 +1110,7 @@ async function loadStaff(){
 }
 function counterCard(num,lbl,gold){return `<div class="counterCard ${gold?'gold':''}"><span class="num">${num}</span><span class="lbl">${lbl}</span></div>`}
 function renderStaffHomeCounters(){
- const pending=allFamilies.filter(f=>f.status==='قيد المراجعة').length;
+ const pending=pendingFamilies;
  const today=fmtDate(new Date());
  const vb=visibleBookings();
  const todayBk=vb.filter(b=>b.booking_date===today&&b.status!=='ملغي').length;
@@ -1130,12 +1139,39 @@ function renderBookingCounters(){
   counterCard(c(x=>x.status==='ملغي'),'ملغي');
 }
 function renderStaffList(){
- const q=$('searchBox').value.trim();
- const list=allFamilies.filter(f=>(curFilter==='الكل'||f.status===curFilter)&&(!q||f.head_name.includes(q)||f.national_id.includes(q)||f.phone.includes(q)));
+ const showList=showAllFiles&&isAdmin()||fileSearchDone;
+ $('statusChips').classList.toggle('hidden',!showList);
+ if(!showList){$('staffList').innerHTML='<p class="sub">🔍 اكتب الرقم القومي لرب الأسرة (14 رقم) ودوس «بحث عن الملف» عشان الملف يظهر.</p>';return}
+ const src=(showAllFiles&&isAdmin())?allFamilies:searchedFamilies;
+ const list=src.filter(f=>curFilter==='الكل'||f.status===curFilter);
  $('staffList').innerHTML=list.map(f=>`<div class="fam" onclick="openFile('${f.id}')">
   <b>${esc(f.head_name)}</b> ${stBadge(f.status)}<br>
   <small>${esc(f.marital_status)} — قومي: ${esc(f.national_id)} — موبايل: ${esc(f.phone)} — ${new Date(f.created_at).toLocaleDateString('ar-EG')}</small></div>`).join('')
-  ||'<p>مفيش ملفات مطابقة.</p>';
+  ||'<p>مفيش ملف بالرقم القومي ده.</p>';
+}
+async function searchFamilyByNid(){
+ const nid=$('searchBox').value.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');
+ $('searchBox').value=nid;
+ if(nid.length!==14)return msg('اكتب الرقم القومي لرب الأسرة كامل (14 رقم)','err');
+ try{
+  searchedFamilies=await api('uhia_families?national_id=eq.'+encodeURIComponent(nid)+'&select=*');
+  fileSearchNid=nid;fileSearchDone=true;showAllFiles=false;curFilter='الكل';
+  if(isAdmin())$('adminShowAllBtn').textContent='عرض كل الملفات (للمدير)';
+  msg(searchedFamilies.length?'':'مفيش ملف بالرقم القومي ده.',searchedFamilies.length?'info':'err');
+  renderStaffList();
+ }catch(e){msg(friendly(e),'err')}
+}
+function clearFileSearch(){
+ $('searchBox').value='';searchedFamilies=[];fileSearchNid='';fileSearchDone=false;showAllFiles=false;curFilter='الكل';
+ if($('adminShowAllBtn'))$('adminShowAllBtn').textContent='عرض كل الملفات (للمدير)';
+ msg('');renderStaffList();
+}
+async function toggleShowAllFiles(){
+ if(!isAdmin())return msg('عرض كل الملفات للمدير بس.','err');
+ showAllFiles=!showAllFiles;
+ if(showAllFiles){try{allFamilies=await api('uhia_families?select=*&order=created_at.desc')}catch(e){showAllFiles=false;return msg(friendly(e),'err')}}
+ $('adminShowAllBtn').textContent=showAllFiles?'إخفاء كل الملفات (بحث بالرقم القومي)':'عرض كل الملفات (للمدير)';
+ renderStaffList();
 }
 async function openFile(id){
  if(!canSeeFiles())return msg('ملفات الأسر مش من شغل موظف خدمة العملاء.','err');
@@ -1160,6 +1196,10 @@ async function openFile(id){
   $('fileDocs').innerHTML=docsRows.map(d=>`<figure><img src="${d.image_data}" onclick="openLB(this.src)"><figcaption>${esc(d.label)}<br><small>${esc(d.uploaded_by||'')}</small></figcaption></figure>`).join('')||'<p>مفيش مستندات.</p>';
   $('sdType').innerHTML=Object.keys(DOC_LABELS).map(k=>`<option value="${k}">${esc(DOC_LABELS[k])}</option>`).join('');
   $('reviewNote').value=curFile.staff_note||'';
+  $('reviewDecisionCard').classList.toggle('hidden',!isAdmin());
+  $('verifyIntro').innerHTML=isAdmin()
+   ?'البيانات اللي كتبتها الأسرة (تاريخ السريان والمهنة والحالة الاجتماعية) <b>غير مؤكدة</b> لحد ما تتحقق منها بنفسك من صورة ضهر البطاقة. قارن كل بيان بالصورة وعلّم على التأكيدات، وزرار القبول مش هيتفعّل غير بعد ما تخلّصها كلها. الرفض وطلب الاستكمال متاحين في أي وقت.'
+   :'البيانات اللي كتبتها الأسرة <b>غير مؤكدة</b>، وقرار المراجعة (قبول / رفض / يحتاج استكمال) للمدير بس. تقدر تشوف الملف كامل وحالة التحقق من ضهر البطاقة.';
   renderVerification();
   show('viewFile');
  }catch(e){msg(friendly(e),'err')}
@@ -1191,7 +1231,7 @@ function renderVerification(){
  $('verifyArea').innerHTML=persons.map((p,i)=>{
   const c=p.doc?parseClaims(p.doc.label):{expiry:'',prof:''};
   const expiredClaim=c.expiry&&new Date(c.expiry)<today;
-  const dis=p.doc?'':'disabled';
+  const dis=(p.doc&&isAdmin())?'':'disabled';
   return `<div class="verifyCard"><h3>${esc(p.name)}</h3>
    <div class="verifyGrid">
     <div>${p.doc?`<img src="${p.doc.image_data}" onclick="openLB(this.src)" alt="ضهر البطاقة"><div class="hint" style="color:var(--mut);font-size:13px;margin-top:6px">دوس على الصورة لتكبيرها. ركّز على سطر «البطاقة سارية حتى» فوق الشريط، والمهنة، ${p.isHead?'والحالة الاجتماعية، ':''}في ضهر البطاقة.</div>`
@@ -1211,6 +1251,7 @@ function renderVerification(){
  updateApproveGate();
 }
 function updateApproveGate(){
+ if(!isAdmin()){if($('approveBtn'))$('approveBtn').disabled=true;return false}
  const boxes=[...document.querySelectorAll('.verifyBox')];
  const done=boxes.filter(b=>b.checked).length;
  const missingDoc=verifyPersons().some(p=>!p.doc);
@@ -1222,11 +1263,12 @@ function updateApproveGate(){
  return ok;
 }
 function presetReview(status,note){
+ if(!isAdmin())return msg('قرار المراجعة للمدير بس.','err');
  $('reviewNote').value=note;
  if(confirm('هيتسجل القرار «'+status+'» بالملاحظة دي:\n'+note))review(status);
 }
 async function review(status){
- if(!canSeeFiles())return msg('مراجعة ملفات الأسر مش من شغل موظف خدمة العملاء.','err');
+ if(!isAdmin())return msg('قرار المراجعة (قبول / رفض / يحتاج استكمال) للمدير بس.','err');
  if(status==='مقبول'&&!updateApproveGate())return msg('⛔ مش ممكن قبول الملف قبل ما تتحقق بنفسك من ضهر كل بطاقة وتعلّم على كل تأكيدات التحقق.','err');
  let note=$('reviewNote').value.trim();
  if(status==='مقبول'&&!note.includes('تم التحقق بصريًا')){
