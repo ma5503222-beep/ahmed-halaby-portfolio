@@ -3,80 +3,116 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache">
 <title>حجز خدمات التأمين الصحي الشامل بالأقصر</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Cairo,sans-serif;background:#eef6f7;color:#173a40}
-header{background:linear-gradient(135deg,#0b6e7d,#1299a8);color:#fff;text-align:center;padding:28px 16px 22px}
-header img{height:74px;background:#fff;border-radius:14px;padding:6px 14px}
-header h1{margin:10px 0 2px;font-size:26px;font-weight:900}header p{margin:0;opacity:.92}
-.wrap{max-width:900px;margin:auto;padding:20px 14px 70px}
-.card{background:#fff;border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 6px 18px rgba(11,110,125,.10)}
-h2{color:#0b6e7d;margin:0 0 14px}h3{color:#0b6e7d}
-label{display:block;font-weight:700;margin:12px 0 4px}
-input,select,textarea{width:100%;padding:13px;border:2px solid #cfe3e6;border-radius:12px;font-family:Cairo;font-size:16px;background:#fff}
-.btn{display:block;width:100%;background:#0b6e7d;color:#fff;border:none;padding:15px;border-radius:14px;font-family:Cairo;font-weight:900;font-size:17px;cursor:pointer;margin-top:16px}
-.btn.alt{background:#fff;color:#0b6e7d;border:2px solid #0b6e7d}
+:root{--navy:#072f3f;--teal:#0a6b7a;--teal2:#0e93a5;--gold:#c9a24b;--gold2:#e6c87a;--bg:#eef3f4;--ink:#16323a;--mut:#5d7880;--line:#d8e5e8;--ok:#178a52;--err:#b42318;--amber:#b35c00}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Cairo,Almarai,sans-serif;background:linear-gradient(180deg,#e7f0f1,#f6f8f8 340px);color:var(--ink)}
+header{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--navy) 0%,#0a4a5c 55%,var(--teal) 100%);color:#fff;text-align:center;padding:30px 16px 26px}
+header:before{content:"";position:absolute;inset:auto -120px -190px auto;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(201,162,75,.35),transparent 65%)}
+header:after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,transparent,var(--gold),var(--gold2),var(--gold),transparent)}
+header .logoWrap{position:relative;display:inline-block;background:#fff;border-radius:18px;padding:8px 22px;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+header img{height:72px;display:block}
+header h1{position:relative;margin:14px 0 4px;font-size:clamp(22px,5vw,32px);font-weight:900;letter-spacing:.2px}
+header p{position:relative;margin:0;color:#cfe6ea;font-weight:600}
+.wrap{max-width:920px;margin:auto;padding:22px 14px 70px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:16px;box-shadow:0 10px 30px rgba(7,47,63,.08);animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h2{color:var(--navy);margin:0 0 8px;font-size:22px;font-weight:900}h2 .gold{color:var(--gold)}
+h3{color:var(--teal);margin:18px 0 8px}.sub{color:var(--mut);margin:0 0 14px;line-height:1.8}
+label{display:block;font-weight:800;margin:14px 0 5px;color:var(--navy)}
+input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:13px;font-family:Cairo;font-size:16px;background:#fbfdfd;transition:.2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal2);box-shadow:0 0 0 4px rgba(14,147,165,.14);background:#fff}
+input[type=file]{padding:11px;background:#f4f9fa}
+.btn{display:block;width:100%;background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;border:none;padding:15px;border-radius:14px;font-family:Cairo;font-weight:900;font-size:17px;cursor:pointer;margin-top:16px;box-shadow:0 8px 20px rgba(10,107,122,.25);transition:.2s}
+.btn:hover{transform:translateY(-1px)}.btn:disabled{opacity:.55;transform:none}
+.btn.alt{background:#fff;color:var(--teal);border:2px solid var(--teal);box-shadow:none}
+.btn.gold{background:linear-gradient(135deg,#b98f36,var(--gold2));color:#2c2103;box-shadow:0 8px 20px rgba(201,162,75,.35)}
 .btn.small{display:inline-block;width:auto;padding:8px 16px;font-size:14px;margin:4px 2px}
-.btn.red{background:#c0392b}.btn.green{background:#1e9e62}.btn.amber{background:#e67e22}.btn.grey{background:#7a8a8e}
-.entry{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}.entry button{padding:34px 10px;border-radius:18px;border:3px solid #0b6e7d;background:#f2fafb;color:#0b6e7d;font-family:Cairo;font-weight:900;font-size:24px;cursor:pointer}.entry button span{display:block;font-size:15px;font-weight:700;margin-top:6px;color:#3d6b72}.entry button:active{background:#0b6e7d;color:#fff}
-.msg{padding:13px;border-radius:12px;margin:12px 0;font-weight:700;display:none}
-.msg.err{background:#fdecea;color:#922}.msg.ok{background:#e8f8f0;color:#176}.msg.info{background:#e8f4f8;color:#0b6e7d}
+.btn.red{background:var(--err)}.btn.green{background:var(--ok)}.btn.amber{background:#d97a16}.btn.grey{background:#71868d;box-shadow:none}
+.navBtns{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-top:8px}.navBtns .btn{margin-top:8px}
+.entry{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+.entry button{padding:36px 12px;border-radius:20px;border:2px solid var(--line);background:linear-gradient(180deg,#fff,#f2f8f9);color:var(--navy);font-family:Cairo;font-weight:900;font-size:25px;cursor:pointer;transition:.2s;box-shadow:0 8px 22px rgba(7,47,63,.07)}
+.entry button:hover{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 14px 30px rgba(7,47,63,.13)}
+.entry button span{display:block;font-size:15px;font-weight:700;margin-top:7px;color:var(--mut);line-height:1.7}
+.entry .ic{display:block;font-size:42px;margin-bottom:8px}
+.msg{padding:14px 16px;border-radius:14px;margin:12px 0;font-weight:700;display:none;line-height:1.9}
+.msg.err{background:#fdecea;color:#8c1d14;border:1px solid #f5c6c0}.msg.ok{background:#e8f8f0;color:#0f6b3e;border:1px solid #bfe8d2}.msg.info{background:#e9f4f7;color:#0a5566;border:1px solid #c7e3ea}
 .badge{display:inline-block;padding:3px 14px;border-radius:999px;font-weight:900;font-size:14px}
 .st-review{background:#fff3cd;color:#8a6d00}.st-ok{background:#d6f5e3;color:#147a45}.st-no{background:#fde0dd;color:#a93226}.st-need{background:#ffe4cc;color:#b35c00}
-.slot{border:2px dashed #b9d6da;border-radius:14px;padding:14px;margin:10px 0;background:#f7fcfd}
-.slot.done{border-style:solid;border-color:#1e9e62;background:#f2fbf6}
-.slot img{max-width:130px;border-radius:10px;display:block;margin-top:8px;cursor:zoom-in}
-.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
-.member{border:1px solid #dbe9eb;border-radius:14px;padding:12px;margin:8px 0;background:#fbfefe}
+.slot{border:2px dashed #a9cdd3;border-radius:16px;padding:15px;margin:12px 0;background:#f7fcfd;transition:.2s}
+.slot.done{border-style:solid;border-color:var(--ok);background:#f2fbf6}
+.slot.bad{border-style:solid;border-color:var(--err);background:#fdf1f0}
+.slot b{color:var(--navy)}.req{color:var(--err);font-weight:900}.opt{color:var(--mut);font-size:13px;font-weight:700}
+.slot img{max-width:150px;border-radius:11px;display:block;margin-top:9px;cursor:zoom-in;box-shadow:0 5px 14px rgba(0,0,0,.15)}
+.slot .note{font-size:14px;color:var(--mut);line-height:1.8;margin-top:6px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:150px}
+.member{border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;background:linear-gradient(180deg,#fff,#f8fbfb)}
 .member.sep{opacity:.65;background:#f4f4f4}
-.docgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.docgrid figure{margin:0}.docgrid img{width:100%;height:150px;object-fit:cover;border-radius:12px;cursor:zoom-in}
-.docgrid figcaption{font-size:13px;font-weight:700;text-align:center;margin-top:4px}
-#lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;align-items:center;justify-content:center;padding:14px}
-#lightbox img{max-width:100%;max-height:94vh;border-radius:10px}
-.fam{border:1px solid #dbe9eb;border-radius:14px;padding:14px;margin:10px 0;cursor:pointer;background:#fff}
-.fam:hover{border-color:#0b6e7d}
-footer{text-align:center;padding:22px;color:#6a858b}
+.memberHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.docgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:13px}
+.docgrid figure{margin:0}.docgrid img{width:100%;height:155px;object-fit:cover;border-radius:13px;cursor:zoom-in}
+.docgrid figcaption{font-size:13px;font-weight:700;text-align:center;margin-top:5px;line-height:1.7}
+#lightbox{display:none;position:fixed;inset:0;background:rgba(3,25,32,.94);z-index:99;align-items:center;justify-content:center;padding:14px}
+#lightbox img{max-width:100%;max-height:94vh;border-radius:12px}
+.fam{border:1px solid var(--line);border-radius:16px;padding:15px;margin:11px 0;cursor:pointer;background:#fff;transition:.2s}
+.fam:hover{border-color:var(--gold);box-shadow:0 8px 20px rgba(7,47,63,.09)}
+footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
 .hidden{display:none!important}
-.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{padding:9px 18px;border-radius:999px;border:2px solid #0b6e7d;background:#fff;font-family:Cairo;font-weight:700;cursor:pointer}
-.chips button.on{background:#0b6e7d;color:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{padding:9px 18px;border-radius:999px;border:2px solid var(--teal);background:#fff;font-family:Cairo;font-weight:800;cursor:pointer;color:var(--teal)}
+.chips button.on{background:var(--teal);color:#fff}
+/* المعالج */
+.progress{margin:4px 0 18px}
+.progressBar{height:10px;background:#e2edef;border-radius:999px;overflow:hidden}
+.progressFill{height:100%;background:linear-gradient(90deg,var(--teal),var(--teal2),var(--gold));border-radius:999px;transition:width .45s ease}
+.stepsRow{display:flex;justify-content:space-between;gap:4px;margin-top:12px}
+.stepDot{flex:1;text-align:center;font-size:12px;font-weight:800;color:var(--mut);line-height:1.5}
+.stepDot .n{display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin:0 auto 4px;border-radius:50%;background:#e2edef;color:var(--mut);font-size:15px;border:2px solid transparent;transition:.25s}
+.stepDot.on{color:var(--navy)}.stepDot.on .n{background:var(--teal);color:#fff;border-color:var(--gold);box-shadow:0 6px 16px rgba(10,107,122,.35)}
+.stepDot.done{color:var(--ok)}.stepDot.done .n{background:var(--ok);color:#fff}
+.stepPane{display:none}.stepPane.on{display:block;animation:fade .35s ease}
+.radioCards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.radioCards label{margin:0;border:2px solid var(--line);border-radius:15px;padding:15px;cursor:pointer;background:#fbfdfd;line-height:1.8;transition:.2s}
+.radioCards label:has(input:checked){border-color:var(--teal);background:#eef7f8;box-shadow:0 6px 16px rgba(10,107,122,.12)}
+.radioCards input{width:auto;margin-left:7px}
+.reviewBox{background:#f7fbfb;border:1px solid var(--line);border-radius:16px;padding:16px;line-height:2}
+.reviewBox b{color:var(--navy)}
+@media(max-width:560px){.entry{grid-template-columns:1fr}.radioCards{grid-template-columns:1fr}.stepDot{font-size:10.5px}.card{padding:17px}}
 </style></head><body>
 <header>
-<img src="https://uhia.gov.eg/wp-content/uploads/2024/09/logo_uhia.png" alt="الهيئة العامة للتأمين الصحي الشامل" onerror="this.style.display='none'">
+<div class="logoWrap"><img src="https://uhia.gov.eg/wp-content/uploads/2024/09/logo_uhia.png" alt="الهيئة العامة للتأمين الصحي الشامل" onerror="this.parentNode.style.display='none'"></div>
 <h1>حجز خدمات التأمين الصحي الشامل بالأقصر</h1>
 <p>الهيئة العامة للتأمين الصحي الشامل — فرع الأقصر</p>
 </header>
 <div class="wrap">
 <div class="msg" id="topMsg"></div>
 
-<!-- الدخول -->
 <section id="viewAuth">
  <div class="card">
   <h2 style="text-align:center">اختر نوع الدخول</h2>
+  <p class="sub" style="text-align:center">سجّل ملف أسرتك خطوة بخطوة، أو ادخل كموظف لمراجعة الملفات.</p>
   <div class="entry">
-   <button onclick="show('viewRegister')">👨‍👩‍👧 رب الأسرة<span>تسجيل ملف الأسرة مباشرة</span></button>
-   <button onclick="show('viewStaffLogin')">🧑‍💼 موظف<span>دخول الموظفين للمراجعة</span></button>
+   <button onclick="startRegister()"><span class="ic">👨‍👩‍👧</span>رب الأسرة<span>تسجيل ملف الأسرة مباشرة<br>من غير إيميل ولا كلمة سر</span></button>
+   <button onclick="show('viewStaffLogin')"><span class="ic">🧑‍💼</span>موظف<span>دخول الموظفين<br>لمراجعة ملفات الأسر</span></button>
   </div>
  </div>
 </section>
 
-<!-- دخول الموظف -->
 <section id="viewStaffLogin" class="hidden">
  <div class="card">
-  <h2>دخول الموظفين</h2>
-  <label>اسم المستخدم</label><input id="slUser">
-  <label>كلمة السر</label><input id="slPass" type="password">
+  <h2>دخول <span class="gold">الموظفين</span></h2>
+  <label>اسم المستخدم</label><input id="slUser" autocomplete="username">
+  <label>كلمة السر</label><input id="slPass" type="password" autocomplete="current-password">
   <button class="btn" onclick="staffLogin()">دخول</button>
   <button class="btn alt" onclick="show('viewAuth')">رجوع</button>
  </div>
 </section>
 
-<!-- متابعة ملف الأسرة -->
 <section id="viewLookup" class="hidden">
  <div class="card">
-  <h2>متابعة ملفي</h2>
-  <p>اكتب الرقم القومي لرب الأسرة ورقم التليفون اللي سجلت بيه عشان تشوف حالة ملفك وتضيف تحديثات.</p>
+  <h2>متابعة <span class="gold">ملفي</span></h2>
+  <p class="sub">اكتب الرقم القومي لرب الأسرة ورقم التليفون اللي سجلت بيه عشان تشوف حالة ملفك وتضيف تحديثات.</p>
   <label>الرقم القومي (14 رقم)</label><input id="lkNid" inputmode="numeric" maxlength="14">
   <label>رقم التليفون</label><input id="lkPhone" inputmode="tel" placeholder="01xxxxxxxxx">
   <button class="btn" onclick="familyLookup()">عرض ملفي</button>
@@ -84,49 +120,85 @@ footer{text-align:center;padding:22px;color:#6a858b}
  </div>
 </section>
 
-<!-- تسجيل أسرة -->
+<!-- تسجيل أسرة: معالج خطوات -->
 <section id="viewRegister" class="hidden">
  <div class="card">
-  <h2>تسجيل ملف أسرة جديد</h2>
+  <h2>تسجيل ملف <span class="gold">أسرة جديد</span></h2>
+  <p class="sub">امشِ خطوة خطوة: كل خطوة لازم تكتمل عشان اللي بعدها تفتح. المستندات اللي عليها علامة <span class="req">*</span> إجبارية.</p>
   <button class="btn alt" onclick="show('viewLookup')">سجلت قبل كده؟ متابعة ملفي</button>
-  <label>رب الأسرة</label>
-  <select id="rGender" onchange="genderChanged()"><option value="زوج">الزوج</option><option value="زوجة">الزوجة</option></select>
-  <label>اسم رب الأسرة بالكامل</label><input id="rName">
-  <label>الرقم القومي (14 رقم)</label><input id="rNid" inputmode="numeric" maxlength="14">
-  <label>رقم التليفون (للتواصل)</label><input id="rPhone" inputmode="tel" placeholder="01xxxxxxxxx">
-  <label>صورة بطاقة رب الأسرة (الوش)</label><input type="file" accept="image/*" id="rIdFront" onchange="slotFile('id_front',this)">
-  <div id="prev_id_front"></div>
-  <label>صورة بطاقة رب الأسرة (الضهر) — السيستم هيقرأ الحالة الاجتماعية منها</label>
-  <input type="file" accept="image/*" id="rIdBack" onchange="backIdFile(this)">
-  <div id="prev_id_back"></div>
-  <div class="msg info" id="ocrMsg"></div>
-  <label>الحالة الاجتماعية (اتأكد إنها صح، وعدّلها لو القراءة غلط)</label>
-  <select id="rStatus" onchange="renderSlots()"></select>
- </div>
- <div class="card">
-  <h2>أفراد الأسرة</h2>
-  <div id="draftMembers"></div>
-  <div class="row">
-   <div><label>الاسم</label><input id="mName"></div>
-   <div><label>صلة القرابة</label><select id="mRel"><option>زوجة</option><option>زوج</option><option>ابن</option><option>ابنة</option><option>أب</option><option>أم</option><option>أخرى</option></select></div>
+  <div class="progress">
+   <div class="progressBar"><div class="progressFill" id="progFill" style="width:20%"></div></div>
+   <div class="stepsRow" id="stepsRow"></div>
   </div>
-  <div class="row">
-   <div><label>الرقم القومي (لو موجود)</label><input id="mNid" inputmode="numeric" maxlength="14"></div>
-   <div><label>تاريخ الميلاد</label><input id="mBirth" type="date"></div>
-   <div><label>السن</label><input id="mAge" type="number" min="0" max="120"></div>
+  <div class="msg" id="stepMsg"></div>
+
+  <!-- خطوة 1 -->
+  <div class="stepPane" id="pane1">
+   <h3>الخطوة 1: بيانات رب الأسرة وبطاقته</h3>
+   <label>رب الأسرة</label>
+   <select id="rGender" onchange="genderChanged()"><option value="زوج">الزوج</option><option value="زوجة">الزوجة</option></select>
+   <label>اسم رب الأسرة بالكامل <span class="req">*</span></label><input id="rName">
+   <label>الرقم القومي (14 رقم) <span class="req">*</span></label><input id="rNid" inputmode="numeric" maxlength="14">
+   <label>رقم التليفون (للتواصل) <span class="req">*</span></label><input id="rPhone" inputmode="tel" placeholder="01xxxxxxxxx">
+   <div id="headFrontSlot"></div>
+   <div id="headBackSlot"></div>
+   <div class="msg info" id="headOcrMsg"></div>
   </div>
-  <button class="btn alt" onclick="addDraftMember()">➕ إضافة فرد</button>
- </div>
- <div class="card">
-  <h2>المستندات المطلوبة</h2>
-  <p>ارفع صورة واضحة لكل مستند. الخانات بتتفتح حسب الحالة الاجتماعية وأفراد الأسرة.</p>
-  <div id="slots"></div>
-  <button class="btn" id="submitBtn" onclick="submitFamily()">إرسال ملف الأسرة للمراجعة</button>
-  <button class="btn alt" onclick="show('viewAuth')">رجوع</button>
+
+  <!-- خطوة 2 -->
+  <div class="stepPane" id="pane2">
+   <h3>الخطوة 2: الحالة الاجتماعية والمستند الخاص بيها</h3>
+   <p class="sub">السيستم قرأ الحالة من ضهر البطاقة، اتأكد إنها صح وعدّلها لو القراءة غلط، وبعدين ارفع المستند المطلوب.</p>
+   <label>الحالة الاجتماعية <span class="req">*</span></label>
+   <select id="rStatus" onchange="renderStatusSlots()"></select>
+   <div id="statusSlots"></div>
+  </div>
+
+  <!-- خطوة 3 -->
+  <div class="stepPane" id="pane3">
+   <h3>الخطوة 3: أفراد الأسرة ومستنداتهم</h3>
+   <p class="sub">ضيف كل فرد في الأسرة. اللي عنده بطاقة (15 سنة أو أكتر) يرفع وش وضهر البطاقة، والطفل أقل من 15 سنة يرفع شهادة ميلاده. السيستم هيقرأ ضهر بطاقة كل فرد عشان يحدد مستند الدخل في الخطوة اللي جاية.</p>
+   <div id="draftMembers"></div>
+   <div class="member">
+    <b>➕ إضافة فرد جديد</b>
+    <div class="row">
+     <div><label>الاسم <span class="req">*</span></label><input id="mName"></div>
+     <div><label>صلة القرابة</label><select id="mRel"><option>زوجة</option><option>زوج</option><option>ابن</option><option>ابنة</option><option>أب</option><option>أم</option><option>أخرى</option></select></div>
+    </div>
+    <div class="row">
+     <div><label>الرقم القومي (لو موجود)</label><input id="mNid" inputmode="numeric" maxlength="14"></div>
+     <div><label>تاريخ الميلاد</label><input id="mBirth" type="date"></div>
+     <div><label>السن <span class="req">*</span></label><input id="mAge" type="number" min="0" max="120"></div>
+    </div>
+    <button class="btn alt" onclick="addDraftMember()">إضافة الفرد</button>
+   </div>
+   <div id="custodySlot"></div>
+  </div>
+
+  <!-- خطوة 4 -->
+  <div class="stepPane" id="pane4">
+   <h3>الخطوة 4: حالة الدخل والمستندات المالية</h3>
+   <p class="sub">دي آخر خانة قبل المستند الإضافي. السيستم قرأ مهنة كل فرد من ضهر بطاقته وحدد المستند المطلوب، اتأكد من الاختيار وعدّله لو القراءة غلط.</p>
+   <div id="incomeSlots"></div>
+  </div>
+
+  <!-- خطوة 5 -->
+  <div class="stepPane" id="pane5">
+   <h3>الخطوة 5: مستند إضافي ومراجعة وإرسال</h3>
+   <div id="extraSlots"></div>
+   <h3>مراجعة الملف قبل الإرسال</h3>
+   <div class="reviewBox" id="reviewBox"></div>
+   <button class="btn gold" id="submitBtn" onclick="submitFamily()">✅ إرسال ملف الأسرة للمراجعة</button>
+  </div>
+
+  <div class="navBtns">
+   <button class="btn alt" id="backBtn" onclick="wizardBack()">⬅ السابق</button>
+   <button class="btn" id="nextBtn" onclick="wizardNext()">التالي ➜</button>
+  </div>
+  <button class="btn grey" onclick="show('viewAuth')">رجوع للصفحة الرئيسية</button>
  </div>
 </section>
 
-<!-- لوحة الأسرة -->
 <section id="viewFamily" class="hidden">
  <div class="card" id="familyInfo"></div>
  <div class="card"><h2>أفراد الأسرة</h2><div id="familyMembers"></div>
@@ -145,7 +217,6 @@ footer{text-align:center;padding:22px;color:#6a858b}
  <button class="btn grey" onclick="logout()">رجوع للصفحة الرئيسية</button>
 </section>
 
-<!-- لوحة الموظف -->
 <section id="viewStaff" class="hidden">
  <div class="card">
   <h2 id="staffTitle">ملفات الأسر</h2>
@@ -165,7 +236,6 @@ footer{text-align:center;padding:22px;color:#6a858b}
  <button class="btn grey" onclick="logout()">تسجيل خروج</button>
 </section>
 
-<!-- تفاصيل ملف للموظف -->
 <section id="viewFile" class="hidden">
  <button class="btn alt" onclick="show('viewStaff');loadStaff()">⬅ رجوع للقائمة</button>
  <div class="card" id="fileInfo" style="margin-top:14px"></div>
@@ -193,11 +263,12 @@ const KEY='sb_publishable_v7OQ0tLm4Ey_6VJfilQspw_MvqquJ6C';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function msg(t,kind='info'){const m=$('topMsg');m.textContent=t;m.className='msg '+kind;m.style.display=t?'block':'none';if(t)window.scrollTo({top:0,behavior:'smooth'})}
-function show(id){['viewAuth','viewStaffLogin','viewLookup','viewRegister','viewFamily','viewStaff','viewFile'].forEach(v=>$(v).classList.toggle('hidden',v!==id))}
+function stepMsg(t,kind='err'){const m=$('stepMsg');m.textContent=t;m.className='msg '+kind;m.style.display=t?'block':'none';if(t)m.scrollIntoView({behavior:'smooth',block:'center'})}
+function show(id){['viewAuth','viewStaffLogin','viewLookup','viewRegister','viewFamily','viewStaff','viewFile'].forEach(v=>$(v).classList.toggle('hidden',v!==id));window.scrollTo({top:0,behavior:'smooth'})}
 async function api(path,opts={}){
  const r=await fetch(SB+'/rest/v1/'+path,{...opts,headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',Prefer:'return=representation',...(opts.headers||{})}});
  const txt=await r.text();let data=null;try{data=JSON.parse(txt)}catch(e){}
- if(!r.ok){const e=new Error((data&&data.message)||txt||('HTTP '+r.status));e.status=r.status;e.data=data;throw e}
+ if(!r.ok){const e=new Error((data&&data.message)||txt||('HTTP '+r.status));e.status=r.status;throw e}
  return data;
 }
 function friendly(e){
@@ -206,75 +277,25 @@ function friendly(e){
  if(/duplicate|unique/.test(s))return 'الرقم القومي ده متسجل قبل كده. لو سجلت أسرتك قبل كده استخدم «متابعة ملفي» بالرقم القومي ورقم التليفون.';
  return 'حصلت مشكلة: '+s;
 }
-/* SHA-256 */
 function sha256Hex(ascii){function rr(v,a){return(v>>>a)|(v<<(32-a))}const mp=Math.pow,mw=mp(2,32);let result='';const words=[];const bitLen=ascii.length*8;let hash=sha256Hex.h=sha256Hex.h||[];const k=sha256Hex.k=sha256Hex.k||[];let primeCounter=k.length;const isComposite={};for(let candidate=2;primeCounter<64;candidate++){if(!isComposite[candidate]){for(let i=0;i<313;i+=candidate)isComposite[i]=candidate;hash[primeCounter]=(mp(candidate,.5)*mw)|0;k[primeCounter++]=(mp(candidate,1/3)*mw)|0}}ascii+='\x80';while(ascii.length%64-56)ascii+='\x00';for(let i=0;i<ascii.length;i++){const j=ascii.charCodeAt(i);if(j>>8)return sha256Hex(unescape(encodeURIComponent(arguments[0])));words[i>>2]|=j<<((3-i)%4)*8}words[words.length]=(bitLen/mw)|0;words[words.length]=bitLen;for(let j=0;j<words.length;){const w=words.slice(j,j+=16);const oldHash=hash;hash=hash.slice(0,8);for(let i=0;i<64;i++){const w15=w[i-15],w2=w[i-2];const a=hash[0],e=hash[4];const temp1=hash[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&hash[5])^((~e)&hash[6]))+k[i]+(w[i]=(i<16)?w[i]:(w[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+w[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);const temp2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));hash=[(temp1+temp2)|0].concat(hash);hash[4]=(hash[4]+temp1)|0}for(let i=0;i<8;i++)hash[i]=(hash[i]+oldHash[i])|0}for(let i=0;i<8;i++){for(let j=3;j+1;j--){const b=(hash[i]>>(j*8))&255;result+=((b<16)?0:'')+b.toString(16)}}return result}
 const salt=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
 const hashPw=(p,s)=>sha256Hex(s+':'+p);
-/* صور */
-function compress(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,1000/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.78))};img.onerror=rej;img.src=URL.createObjectURL(file)})}
+function compress(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,1100/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};img.onerror=rej;img.src=URL.createObjectURL(file)})}
 function openLB(src){$('lbImg').src=src;$('lightbox').style.display='flex'}
-/* الحالة الاجتماعية والمستندات */
-const STATUS={ 'زوج':['متزوج','أرمل','مطلق','أعزب'], 'زوجة':['متزوجة','أرملة','مطلقة','زوجها هاجرها','آنسة'] };
-let draftMembers=[], draftDocs={};
-function genderChanged(){const g=$('rGender').value;$('rStatus').innerHTML=STATUS[g].map(s=>`<option>${s}</option>`).join('');renderSlots()}
-function docSlots(gender,status,members){
- const s=[
-  {key:'id_front',label:'بطاقة رب الأسرة (الوش)',req:true},
-  {key:'id_back',label:'بطاقة رب الأسرة (الضهر)',req:true}];
- const hasWife=members.some(m=>m.relation==='زوجة')||status==='متزوج';
- if(hasWife)s.push({key:'wife_id',label:'بطاقة الزوجة (وش وضهر)',req:status==='متزوج'});
- if(members.some(m=>['ابن','ابنة'].includes(m.relation)&&(m.age==null||m.age>=15)))
-  s.push({key:'kids_ids',label:'بطايق الأولاد',req:false});
- if(members.some(m=>['ابن','ابنة'].includes(m.relation)&&m.age!=null&&m.age<15))
-  s.push({key:'birth_certs',label:'شهادات ميلاد الأطفال أقل من 15 سنة',req:true});
- s.push({key:'insurance_print',label:'برنت تأميني لو مؤمّن عليه (شركة أو تأمين خاص) — لرب الأسرة وأي فرد مؤمّن',req:false});
- s.push({key:'salary',label:'مفردات مرتب من الشغل الحكومي — لرب الأسرة أو أي فرد من الأسرة',req:false});
- s.push({key:'takaful',label:'إفادة تكافل وكرامة',req:false});
- s.push({key:'takaful_visa',label:'صورة فيزا قبض تكافل أو كرامة',req:false});
- s.push({key:'not_insured',label:'برنت تأمين إنه غير مؤمّن عليه (لرب الأسرة فقط)',req:true});
- if(gender==='زوج'&&status==='متزوج')s.push({key:'marriage_cert',label:'قسيمة زواج كمبيوتر',req:true});
- if(gender==='زوج'&&status==='أرمل')s.push({key:'wife_death',label:'شهادة وفاة كمبيوتر للزوجة',req:true});
- if(gender==='زوجة'&&status==='أرملة')s.push({key:'husband_death',label:'شهادة وفاة كمبيوتر للزوج',req:true});
- if(status==='مطلق'||status==='مطلقة')s.push({key:'divorce_cert',label:'قسيمة طلاق كمبيوتر مميكنة من السجل المدني',req:true});
- if(gender==='زوجة'&&status==='مطلقة'&&members.some(m=>['ابن','ابنة'].includes(m.relation)&&m.age!=null&&m.age<18))
-  s.push({key:'custody',label:'حكم حضانة الأطفال أو عقد اتفاق مكتب تسوية المنازعات بمحكمة الأسرة',req:true});
- if(gender==='زوجة'&&status==='زوجها هاجرها'){
-  s.push({key:'abandon_report',label:'محضر هجر من قسم الشرطة',req:true});
-  s.push({key:'abandon_ruling',label:'حكم إثبات هجر من المحكمة',req:true});}
- s.push({key:'child_death',label:'شهادة وفاة كمبيوتر لابن متوفي (لو فيه)',req:false});
- s.push({key:'other',label:'مستند إضافي',req:false});
- return s;
-}
-const ALL_DOC_LABELS=()=>{const seen={};['زوج','زوجة'].forEach(g=>STATUS[g].forEach(st=>docSlots(g,st,[{relation:'زوجة'},{relation:'ابن',age:10},{relation:'ابن',age:17}]).forEach(d=>seen[d.key]=d.label)));return seen};
-function renderSlots(){
- const slots=docSlots($('rGender').value,$('rStatus').value,draftMembers).filter(d=>!['id_front','id_back'].includes(d.key));
- $('slots').innerHTML=slots.map(d=>`<div class="slot ${draftDocs[d.key]?'done':''}" id="slot_${d.key}">
-  <b>${esc(d.label)}</b> ${d.req?'<span style="color:#c0392b">* مطلوب</span>':''}
-  <input type="file" accept="image/*" onchange="slotFile('${d.key}',this)">
-  <div id="prev_${d.key}">${draftDocs[d.key]?`<img src="${draftDocs[d.key]}" onclick="openLB(this.src)">✅ اترفع`:''}</div></div>`).join('');
-}
-async function slotFile(key,input){
- if(!input.files[0])return;
- draftDocs[key]=await compress(input.files[0]);
- const p=$('prev_'+key);if(p)p.innerHTML=`<img src="${draftDocs[key]}" onclick="openLB(this.src)">✅ اترفع`;
- const sl=$('slot_'+key);if(sl)sl.classList.add('done');
-}
-/* قراءة ضهر البطاقة OCR */
-async function backIdFile(input){
- if(!input.files[0])return;
- await slotFile('id_back',input);
- const m=$('ocrMsg');m.style.display='block';m.textContent='⏳ السيستم بيقرأ الحالة الاجتماعية من ضهر البطاقة...';
- try{
-  const {data}=await Tesseract.recognize(draftDocs.id_back,'ara');
-  const t=(data.text||'').replace(/\s+/g,' ');
-  const found=detectStatus(t);
-  if(found){
-   const g=$('rGender').value;
-   if(STATUS[g].includes(found)){$('rStatus').value=found;renderSlots();
-    m.textContent=`✅ السيستم قرأ الحالة الاجتماعية: «${found}». اتأكد إنها صح، ولو غلط عدّلها من القائمة اللي تحت.`;}
-   else m.textContent=`السيستم قرأ «${found}» بس دي مش ماشية مع اختيار رب الأسرة. اختار الحالة الصح من القائمة.`;
-  }else m.textContent='السيستم مقدرش يقرأ الحالة الاجتماعية من الصورة بوضوح. اختارها بنفسك من القائمة اللي تحت.';
- }catch(e){m.textContent='قراءة الصورة مش متاحة دلوقتي. اختار الحالة الاجتماعية بنفسك من القائمة اللي تحت.'}
+
+/* ===== الحالة الاجتماعية والمهنة: قراءة ضهر البطاقة ===== */
+const STATUS={'زوج':['متزوج','أرمل','مطلق','أعزب'],'زوجة':['متزوجة','أرملة','مطلقة','زوجها هاجرها','آنسة']};
+const PROF={gov:'وظيفة حكومية',private:'قطاع خاص (مؤمّن عليه)',diploma:'حاصل على دبلوم / بدون عمل'};
+let step=1,draftMembers=[],docs={};
+let head={expiry:'',expiryState:'',prof:'',profDetected:''};
+let uidC=0;
+const STEP_NAMES=['رب الأسرة','الحالة الاجتماعية','أفراد الأسرة','حالة الدخل','مراجعة وإرسال'];
+function startRegister(){show('viewRegister');gotoStep(step)}
+function genderChanged(){
+ const g=$('rGender').value,cur=$('rStatus').value;
+ $('rStatus').innerHTML=STATUS[g].map(s=>`<option>${s}</option>`).join('');
+ if(STATUS[g].includes(cur))$('rStatus').value=cur;
+ renderStatusSlots();
 }
 function detectStatus(t){
  if(/أرملة|ارملة/.test(t))return 'أرملة';
@@ -287,34 +308,333 @@ function detectStatus(t){
  if(/أعزب|اعزب/.test(t))return 'أعزب';
  return null;
 }
-/* أفراد مسودة التسجيل */
+function detectProfession(t){
+ if(/دبلوم|مؤهل|بدون عمل|ربة منزل|رب منزل|طالب|طالبة|لا يعمل|لا تعمل/.test(t))return 'diploma';
+ if(/قطاع خاص|شركة|مصنع|محل|مؤسسة خاصة|منشأة/.test(t))return 'private';
+ if(/موظف|حكومي|حكومية|وزارة|هيئة|مديرية|محافظة|جامعة|مدرسة|مستشفى|إدارة|مصلحة|جهاز|مجلس مدينة|وحدة محلية/.test(t))return 'gov';
+ return '';
+}
+function normDigits(s){return String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))}
+function parseExpiry(text){
+ const t=normDigits(text).replace(/[.\-]/g,'/');
+ const dates=[];
+ let m;
+ const re1=/(\d{4})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})/g;
+ while((m=re1.exec(t))){const y=+m[1],mo=+m[2],d=+m[3];if(y>=2010&&y<=2045&&mo>=1&&mo<=12&&d>=1&&d<=31)dates.push(new Date(y,mo-1,d))}
+ const re2=/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})/g;
+ while((m=re2.exec(t))){const d=+m[1],mo=+m[2],y=+m[3];if(y>=2010&&y<=2045&&mo>=1&&mo<=12&&d>=1&&d<=31)dates.push(new Date(y,mo-1,d))}
+ if(!dates.length)return null;
+ dates.sort((a,b)=>b-a);
+ return dates[0];
+}
+const fmtDate=d=>d.toISOString().slice(0,10);
+async function ocr(img,langs){
+ const {data}=await Tesseract.recognize(img,langs||'ara');
+ return (data.text||'').replace(/\s+/g,' ');
+}
+/* ===== خانات المستندات ===== */
+function slotHTML(key,label,req,note,handler){
+ const d=docs[key];
+ return `<div class="slot ${d?(d.bad?'bad':'done'):''}" id="slot_${key}">
+  <b>${esc(label)}</b> ${req?'<span class="req">* إجباري</span>':'<span class="opt">(اختياري)</span>'}
+  ${note?`<div class="note">${note}</div>`:''}
+  <input type="file" accept="image/*" onchange="${handler||`docFile('${key}',this)`}">
+  <div id="prev_${key}">${d?`<img src="${d.img}" onclick="openLB(this.src)">${d.bad?'❌ مرفوض':'✅ اترفع'}`:''}</div>
+  <div class="note" id="note_${key}">${d&&d.note?esc(d.note):''}</div></div>`;
+}
+async function docFile(key,input,label,type,memberTemp){
+ if(!input.files[0])return null;
+ const img=await compress(input.files[0]);
+ let lbl=label||key;
+ if(lbl.includes('{name}')){const mm=draftMembers.find(x=>x.temp===memberTemp);lbl=lbl.replace('{name}',mm?mm.name:($('rName').value.trim()||'رب الأسرة'))}
+ docs[key]={img,label:lbl,type:type||key,memberTemp:memberTemp||null};
+ refreshSlot(key);
+ return img;
+}
+function refreshSlot(key){
+ const sl=$('slot_'+key),d=docs[key];if(!sl||!d)return;
+ sl.classList.toggle('done',!d.bad);sl.classList.toggle('bad',!!d.bad);
+ const p=$('prev_'+key);if(p)p.innerHTML=`<img src="${d.img}" onclick="openLB(this.src)">${d.bad?'❌ مرفوض':'✅ اترفع'}`;
+ const n=$('note_'+key);if(n)n.textContent=d.note||'';
+}
+function setNote(key,t,bad){if(docs[key]){docs[key].note=t;if(bad!==undefined)docs[key].bad=bad;refreshSlot(key)}}
+/* وش البطاقة: فحص السريان */
+async function idFrontFile(personKey,input,label,memberTemp){
+ const key=personKey+'_id_front';
+ const img=await docFile(key,input,label,'id_front',memberTemp);
+ if(!img)return;
+ const person=personKey==='head'?head:draftMembers.find(m=>m.temp===personKey);
+ setNote(key,'⏳ السيستم بيقرأ تاريخ انتهاء البطاقة...');
+ try{
+  const t=await ocr(img,'ara+eng');
+  const exp=parseExpiry(t);
+  if(exp){
+   person.expiry=fmtDate(exp);
+   if(exp<new Date(new Date().toDateString())){
+    person.expiryState='expired';
+    setNote(key,'❌ البطاقة دي مش سارية، تاريخ انتهائها '+person.expiry+'. لازم بطاقة سارية، ارفع صورة بطاقة سارية.',true);
+   }else{
+    person.expiryState='ocr-ok';
+    setNote(key,'✅ البطاقة سارية حتى '+person.expiry+' (السيستم قرأ التاريخ من البطاقة).',false);
+   }
+  }else{
+   person.expiryState='manual';
+   setNote(key,'السيستم مقدرش يقرأ تاريخ الانتهاء من الصورة. اكتب تاريخ انتهاء البطاقة بنفسك في الخانة اللي تحت الصورة.',false);
+   renderExpiryField(personKey);
+  }
+ }catch(e){
+  person.expiryState='manual';
+  setNote(key,'قراءة الصورة مش متاحة دلوقتي. اكتب تاريخ انتهاء البطاقة بنفسك في الخانة اللي تحت الصورة.',false);
+  renderExpiryField(personKey);
+ }
+}
+function renderExpiryField(personKey){
+ const holder=$('expiry_'+personKey);if(!holder)return;
+ const person=personKey==='head'?head:draftMembers.find(m=>m.temp===personKey);
+ holder.innerHTML=`<label>تاريخ انتهاء البطاقة <span class="req">*</span></label>
+ <input type="date" value="${esc(person.expiry||'')}" onchange="manualExpiry('${personKey}',this.value)">`;
+}
+function manualExpiry(personKey,val){
+ const person=personKey==='head'?head:draftMembers.find(m=>m.temp===personKey);
+ person.expiry=val;
+ const key=personKey+'_id_front';
+ if(!val){person.expiryState='manual';return}
+ if(new Date(val)<new Date(new Date().toDateString())){
+  person.expiryState='expired';
+  setNote(key,'❌ البطاقة دي مش سارية، تاريخ انتهائها '+val+'. لازم بطاقة سارية.',true);
+ }else{
+  person.expiryState='manual-ok';
+  setNote(key,'✅ تاريخ الانتهاء المسجل: '+val+' — البطاقة سارية.',false);
+ }
+}
+/* ضهر البطاقة: حالة اجتماعية + مهنة */
+async function idBackFile(personKey,input,label,memberTemp){
+ const key=personKey+'_id_back';
+ const img=await docFile(key,input,label,'id_back',memberTemp);
+ if(!img)return;
+ const person=personKey==='head'?head:draftMembers.find(m=>m.temp===personKey);
+ setNote(key,'⏳ السيستم بيقرأ ضهر البطاقة (الحالة الاجتماعية والمهنة)...');
+ try{
+  const t=await ocr(img,'ara');
+  const prof=detectProfession(t);
+  if(prof){person.prof=prof;person.profDetected=prof}
+  let notes=[];
+  if(personKey==='head'){
+   const st=detectStatus(t),g=$('rGender').value;
+   if(st&&STATUS[g].includes(st)){$('rStatus').value=st;renderStatusSlots();notes.push('الحالة الاجتماعية: «'+st+'»')}
+   else if(st)notes.push('قرأ حالة «'+st+'» ومش ماشية مع اختيار رب الأسرة، اختارها بنفسك في الخطوة الجاية');
+   else notes.push('مقدرش يقرأ الحالة الاجتماعية، هتختارها بنفسك في الخطوة الجاية');
+  }
+  notes.push(prof?'المهنة: «'+PROF[prof]+'»':'مقدرش يقرأ المهنة، هتختارها بنفسك في خطوة حالة الدخل');
+  setNote(key,'✅ السيستم قرأ من ضهر البطاقة: '+notes.join(' — ')+'. اتأكد إنها صح وعدّلها لو غلط.',false);
+ }catch(e){
+  setNote(key,'قراءة الصورة مش متاحة دلوقتي. هتختار الحالة الاجتماعية والمهنة بنفسك في الخطوات الجاية.',false);
+ }
+ if(personKey!=='head')renderDraftMembers();
+}
+/* ===== خطوة 1 و2 ===== */
+function renderHeadSlots(){
+ $('headFrontSlot').innerHTML=slotHTML('head_id_front','صورة بطاقة رب الأسرة (الوش)',true,'لازم تكون البطاقة سارية، السيستم هيقرأ تاريخ انتهائها ويرفضها لو منتهية.',`idFrontFile('head',this,'بطاقة رب الأسرة (الوش)')`)+'<div id="expiry_head"></div>';
+ $('headBackSlot').innerHTML=slotHTML('head_id_back','صورة بطاقة رب الأسرة (الضهر)',true,'السيستم هيقرأ منها الحالة الاجتماعية والمهنة.',`idBackFile('head',this,'بطاقة رب الأسرة (الضهر)')`);
+ if(head.expiryState==='manual'||head.expiryState==='manual-ok')renderExpiryField('head');
+}
+function statusDocs(){
+ const g=$('rGender').value,st=$('rStatus').value,s=[];
+ if(g==='زوج'&&st==='متزوج')s.push({key:'marriage_cert',label:'قسيمة زواج كمبيوتر',req:true});
+ if(g==='زوج'&&st==='أرمل')s.push({key:'wife_death',label:'شهادة وفاة كمبيوتر للزوجة',req:true});
+ if(g==='زوجة'&&st==='أرملة')s.push({key:'husband_death',label:'شهادة وفاة كمبيوتر للزوج',req:true});
+ if(st==='مطلق'||st==='مطلقة')s.push({key:'divorce_cert',label:'قسيمة طلاق كمبيوتر مميكنة من السجل المدني',req:true});
+ if(g==='زوجة'&&st==='زوجها هاجرها'){
+  s.push({key:'abandon_report',label:'محضر هجر من قسم الشرطة',req:true});
+  s.push({key:'abandon_ruling',label:'حكم إثبات هجر من المحكمة',req:true});}
+ return s;
+}
+function renderStatusSlots(){
+ const s=statusDocs();
+ $('statusSlots').innerHTML=s.length?s.map(d=>slotHTML(d.key,d.label,d.req,'',`docFile('${d.key}',this,'${d.label}','${d.key}')`)).join('')
+  :'<div class="msg info" style="display:block">الحالة دي مش محتاجة مستند إضافي في الخطوة دي. دوس «التالي».</div>';
+ renderCustody();
+}
+function custodyNeeded(){
+ return $('rGender').value==='زوجة'&&$('rStatus').value==='مطلقة'&&draftMembers.some(m=>['ابن','ابنة'].includes(m.relation)&&m.age!=null&&m.age<18);
+}
+function renderCustody(){
+ const el=$('custodySlot');if(!el)return;
+ el.innerHTML=custodyNeeded()?slotHTML('custody','حكم حضانة الأطفال أو عقد اتفاق مكتب تسوية المنازعات بمحكمة الأسرة',true,'مطلوب لأنك ضفت أبناء أقل من 18 سنة على ملفك.',`docFile('custody',this,'حكم حضانة / عقد تسوية منازعات','custody')`):'';
+}
+/* ===== خطوة 3: الأفراد ===== */
 function addDraftMember(){
- const name=$('mName').value.trim();if(!name)return msg('اكتب اسم الفرد','err');
- draftMembers.push({name,relation:$('mRel').value,national_id:$('mNid').value.trim(),birthdate:$('mBirth').value||null,age:$('mAge').value===''?null:+$('mAge').value});
+ const name=$('mName').value.trim();
+ if(!name)return stepMsg('اكتب اسم الفرد الأول');
+ if($('mAge').value==='')return stepMsg('اكتب سن الفرد، عشان نعرف هنطلب بطاقة ولا شهادة ميلاد');
+ draftMembers.push({temp:'m'+(++uidC),name,relation:$('mRel').value,national_id:$('mNid').value.trim(),birthdate:$('mBirth').value||null,age:+$('mAge').value,expiry:'',expiryState:'',prof:'',profDetected:'',insuredChoice:''});
  $('mName').value=$('mNid').value=$('mBirth').value=$('mAge').value='';
- renderDraftMembers();renderSlots();msg('');
+ stepMsg('');renderDraftMembers();renderCustody();
+}
+function removeMember(temp){
+ draftMembers=draftMembers.filter(m=>m.temp!==temp);
+ Object.keys(docs).forEach(k=>{if(docs[k].memberTemp===temp||k.startsWith(temp+'_'))delete docs[k]});
+ renderDraftMembers();renderCustody();
 }
 function renderDraftMembers(){
- $('draftMembers').innerHTML=draftMembers.map((m,i)=>`<div class="member"><b>${esc(m.name)}</b> — ${esc(m.relation)}${m.age!=null?' — '+m.age+' سنة':''}
- <button class="btn small red" onclick="draftMembers.splice(${i},1);renderDraftMembers();renderSlots()">حذف</button></div>`).join('')||'<p>لسه مضفتش أفراد.</p>';
+ $('draftMembers').innerHTML=draftMembers.map(m=>{
+  const adult=m.age>=15;
+  return `<div class="member">
+   <div class="memberHead"><b>${esc(m.name)}</b><span>${esc(m.relation)} — ${m.age} سنة</span>
+   <button class="btn small red" onclick="removeMember('${m.temp}')">حذف الفرد</button></div>
+   ${adult
+    ?slotHTML(m.temp+'_id_front','بطاقة '+esc(m.name)+' (الوش)',true,'لازم تكون سارية.',`idFrontFile('${m.temp}',this,'بطاقة {name} (الوش)','${m.temp}')`)+`<div id="expiry_${m.temp}"></div>`
+     +slotHTML(m.temp+'_id_back','بطاقة '+m.name+' (الضهر)',true,'السيستم هيقرأ منها المهنة عشان يحدد مستند الدخل.',`idBackFile('${m.temp}',this,'بطاقة {name} (الضهر)','${m.temp}')`)
+    :slotHTML(m.temp+'_birth','شهادة ميلاد '+m.name,true,'للأطفال أقل من 15 سنة.',`docFile('${m.temp}_birth',this,'شهادة ميلاد {name}','birth_cert','${m.temp}')`)}
+  </div>`}).join('')||'<p class="sub">لسه مضفتش أفراد. لو الأسرة رب الأسرة بس، دوس «التالي».</p>';
+ draftMembers.forEach(m=>{if(m.expiryState==='manual'||m.expiryState==='manual-ok')renderExpiryField(m.temp)});
 }
+/* ===== خطوة 4: حالة الدخل ===== */
+function incomePersons(){
+ const list=[{key:'head',name:$('rName').value.trim()||'رب الأسرة',person:head}];
+ draftMembers.filter(m=>m.age>=18).forEach(m=>list.push({key:m.temp,name:m.name,person:m}));
+ return list;
+}
+function incomeDocFor(person){
+ if(person.prof==='gov')return{label:'مفردات مرتب من جهة العمل الحكومية',type:'salary'};
+ if(person.prof==='private')return{label:'برنت تأميني (مؤمّن عليه قطاع خاص)',type:'insurance_print'};
+ if(person.prof==='diploma'){
+  if(person.insuredChoice==='insured')return{label:'برنت تأميني (مؤمّن عليه)',type:'insurance_print'};
+  if(person.insuredChoice==='not')return{label:'برنت تأميني إنه غير مؤمّن عليه',type:'not_insured'};
+ }
+ return null;
+}
+function renderIncome(){
+ const persons=incomePersons();
+ let html=persons.map(({key,name,person})=>{
+  const doc=incomeDocFor(person);
+  return `<div class="member"><b>${esc(name)}</b>
+   <label>حالة الدخل / المهنة ${person.profDetected?'(السيستم قرأها من ضهر البطاقة، اتأكد وعدّل لو غلط)':'(اختارها بنفسك)'} <span class="req">*</span></label>
+   <select onchange="setProf('${key}',this.value)">
+    <option value="" ${!person.prof?'selected':''}>— اختر —</option>
+    <option value="gov" ${person.prof==='gov'?'selected':''}>وظيفة حكومية</option>
+    <option value="private" ${person.prof==='private'?'selected':''}>قطاع خاص (مؤمّن عليه)</option>
+    <option value="diploma" ${person.prof==='diploma'?'selected':''}>حاصل على دبلوم / بدون عمل</option>
+   </select>
+   ${person.prof==='diploma'?`<div class="radioCards">
+     <label><input type="radio" name="ins_${key}" ${person.insuredChoice==='insured'?'checked':''} onchange="setInsured('${key}','insured')"><b>مؤمّن عليه</b><br>قطاع خاص — هيرفع برنت تأميني</label>
+     <label><input type="radio" name="ins_${key}" ${person.insuredChoice==='not'?'checked':''} onchange="setInsured('${key}','not')"><b>غير مؤمّن عليه</b><br>هيرفع برنت تأميني إنه غير مؤمّن عليه</label>
+    </div>`:''}
+   ${doc?slotHTML('inc_'+key,doc.label+' — '+name,true,'',`docFile('inc_${key}',this,'${doc.label} — {name}','${doc.type}',${key==='head'?'null':`'${key}'`})`):''}
+  </div>`}).join('');
+ const anyDiploma=persons.some(p=>p.person.prof==='diploma');
+ if(anyDiploma){
+  html+=`<div class="member"><b>بيانات تكافل وكرامة</b>
+   <div class="note" style="color:var(--mut);line-height:1.8">بتظهر لأن فيه فرد حاصل على دبلوم. لو الأسرة بتقبض تكافل أو كرامة ارفع المستندين دول.</div>
+   ${slotHTML('takaful','إفادة تكافل وكرامة',false,'',`docFile('takaful',this,'إفادة تكافل وكرامة','takaful')`)}
+   ${slotHTML('takaful_visa','صورة فيزا قبض تكافل أو كرامة',false,'',`docFile('takaful_visa',this,'صورة فيزا قبض تكافل أو كرامة','takaful_visa')`)}
+  </div>`;
+ }
+ $('incomeSlots').innerHTML=html;
+}
+function personByKey(key){return key==='head'?head:draftMembers.find(m=>m.temp===key)}
+function setProf(key,val){const p=personByKey(key);p.prof=val;delete docs['inc_'+key];renderIncome()}
+function setInsured(key,val){const p=personByKey(key);p.insuredChoice=val;delete docs['inc_'+key];renderIncome()}
+/* ===== خطوة 5 ===== */
+function renderExtra(){
+ $('extraSlots').innerHTML=
+  slotHTML('child_death','شهادة وفاة كمبيوتر لابن متوفي (لو فيه)',false,'',`docFile('child_death',this,'شهادة وفاة ابن متوفي','child_death')`)+
+  slotHTML('other','مستند إضافي',false,'أي مستند تاني عايز تضيفه للملف.',`docFile('other',this,'مستند إضافي','other')`);
+ const docList=Object.values(docs).filter(d=>!d.bad);
+ $('reviewBox').innerHTML=
+  `<b>رب الأسرة:</b> ${esc($('rName').value)} (${esc($('rGender').value)})<br>
+   <b>الرقم القومي:</b> ${esc($('rNid').value)} — <b>التليفون:</b> ${esc($('rPhone').value)}<br>
+   <b>الحالة الاجتماعية:</b> ${esc($('rStatus').value)}<br>
+   <b>الأفراد:</b> ${draftMembers.length?draftMembers.map(m=>esc(m.name)+' ('+esc(m.relation)+'، '+m.age+' سنة)').join('، '):'مفيش أفراد مضافين'}<br>
+   <b>المستندات المرفوعة:</b> ${docList.length} مستند<br>
+   ${docList.map(d=>'• '+esc(d.label)).join('<br>')}`;
+}
+/* ===== تنقّل المعالج والتحقق ===== */
+function gotoStep(n){
+ step=n;
+ for(let i=1;i<=5;i++)$('pane'+i).classList.toggle('on',i===n);
+ $('progFill').style.width=(n*20)+'%';
+ $('stepsRow').innerHTML=STEP_NAMES.map((s,i)=>`<div class="stepDot ${i+1===n?'on':i+1<n?'done':''}"><span class="n">${i+1<n?'✓':i+1}</span>${s}</div>`).join('');
+ $('backBtn').style.visibility=n===1?'hidden':'visible';
+ $('nextBtn').style.display=n===5?'none':'block';
+ stepMsg('');
+ if(n===3){renderDraftMembers();renderCustody()}
+ if(n===4)renderIncome();
+ if(n===5)renderExtra();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function expiryMissing(person,label){
+ if(person.expiryState==='expired')return 'بطاقة '+label+' مش سارية، لازم بطاقة سارية';
+ if(!person.expiry)return 'اكتب تاريخ انتهاء بطاقة '+label;
+ return null;
+}
+function validateStep(n){
+ const miss=[];
+ if(n===1){
+  if(!$('rName').value.trim())miss.push('اسم رب الأسرة بالكامل');
+  if($('rNid').value.trim().length!==14)miss.push('الرقم القومي لرب الأسرة (14 رقم)');
+  if(!$('rPhone').value.trim())miss.push('رقم التليفون للتواصل');
+  if(!docs.head_id_front)miss.push('صورة بطاقة رب الأسرة (الوش)');
+  else{const e=expiryMissing(head,'رب الأسرة');if(e)miss.push(e)}
+  if(!docs.head_id_back)miss.push('صورة بطاقة رب الأسرة (الضهر)');
+ }
+ if(n===2){
+  statusDocs().filter(d=>d.req&&!docs[d.key]).forEach(d=>miss.push(d.label));
+ }
+ if(n===3){
+  draftMembers.forEach(m=>{
+   if(m.age>=15){
+    if(!docs[m.temp+'_id_front'])miss.push('بطاقة '+m.name+' (الوش)');
+    else{const e=expiryMissing(m,m.name);if(e)miss.push(e)}
+    if(!docs[m.temp+'_id_back'])miss.push('بطاقة '+m.name+' (الضهر)');
+   }else if(!docs[m.temp+'_birth'])miss.push('شهادة ميلاد '+m.name);
+  });
+  if(custodyNeeded()&&!docs.custody)miss.push('حكم حضانة الأطفال أو عقد اتفاق مكتب تسوية المنازعات بمحكمة الأسرة');
+ }
+ if(n===4){
+  incomePersons().forEach(({key,name,person})=>{
+   if(!person.prof)miss.push('حالة دخل '+name+' (حكومي / قطاع خاص / حاصل على دبلوم)');
+   else if(person.prof==='diploma'&&!person.insuredChoice)miss.push('تحديد '+name+' مؤمّن عليه ولا غير مؤمّن عليه');
+   else if(!docs['inc_'+key])miss.push(incomeDocFor(person).label+' — '+name);
+  });
+ }
+ return miss;
+}
+function wizardNext(){
+ const miss=validateStep(step);
+ if(miss.length)return stepMsg('لسه ناقص في الخطوة دي: '+miss.join('، ')+'. كمّلها عشان الخطوة اللي بعدها تفتح.');
+ gotoStep(Math.min(5,step+1));
+}
+function wizardBack(){gotoStep(Math.max(1,step-1))}
 async function submitFamily(){
- const name=$('rName').value.trim(),nid=$('rNid').value.trim(),phone=$('rPhone').value.trim();
- if(!name||nid.length!==14||!phone)return msg('اتأكد من الاسم والرقم القومي (14 رقم) ورقم التليفون','err');
- const slots=docSlots($('rGender').value,$('rStatus').value,draftMembers);
- const missing=slots.filter(d=>d.req&&!draftDocs[d.key]);
- if(missing.length)return msg('لسه ناقص مستندات مطلوبة: '+missing.map(d=>d.label).join('، '),'err');
+ for(let i=1;i<=4;i++){const miss=validateStep(i);if(miss.length){gotoStep(i);return stepMsg('لسه ناقص: '+miss.join('، '))}}
  $('submitBtn').disabled=true;msg('⏳ بيتم إرسال الملف...');
  try{
-  const fam=(await api('uhia_families',{method:'POST',body:JSON.stringify({head_name:name,head_gender:$('rGender').value,marital_status:$('rStatus').value,national_id:nid,phone})}))[0];
-  if(draftMembers.length)await api('uhia_members',{method:'POST',body:JSON.stringify(draftMembers.map(m=>({...m,family_id:fam.id})))});
-  const docs=slots.filter(d=>draftDocs[d.key]).map(d=>({family_id:fam.id,doc_type:d.key,label:d.label,image_data:draftDocs[d.key],uploaded_by:'الأسرة'}));
-  if(docs.length)await api('uhia_documents',{method:'POST',body:JSON.stringify(docs)});
+  const fam=(await api('uhia_families',{method:'POST',body:JSON.stringify({head_name:$('rName').value.trim(),head_gender:$('rGender').value,marital_status:$('rStatus').value,national_id:$('rNid').value.trim(),phone:$('rPhone').value.trim()})}))[0];
+  let memberIds={};
+  if(draftMembers.length){
+   const inserted=await api('uhia_members',{method:'POST',body:JSON.stringify(draftMembers.map(m=>({family_id:fam.id,name:m.name,relation:m.relation,national_id:m.national_id,birthdate:m.birthdate,age:m.age})))});
+   inserted.forEach((row,i)=>memberIds[draftMembers[i].temp]=row.id);
+  }
+  const profNote=p=>p.prof?' — المهنة: '+PROF[p.prof]+(p.prof==='diploma'?(p.insuredChoice==='insured'?' (مؤمّن عليه)':' (غير مؤمّن عليه)'):''):'';
+  const rows=Object.entries(docs).filter(([,d])=>!d.bad).map(([key,d])=>{
+   let label=d.label;
+   if(key==='head_id_front')label+=' (سارية حتى '+head.expiry+')';
+   if(key==='head_id_back')label+=' ('+$('rStatus').value+profNote(head)+')';
+   const m=draftMembers.find(x=>x.temp===d.memberTemp);
+   if(m&&key===m.temp+'_id_front')label+=' (سارية حتى '+m.expiry+')';
+   if(m&&key===m.temp+'_id_back')label+=' ('+(PROF[m.prof]||'مهنة غير محددة')+')';
+   return{family_id:fam.id,member_id:d.memberTemp?memberIds[d.memberTemp]||null:null,doc_type:d.type,label,image_data:d.img,uploaded_by:'الأسرة'};
+  });
+  if(rows.length)await api('uhia_documents',{method:'POST',body:JSON.stringify(rows)});
   msg('✅ تم إرسال ملف الأسرة بنجاح، وهو دلوقتي قيد المراجعة.','ok');
   loadFamily(fam.id);
  }catch(e){msg(friendly(e),'err')}finally{$('submitBtn').disabled=false}
 }
-/* دخول */
+/* ===== متابعة الأسرة والموظف ===== */
+const DOC_LABELS={id_front:'بطاقة (الوش)',id_back:'بطاقة (الضهر)',birth_cert:'شهادة ميلاد',marriage_cert:'قسيمة زواج كمبيوتر',wife_death:'شهادة وفاة الزوجة',husband_death:'شهادة وفاة الزوج',divorce_cert:'قسيمة طلاق كمبيوتر مميكنة',custody:'حكم حضانة / عقد تسوية منازعات',abandon_report:'محضر هجر',abandon_ruling:'حكم إثبات هجر',salary:'مفردات مرتب حكومي',insurance_print:'برنت تأميني (مؤمّن عليه)',not_insured:'برنت غير مؤمّن عليه',takaful:'إفادة تكافل وكرامة',takaful_visa:'فيزا قبض تكافل أو كرامة',child_death:'شهادة وفاة ابن متوفي',other:'مستند إضافي'};
+let me=null,myFamily=null,allFamilies=[],curFile=null,curFilter='الكل';
+const stBadge=s=>`<span class="badge ${s==='مقبول'?'st-ok':s==='مرفوض'?'st-no':s==='يحتاج استكمال'?'st-need':'st-review'}">${esc(s)}</span>`;
 async function familyLookup(){
  const nid=$('lkNid').value.trim(),phone=$('lkPhone').value.trim();
  if(nid.length!==14||!phone)return msg('اكتب الرقم القومي (14 رقم) ورقم التليفون اللي سجلت بيه','err');
@@ -324,7 +644,6 @@ async function familyLookup(){
   msg('');loadFamily(rows[0].id);
  }catch(e){msg(friendly(e),'err')}
 }
-let me=null,myFamily=null,allFamilies=[],curFile=null,curFilter='الكل';
 async function staffLogin(){
  try{
   const rows=await api('uhia_staff?username=eq.'+encodeURIComponent($('slUser').value.trim())+'&select=*');
@@ -334,22 +653,19 @@ async function staffLogin(){
  }catch(e){msg(friendly(e),'err')}
 }
 function logout(){localStorage.removeItem('uhia_staff');me=null;myFamily=null;show('viewAuth');msg('')}
-const stBadge=s=>`<span class="badge ${s==='مقبول'?'st-ok':s==='مرفوض'?'st-no':s==='يحتاج استكمال'?'st-need':'st-review'}">${esc(s)}</span>`;
-/* لوحة الأسرة */
 async function loadFamily(id){
  try{
   myFamily=(await api('uhia_families?id=eq.'+id+'&select=*'))[0];
   if(!myFamily)return logout();
   const members=await api('uhia_members?family_id=eq.'+id+'&select=*&order=created_at');
-  const docs=await api('uhia_documents?family_id=eq.'+id+'&select=*&order=created_at');
+  const docsRows=await api('uhia_documents?family_id=eq.'+id+'&select=*&order=created_at');
   $('familyInfo').innerHTML=`<h2>ملف أسرة ${esc(myFamily.head_name)}</h2>
    <p>الحالة: ${stBadge(myFamily.status)}</p>
    <p>الحالة الاجتماعية: ${esc(myFamily.marital_status)} — الرقم القومي: ${esc(myFamily.national_id)} — الموبايل: ${esc(myFamily.phone)}</p>
    ${myFamily.staff_note?`<div class="msg info" style="display:block">📝 ملاحظة الموظف: ${esc(myFamily.staff_note)}</div>`:''}`;
   $('familyMembers').innerHTML=members.map(m=>`<div class="member ${m.separated?'sep':''}"><b>${esc(m.name)}</b> — ${esc(m.relation)}${m.age!=null?' — '+m.age+' سنة':''}${m.separated?' — <b>مفصول</b> ('+esc(m.separation_reason||'')+')':''}</div>`).join('')||'<p>مفيش أفراد مسجلين.</p>';
-  $('familyDocs').innerHTML=docs.map(d=>`<figure><img src="${d.image_data}" onclick="openLB(this.src)"><figcaption>${esc(d.label)}</figcaption></figure>`).join('')||'<p>مفيش مستندات.</p>';
-  const labels=ALL_DOC_LABELS();
-  $('fdType').innerHTML=Object.keys(labels).map(k=>`<option value="${k}">${esc(labels[k])}</option>`).join('');
+  $('familyDocs').innerHTML=docsRows.map(d=>`<figure><img src="${d.image_data}" onclick="openLB(this.src)"><figcaption>${esc(d.label)}</figcaption></figure>`).join('')||'<p>مفيش مستندات.</p>';
+  $('fdType').innerHTML=Object.keys(DOC_LABELS).map(k=>`<option value="${k}">${esc(DOC_LABELS[k])}</option>`).join('');
   show('viewFamily');
  }catch(e){msg(friendly(e),'err')}
 }
@@ -363,12 +679,11 @@ async function familyAddMember(){
 async function familyAddDoc(){
  if(!$('fdFile').files[0])return msg('اختار صورة المستند','err');
  try{const img=await compress($('fdFile').files[0]);const k=$('fdType').value;
-  await api('uhia_documents',{method:'POST',body:JSON.stringify({family_id:myFamily.id,doc_type:k,label:ALL_DOC_LABELS()[k]||k,image_data:img,uploaded_by:'الأسرة'})});
+  await api('uhia_documents',{method:'POST',body:JSON.stringify({family_id:myFamily.id,doc_type:k,label:DOC_LABELS[k]||k,image_data:img,uploaded_by:'الأسرة'})});
   await api('uhia_families?id=eq.'+myFamily.id,{method:'PATCH',body:JSON.stringify({status:'قيد المراجعة',updated_at:new Date().toISOString()})});
   msg('✅ اترفع المستند، والملف رجع قيد المراجعة.','ok');loadFamily(myFamily.id);
  }catch(e){msg(friendly(e),'err')}
 }
-/* لوحة الموظف */
 async function loadStaff(){
  try{
   allFamilies=await api('uhia_families?select=*&order=created_at.desc');
@@ -392,7 +707,7 @@ async function openFile(id){
  try{
   curFile=(await api('uhia_families?id=eq.'+id+'&select=*'))[0];
   const members=await api('uhia_members?family_id=eq.'+id+'&select=*&order=created_at');
-  const docs=await api('uhia_documents?family_id=eq.'+id+'&select=*&order=created_at');
+  const docsRows=await api('uhia_documents?family_id=eq.'+id+'&select=*&order=created_at');
   $('fileInfo').innerHTML=`<h2>ملف أسرة ${esc(curFile.head_name)}</h2>
    <p>الحالة: ${stBadge(curFile.status)} ${curFile.reviewed_by?'— آخر مراجعة: '+esc(curFile.reviewed_by):''}</p>
    <p>رب الأسرة: ${esc(curFile.head_gender)} — الحالة الاجتماعية: ${esc(curFile.marital_status)}<br>
@@ -406,9 +721,8 @@ async function openFile(id){
     ${m.separated?'':`<button class="btn small amber" onclick="separateMember('${m.id}')">فصل فرد</button>`}
     <button class="btn small red" onclick="deleteMember('${m.id}')">حذف</button>
    </div></div>`).join('')||'<p>مفيش أفراد.</p>';
-  $('fileDocs').innerHTML=docs.map(d=>`<figure><img src="${d.image_data}" onclick="openLB(this.src)"><figcaption>${esc(d.label)}<br><small>${esc(d.uploaded_by||'')}</small></figcaption></figure>`).join('')||'<p>مفيش مستندات.</p>';
-  const labels=ALL_DOC_LABELS();
-  $('sdType').innerHTML=Object.keys(labels).map(k=>`<option value="${k}">${esc(labels[k])}</option>`).join('');
+  $('fileDocs').innerHTML=docsRows.map(d=>`<figure><img src="${d.image_data}" onclick="openLB(this.src)"><figcaption>${esc(d.label)}<br><small>${esc(d.uploaded_by||'')}</small></figcaption></figure>`).join('')||'<p>مفيش مستندات.</p>';
+  $('sdType').innerHTML=Object.keys(DOC_LABELS).map(k=>`<option value="${k}">${esc(DOC_LABELS[k])}</option>`).join('');
   $('reviewNote').value=curFile.staff_note||'';
   show('viewFile');
  }catch(e){msg(friendly(e),'err')}
@@ -421,7 +735,7 @@ async function review(status){
 async function staffAddDoc(){
  if(!$('sdFile').files[0])return msg('اختار صورة المستند','err');
  try{const img=await compress($('sdFile').files[0]);const k=$('sdType').value;
-  await api('uhia_documents',{method:'POST',body:JSON.stringify({family_id:curFile.id,doc_type:k,label:ALL_DOC_LABELS()[k]||k,image_data:img,uploaded_by:me.name})});
+  await api('uhia_documents',{method:'POST',body:JSON.stringify({family_id:curFile.id,doc_type:k,label:DOC_LABELS[k]||k,image_data:img,uploaded_by:me.name})});
   msg('✅ اتضاف المستند للملف.','ok');openFile(curFile.id);
  }catch(e){msg(friendly(e),'err')}
 }
@@ -444,7 +758,6 @@ async function deleteMember(id){
  try{await api('uhia_members?id=eq.'+id,{method:'DELETE'});msg('✅ اتحذف الفرد.','ok');openFile(curFile.id);}
  catch(e){msg(friendly(e),'err')}
 }
-/* إدارة الموظفين */
 async function loadStaffAccounts(){
  const rows=await api('uhia_staff?select=id,username,name,is_admin,active&order=created_at');
  $('staffAccounts').innerHTML=rows.map(s=>`<div class="member"><b>${esc(s.name)}</b> — ${esc(s.username)} ${s.is_admin?'(مدير)':''} ${s.active?'':'— <b style="color:#c0392b">موقوف</b>'}
@@ -463,7 +776,7 @@ async function toggleStaff(id,active){
  catch(e){msg(friendly(e),'err')}
 }
 /* بدء */
-genderChanged();renderDraftMembers();
+renderHeadSlots();genderChanged();gotoStep(1);
 (async()=>{
  const sid=localStorage.getItem('uhia_staff');
  if(sid){try{const rows=await api('uhia_staff?id=eq.'+sid+'&select=*');if(rows.length&&rows[0].active){me=rows[0];return loadStaff()}}catch(e){}}
