@@ -331,7 +331,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
  </div>
  <div class="card hidden" id="staffBookingsCard">
   <h2>حجوزات <span class="gold">المنتفعين</span></h2>
-  <p class="sub">الموظف يسجّل حضور المنتفع بس، وإلغاء الحجز من حق المنتفع نفسه. الحجوزات بتتحذف تلقائيًا بعد 6 ساعات من ميعادها.</p>
+  <p class="sub">الموظف يسجّل حضور المنتفع بس، وإلغاء الحجز من حق المنتفع نفسه. الحجز بيتحذف تلقائيًا بعد 6 ساعات من ميعاده، والحجز المنتهي (حضر وخلّص التحديث) آخره 12 ساعة من وقت الانتهاء وبعدين يختفي، والعدادات كل يوم بعدده.</p>
   <div class="counterGrid" id="bookingCounters"></div>
   <div class="row">
    <div id="bfServiceWrap"><label>الخدمة</label><select id="bfService" onchange="renderStaffBookings()"><option>الكل</option><option>تحديث ملف</option><option>خدمة عملاء</option></select></div>
@@ -1017,8 +1017,10 @@ function canSeeFiles(){return !!me} /* كل موظف يفتح ملف الأسر�
 function myService(){return isAdmin()?null:staffRole()}
 function myFacilityId(){return (!isAdmin()&&me&&me.facility_id)?me.facility_id:null}
 function staffUnitLabel(s){s=s||me;return s&&s.facility_name?s.facility_name:'كل المنشآت'}
-/* الحجز آخره في العرض 6 ساعات من ميعاده (قد فترة الشغل 9-3): بعدها يتحذف ومايظهرش */
+/* الحجز آخره في العرض 6 ساعات من ميعاده (قد فترة الشغل 9-3): بعدها يتحذف ومايظهرش.
+   والحجز اللي انتهى (الموظف سجّل «حضر» وخلّص التحديث) آخره 12 ساعة من وقت الانتهاء وبعدين يختفي ويتحذف، وكل يوم بعدده في العدادات. */
 const BOOKING_EXPIRY_MS=6*60*60*1000;
+const COMPLETED_EXPIRY_MS=12*60*60*1000;
 function bookingDateTime(b){
  const dm=String((b&&b.booking_date)||'').match(/^(\d{4})-(\d{2})-(\d{2})/);
  const tm=String((b&&b.booking_time)||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
@@ -1026,9 +1028,21 @@ function bookingDateTime(b){
  const dt=new Date(+dm[1],+dm[2]-1,+dm[3],+tm[1],+tm[2],+(tm[3]||0));
  return isNaN(dt)?null:dt;
 }
-function isBookingExpired(b,now){
+function bookingCompletedAt(b){
+ /* وقت الانتهاء = updated_at اللي بيتسجل لحظة ما الموظف يدوس «حضر» */
+ const t=b&&b.updated_at?new Date(b.updated_at).getTime():NaN;
+ if(!isNaN(t))return t;
  const dt=bookingDateTime(b);
- return !!dt&&(now==null?Date.now():now)>=dt.getTime()+BOOKING_EXPIRY_MS;
+ return dt?dt.getTime():null;
+}
+function isBookingExpired(b,now){
+ const n=(now==null?Date.now():now);
+ if(b&&b.status==='حضر'){
+  const done=bookingCompletedAt(b);
+  return done!=null&&n>=done+COMPLETED_EXPIRY_MS;
+ }
+ const dt=bookingDateTime(b);
+ return !!dt&&n>=dt.getTime()+BOOKING_EXPIRY_MS;
 }
 async function pruneExpiredBookings(rows){
  const list=Array.isArray(rows)?rows:[],now=Date.now();
@@ -1161,11 +1175,11 @@ function renderBookingCounters(){
  el.innerHTML=
   counterCard(b.length,'إجمالي الحجوزات'+(sv?' — '+sv:''),true)+
   counterCard(c(x=>x.booking_date===today&&x.status!=='ملغي'),'حجوزات النهاردة')+
-  (isAdmin()?counterCard(c(x=>x.service==='تحديث ملف'),'🔄 حجز تحديث ملف')+counterCard(c(x=>x.service==='خدمة عملاء'),'🛎️ حجز خدمة عملاء'):'')+
-  counterCard(c(x=>x.status==='محجوز'),'محجوز')+
-  counterCard(c(x=>x.status==='حضر'),'حضر')+
-  counterCard(c(x=>x.status==='لم يحضر'),'لم يحضر')+
-  counterCard(c(x=>x.status==='ملغي'),'ملغي');
+  (isAdmin()?counterCard(c(x=>x.booking_date===today&&x.service==='تحديث ملف'),'🔄 تحديث ملف النهاردة')+counterCard(c(x=>x.booking_date===today&&x.service==='خدمة عملاء'),'🛎️ خدمة عملاء النهاردة'):'')+
+  counterCard(c(x=>x.booking_date===today&&x.status==='محجوز'),'محجوز النهاردة')+
+  counterCard(c(x=>x.booking_date===today&&x.status==='حضر'),'حضر النهاردة')+
+  counterCard(c(x=>x.booking_date===today&&x.status==='لم يحضر'),'لم يحضر النهاردة')+
+  counterCard(c(x=>x.booking_date===today&&x.status==='ملغي'),'ملغي النهاردة');
 }
 function renderStaffList(){
  const showList=showAllFiles&&isAdmin()||fileSearchDone;
