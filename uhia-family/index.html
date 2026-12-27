@@ -19,8 +19,7 @@ input,select,textarea{width:100%;padding:13px;border:2px solid #cfe3e6;border-ra
 .btn.alt{background:#fff;color:#0b6e7d;border:2px solid #0b6e7d}
 .btn.small{display:inline-block;width:auto;padding:8px 16px;font-size:14px;margin:4px 2px}
 .btn.red{background:#c0392b}.btn.green{background:#1e9e62}.btn.amber{background:#e67e22}.btn.grey{background:#7a8a8e}
-.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{flex:1;padding:13px;border-radius:12px;border:2px solid #0b6e7d;background:#fff;color:#0b6e7d;font-family:Cairo;font-weight:900;cursor:pointer}
-.tabs button.on{background:#0b6e7d;color:#fff}
+.entry{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}.entry button{padding:34px 10px;border-radius:18px;border:3px solid #0b6e7d;background:#f2fafb;color:#0b6e7d;font-family:Cairo;font-weight:900;font-size:24px;cursor:pointer}.entry button span{display:block;font-size:15px;font-weight:700;margin-top:6px;color:#3d6b72}.entry button:active{background:#0b6e7d;color:#fff}
 .msg{padding:13px;border-radius:12px;margin:12px 0;font-weight:700;display:none}
 .msg.err{background:#fdecea;color:#922}.msg.ok{background:#e8f8f0;color:#176}.msg.info{background:#e8f4f8;color:#0b6e7d}
 .badge{display:inline-block;padding:3px 14px;border-radius:999px;font-weight:900;font-size:14px}
@@ -54,23 +53,34 @@ footer{text-align:center;padding:22px;color:#6a858b}
 <!-- الدخول -->
 <section id="viewAuth">
  <div class="card">
-  <div class="tabs">
-   <button id="tabFam" class="on" onclick="authTab('fam')">👨‍👩‍👧 رب أسرة</button>
-   <button id="tabStaff" onclick="authTab('staff')">🧑‍💼 موظف</button>
+  <h2 style="text-align:center">اختر نوع الدخول</h2>
+  <div class="entry">
+   <button onclick="show('viewRegister')">👨‍👩‍👧 رب الأسرة<span>تسجيل ملف الأسرة مباشرة</span></button>
+   <button onclick="show('viewStaffLogin')">🧑‍💼 موظف<span>دخول الموظفين للمراجعة</span></button>
   </div>
-  <div id="famLogin">
-   <h2>دخول رب الأسرة</h2>
-   <label>رقم الموبايل</label><input id="flPhone" inputmode="tel" placeholder="01xxxxxxxxx">
-   <label>كلمة السر</label><input id="flPass" type="password">
-   <button class="btn" onclick="familyLogin()">دخول</button>
-   <button class="btn alt" onclick="show('viewRegister')">أول مرة؟ سجّل أسرتك من هنا</button>
-  </div>
-  <div id="staffLogin" class="hidden">
-   <h2>دخول الموظفين</h2>
-   <label>اسم المستخدم</label><input id="slUser">
-   <label>كلمة السر</label><input id="slPass" type="password">
-   <button class="btn" onclick="staffLogin()">دخول</button>
-  </div>
+ </div>
+</section>
+
+<!-- دخول الموظف -->
+<section id="viewStaffLogin" class="hidden">
+ <div class="card">
+  <h2>دخول الموظفين</h2>
+  <label>اسم المستخدم</label><input id="slUser">
+  <label>كلمة السر</label><input id="slPass" type="password">
+  <button class="btn" onclick="staffLogin()">دخول</button>
+  <button class="btn alt" onclick="show('viewAuth')">رجوع</button>
+ </div>
+</section>
+
+<!-- متابعة ملف الأسرة -->
+<section id="viewLookup" class="hidden">
+ <div class="card">
+  <h2>متابعة ملفي</h2>
+  <p>اكتب الرقم القومي لرب الأسرة ورقم التليفون اللي سجلت بيه عشان تشوف حالة ملفك وتضيف تحديثات.</p>
+  <label>الرقم القومي (14 رقم)</label><input id="lkNid" inputmode="numeric" maxlength="14">
+  <label>رقم التليفون</label><input id="lkPhone" inputmode="tel" placeholder="01xxxxxxxxx">
+  <button class="btn" onclick="familyLookup()">عرض ملفي</button>
+  <button class="btn alt" onclick="show('viewAuth')">رجوع</button>
  </div>
 </section>
 
@@ -78,12 +88,12 @@ footer{text-align:center;padding:22px;color:#6a858b}
 <section id="viewRegister" class="hidden">
  <div class="card">
   <h2>تسجيل ملف أسرة جديد</h2>
+  <button class="btn alt" onclick="show('viewLookup')">سجلت قبل كده؟ متابعة ملفي</button>
   <label>رب الأسرة</label>
   <select id="rGender" onchange="genderChanged()"><option value="زوج">الزوج</option><option value="زوجة">الزوجة</option></select>
   <label>اسم رب الأسرة بالكامل</label><input id="rName">
   <label>الرقم القومي (14 رقم)</label><input id="rNid" inputmode="numeric" maxlength="14">
-  <label>رقم الموبايل</label><input id="rPhone" inputmode="tel">
-  <label>كلمة السر</label><input id="rPass" type="password">
+  <label>رقم التليفون (للتواصل)</label><input id="rPhone" inputmode="tel" placeholder="01xxxxxxxxx">
   <label>صورة بطاقة رب الأسرة (الوش)</label><input type="file" accept="image/*" id="rIdFront" onchange="slotFile('id_front',this)">
   <div id="prev_id_front"></div>
   <label>صورة بطاقة رب الأسرة (الضهر) — السيستم هيقرأ الحالة الاجتماعية منها</label>
@@ -132,7 +142,7 @@ footer{text-align:center;padding:22px;color:#6a858b}
   <label>الصورة</label><input type="file" accept="image/*" id="fdFile">
   <button class="btn alt" onclick="familyAddDoc()">رفع المستند</button>
  </div>
- <button class="btn grey" onclick="logout()">تسجيل خروج</button>
+ <button class="btn grey" onclick="logout()">رجوع للصفحة الرئيسية</button>
 </section>
 
 <!-- لوحة الموظف -->
@@ -183,7 +193,7 @@ const KEY='sb_publishable_v7OQ0tLm4Ey_6VJfilQspw_MvqquJ6C';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function msg(t,kind='info'){const m=$('topMsg');m.textContent=t;m.className='msg '+kind;m.style.display=t?'block':'none';if(t)window.scrollTo({top:0,behavior:'smooth'})}
-function show(id){['viewAuth','viewRegister','viewFamily','viewStaff','viewFile'].forEach(v=>$(v).classList.toggle('hidden',v!==id))}
+function show(id){['viewAuth','viewStaffLogin','viewLookup','viewRegister','viewFamily','viewStaff','viewFile'].forEach(v=>$(v).classList.toggle('hidden',v!==id))}
 async function api(path,opts={}){
  const r=await fetch(SB+'/rest/v1/'+path,{...opts,headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',Prefer:'return=representation',...(opts.headers||{})}});
  const txt=await r.text();let data=null;try{data=JSON.parse(txt)}catch(e){}
@@ -193,7 +203,7 @@ async function api(path,opts={}){
 function friendly(e){
  const s=String(e.message||e);
  if(/does not exist|relation|schema cache|404/.test(s))return 'السيستم لسه بيجهّز: جداول قاعدة البيانات مش موجودة. المدير لازم يشغّل كود الإعداد (setup.sql) مرة واحدة في Supabase وبعدين الموقع يشتغل.';
- if(/duplicate|unique/.test(s))return 'الرقم القومي أو رقم الموبايل ده متسجل قبل كده.';
+ if(/duplicate|unique/.test(s))return 'الرقم القومي ده متسجل قبل كده. لو سجلت أسرتك قبل كده استخدم «متابعة ملفي» بالرقم القومي ورقم التليفون.';
  return 'حصلت مشكلة: '+s;
 }
 /* SHA-256 */
@@ -289,33 +299,29 @@ function renderDraftMembers(){
  <button class="btn small red" onclick="draftMembers.splice(${i},1);renderDraftMembers();renderSlots()">حذف</button></div>`).join('')||'<p>لسه مضفتش أفراد.</p>';
 }
 async function submitFamily(){
- const name=$('rName').value.trim(),nid=$('rNid').value.trim(),phone=$('rPhone').value.trim(),pass=$('rPass').value;
- if(!name||nid.length!==14||!phone||pass.length<4)return msg('اتأكد من الاسم والرقم القومي (14 رقم) والموبايل وكلمة السر (4 حروف على الأقل)','err');
+ const name=$('rName').value.trim(),nid=$('rNid').value.trim(),phone=$('rPhone').value.trim();
+ if(!name||nid.length!==14||!phone)return msg('اتأكد من الاسم والرقم القومي (14 رقم) ورقم التليفون','err');
  const slots=docSlots($('rGender').value,$('rStatus').value,draftMembers);
  const missing=slots.filter(d=>d.req&&!draftDocs[d.key]);
  if(missing.length)return msg('لسه ناقص مستندات مطلوبة: '+missing.map(d=>d.label).join('، '),'err');
  $('submitBtn').disabled=true;msg('⏳ بيتم إرسال الملف...');
  try{
-  const s=salt();
-  const fam=(await api('uhia_families',{method:'POST',body:JSON.stringify({head_name:name,head_gender:$('rGender').value,marital_status:$('rStatus').value,national_id:nid,phone,salt:s,password_hash:hashPw(pass,s)})}))[0];
+  const fam=(await api('uhia_families',{method:'POST',body:JSON.stringify({head_name:name,head_gender:$('rGender').value,marital_status:$('rStatus').value,national_id:nid,phone})}))[0];
   if(draftMembers.length)await api('uhia_members',{method:'POST',body:JSON.stringify(draftMembers.map(m=>({...m,family_id:fam.id})))});
   const docs=slots.filter(d=>draftDocs[d.key]).map(d=>({family_id:fam.id,doc_type:d.key,label:d.label,image_data:draftDocs[d.key],uploaded_by:'الأسرة'}));
   if(docs.length)await api('uhia_documents',{method:'POST',body:JSON.stringify(docs)});
-  localStorage.setItem('uhia_family',fam.id);
   msg('✅ تم إرسال ملف الأسرة بنجاح، وهو دلوقتي قيد المراجعة.','ok');
   loadFamily(fam.id);
  }catch(e){msg(friendly(e),'err')}finally{$('submitBtn').disabled=false}
 }
 /* دخول */
-function authTab(t){
- $('tabFam').classList.toggle('on',t==='fam');$('tabStaff').classList.toggle('on',t==='staff');
- $('famLogin').classList.toggle('hidden',t!=='fam');$('staffLogin').classList.toggle('hidden',t!=='staff');
-}
-async function familyLogin(){
+async function familyLookup(){
+ const nid=$('lkNid').value.trim(),phone=$('lkPhone').value.trim();
+ if(nid.length!==14||!phone)return msg('اكتب الرقم القومي (14 رقم) ورقم التليفون اللي سجلت بيه','err');
  try{
-  const rows=await api('uhia_families?phone=eq.'+encodeURIComponent($('flPhone').value.trim())+'&select=*');
-  if(!rows.length||hashPw($('flPass').value,rows[0].salt)!==rows[0].password_hash)return msg('رقم الموبايل أو كلمة السر غلط','err');
-  localStorage.setItem('uhia_family',rows[0].id);msg('');loadFamily(rows[0].id);
+  const rows=await api('uhia_families?national_id=eq.'+encodeURIComponent(nid)+'&phone=eq.'+encodeURIComponent(phone)+'&select=*');
+  if(!rows.length)return msg('مفيش ملف بالرقم القومي ورقم التليفون دول. اتأكد منهم، ولو لسه مسجلتش اختار «رب الأسرة» وسجّل أسرتك.','err');
+  msg('');loadFamily(rows[0].id);
  }catch(e){msg(friendly(e),'err')}
 }
 let me=null,myFamily=null,allFamilies=[],curFile=null,curFilter='الكل';
@@ -327,7 +333,7 @@ async function staffLogin(){
   me=rows[0];localStorage.setItem('uhia_staff',me.id);msg('');loadStaff();
  }catch(e){msg(friendly(e),'err')}
 }
-function logout(){localStorage.removeItem('uhia_family');localStorage.removeItem('uhia_staff');me=null;myFamily=null;show('viewAuth');msg('')}
+function logout(){localStorage.removeItem('uhia_staff');me=null;myFamily=null;show('viewAuth');msg('')}
 const stBadge=s=>`<span class="badge ${s==='مقبول'?'st-ok':s==='مرفوض'?'st-no':s==='يحتاج استكمال'?'st-need':'st-review'}">${esc(s)}</span>`;
 /* لوحة الأسرة */
 async function loadFamily(id){
@@ -459,8 +465,7 @@ async function toggleStaff(id,active){
 /* بدء */
 genderChanged();renderDraftMembers();
 (async()=>{
- const fid=localStorage.getItem('uhia_family'),sid=localStorage.getItem('uhia_staff');
+ const sid=localStorage.getItem('uhia_staff');
  if(sid){try{const rows=await api('uhia_staff?id=eq.'+sid+'&select=*');if(rows.length&&rows[0].active){me=rows[0];return loadStaff()}}catch(e){}}
- if(fid)loadFamily(fid);
 })();
 </script></body></html>
