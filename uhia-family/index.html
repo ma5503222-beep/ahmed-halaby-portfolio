@@ -349,7 +349,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <div class="row">
    <div><label>اسم المنشأة <span class="req">*</span></label><input id="facName" placeholder="اسم الوحدة / المركز / المستشفى"></div>
    <div><label>النوع</label><select id="facCategory" onchange="facCategoryChanged()"><option>وحدة طب أسرة</option><option>مركز تكنولوجي</option><option>فرع رئيسي</option><option>مستشفى</option></select></div>
-   <div><label>سعة الميعاد الواحد</label><input id="facCapacity" type="number" min="1" max="200" value="10"></div>
+   <div><label>عدد الموظفين اللي بيخدموا الخدمة (سعة الميعاد)</label><input id="facCapacity" type="number" min="1" max="200" value="1"><small class="sub">كل موظف بيخدم منتفع واحد كل 10 دقايق. الوحدة فيها موظف واحد، والمركز التكنولوجي أكتر من واحد — عدّل الرقم على قد الموظفين الفعليين.</small></div>
   </div>
   <label>الخدمات اللي بتقدمها</label>
   <div class="checkRow">
@@ -1321,7 +1321,8 @@ async function toggleStaff(id,active){
  catch(e){msg(friendly(e),'err')}
 }
 /* ===== الحجز: تحديث ملف / خدمة عملاء ===== */
-const SLOT_START=9,SLOT_END=15,SLOT_STEP_MIN=10,DEFAULT_CAPACITY=10,BOOKING_DAYS=14;
+const SLOT_START=9,SLOT_END=15,SLOT_STEP_MIN=10,DEFAULT_CAPACITY=1,BOOKING_DAYS=14;
+const CATEGORY_CAPACITY={'وحدة طب أسرة':1,'مستشفى':1,'فرع رئيسي':1,'مركز تكنولوجي':3};
 const SERVICE_CATS={'تحديث ملف':['وحدة طب أسرة','مركز تكنولوجي','فرع رئيسي'],'خدمة عملاء':['مستشفى','فرع رئيسي']};
 const DAY_NAMES=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 let facilitiesCache=null,facilitiesMissing=false,allBookings=[],curStaffTab='files';
@@ -1559,6 +1560,7 @@ function facCategoryChanged(){
  const c=$('facCategory').value;
  $('facSvcUpdate').checked=SERVICE_CATS['تحديث ملف'].includes(c);
  $('facSvcService').checked=SERVICE_CATS['خدمة عملاء'].includes(c);
+ if(!$('facId').value)$('facCapacity').value=CATEGORY_CAPACITY[c]||DEFAULT_CAPACITY;
 }
 function renderFacDays(selected){
  const sel=selected?String(selected).split(',').map(Number):[0,1,2,3,4,5,6];
