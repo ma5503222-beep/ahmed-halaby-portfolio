@@ -368,7 +368,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <div><label>اسم المستخدم</label><input id="nsUser"></div>
   <div><label>كلمة السر</label><input id="nsPass"></div>
   <div><label>نوع الشغل (الدور)</label><select id="nsRole"><option value="تحديث ملف">موظف تحديث ملف</option><option value="خدمة عملاء">موظف خدمة عملاء</option></select></div></div>
-  <p class="sub">موظف تحديث الملف يشوف ملفات الأسر وحجوزات تحديث الملف بس. موظف خدمة العملاء يشوف حجوزات خدمة العملاء بس، من غير ملفات الأسر ومستنداتها.</p>
+  <p class="sub">موظف تحديث الملف يشوف حجوزات تحديث الملف بس، وموظف خدمة العملاء يشوف حجوزات خدمة العملاء بس. وملف الأسرة كامل مفتوح للاتنين.</p>
   <button class="btn alt" onclick="createStaff()">➕ إنشاء حساب موظف</button>
  </div>
  <button class="btn grey" onclick="logout()">تسجيل خروج</button>
@@ -998,11 +998,11 @@ async function submitFamily(){
 /* ===== متابعة الأسرة والموظف ===== */
 const DOC_LABELS={id_front:'بطاقة (الوش)',id_back:'بطاقة (الضهر)',birth_cert:'شهادة ميلاد',marriage_cert:'قسيمة زواج كمبيوتر',wife_death:'شهادة وفاة الزوجة',husband_death:'شهادة وفاة الزوج',divorce_cert:'قسيمة طلاق كمبيوتر مميكنة',custody:'حكم حضانة / عقد تسوية منازعات',abandon_report:'محضر هجر',abandon_ruling:'حكم إثبات هجر',salary:'مفردات مرتب حكومي',insurance_print:'برنت تأميني (مؤمّن عليه)',not_insured:'برنت غير مؤمّن عليه',takaful:'إفادة تكافل وكرامة',takaful_visa:'فيزا قبض تكافل أو كرامة',child_death:'شهادة وفاة ابن متوفي',insurance_card_front:'كارت التأمين الصحي (الوش)',insurance_card_back:'كارت التأمين الصحي (الضهر)',other:'مستند إضافي'};
 let me=null,myFamily=null,allFamilies=[],curFile=null,curFilter='الكل',curMembers=[],curDocs=[];
-/* فصل شغل الموظفين: تحديث ملف غير خدمة عملاء، والمدير يشوف الكل */
+/* فصل الحجوزات بس: تحديث ملف غير خدمة عملاء، لكن ملف الأسرة كامل للاتنين، والمدير يشوف الكل */
 function staffRole(s){s=s||me;if(!s)return '';if(s.is_admin||s.role==='مدير')return 'مدير';return s.role==='خدمة عملاء'?'خدمة عملاء':'تحديث ملف'}
 function roleLabel(s){const r=staffRole(s);return r==='مدير'?'المدير':r==='خدمة عملاء'?'موظف خدمة عملاء':'موظف تحديث ملف'}
 function isAdmin(){return staffRole()==='مدير'}
-function canSeeFiles(){return isAdmin()||staffRole()==='تحديث ملف'}
+function canSeeFiles(){return !!me} /* كل موظف يفتح ملف الأسرة كامل */
 function myService(){return isAdmin()?null:staffRole()}
 function visibleBookings(){const sv=myService();return sv?allBookings.filter(b=>b.service===sv):allBookings}
 function applyRoleUI(){
@@ -1010,8 +1010,8 @@ function applyRoleUI(){
  const r=staffRole();
  $('staffRoleHeader').textContent='أهلًا '+me.name+' — '+roleLabel();
  $('staffRoleSub').textContent=r==='مدير'?'حساب المدير: ملفات الأسر وحجوزات تحديث الملف وخدمة العملاء والمنشآت وحسابات الموظفين.'
-  :r==='خدمة عملاء'?'شغلك: حجوزات خدمة العملاء بس (المستشفيات والفرع الرئيسي)، وتسجيل حضور المنتفعين.'
-  :'شغلك: مراجعة ملفات الأسر وحجوزات تحديث الملف بس (وحدات طب الأسرة والمراكز التكنولوجية والفرع الرئيسي).';
+  :r==='خدمة عملاء'?'شغلك: حجوزات خدمة العملاء بس (المستشفيات والفرع الرئيسي)، وتسجيل حضور المنتفعين. وملفات الأسر تقدر تفتحها كاملة.'
+  :'شغلك: مراجعة ملفات الأسر وحجوزات تحديث الملف بس (وحدات طب الأسرة والمراكز التكنولوجية والفرع الرئيسي). وملف الأسرة كامل قدامك.';
  $('tabFiles').classList.toggle('hidden',!canSeeFiles());
  $('tabFacilities').classList.toggle('hidden',!isAdmin());
  const sv=myService();
