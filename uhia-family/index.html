@@ -221,7 +221,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
    <button class="btn alt" id="backBtn" onclick="wizardBack()">⬅ السابق</button>
    <button class="btn" id="nextBtn" onclick="wizardNext()">التالي ➜</button>
   </div>
-  <button class="btn grey" onclick="show('viewAuth')">رجوع للصفحة الرئيسية</button>
+  <button class="btn grey" onclick="backToMain()">رجوع للصفحة الرئيسية</button>
  </div>
 </section>
 
@@ -325,9 +325,21 @@ const PROF={gov:'وظيفة حكومية',private:'قطاع خاص (مؤمّن �
 let step=1,draftMembers=[],docs={};
 let head={expiry:'',expiryState:'',prof:'',profDetected:'',profManual:false};
 let headStatusManual=false;
-let uidC=0;
+let uidC=0,wizardGen=0;
 const STEP_NAMES=['رب الأسرة','الحالة الاجتماعية','أفراد الأسرة','حالة الدخل','مراجعة وإرسال'];
-function startRegister(){show('viewRegister');gotoStep(step);preloadOcr()}
+function resetWizard(){
+ wizardGen++;
+ step=1;draftMembers=[];docs={};
+ head={expiry:'',expiryState:'',prof:'',profDetected:'',profManual:false};
+ headStatusManual=false;
+ ['rName','rNid','rPhone','mName','mNid','mBirth','mAge'].forEach(id=>{if($(id))$(id).value=''});
+ $('rGender').value='زوج';$('mRel').selectedIndex=0;
+ $('incomeSlots').innerHTML='';$('extraSlots').innerHTML='';$('reviewBox').innerHTML='';
+ renderHeadSlots();genderChanged();renderDraftMembers();renderCustody();
+ gotoStep(1);
+}
+function startRegister(){resetWizard();show('viewRegister');preloadOcr()}
+function backToMain(){resetWizard();show('viewAuth');msg('')}
 function genderChanged(){
  const g=$('rGender').value,cur=$('rStatus').value;
  $('rStatus').innerHTML=STATUS[g].map(s=>`<option>${s}</option>`).join('');
@@ -526,7 +538,9 @@ function slotHTML(key,label,req,note,handler){
 }
 async function docFile(key,input,label,type,memberTemp){
  if(!input.files[0])return null;
+ const gen=wizardGen;
  const img=await compress(input.files[0]);
+ if(gen!==wizardGen)return null;
  let lbl=label||key;
  if(lbl.includes('{name}')){const mm=draftMembers.find(x=>x.temp===memberTemp);lbl=lbl.replace('{name}',mm?mm.name:($('rName').value.trim()||'رب الأسرة'))}
  docs[key]={img,label:lbl,type:type||key,memberTemp:memberTemp||null};
@@ -592,6 +606,7 @@ function manualExpiry(personKey,val){
 }
 /* ضهر البطاقة: تاريخ الانتهاء + حالة اجتماعية + مهنة (قراءة واحدة) */
 async function idBackFile(personKey,input,label,memberTemp){
+ const gen=wizardGen;
  const key=personKey+'_id_back';
  const img=await docFile(key,input,label,'id_back',memberTemp);
  if(!img)return;
@@ -602,7 +617,8 @@ async function idBackFile(personKey,input,label,memberTemp){
  setNote(key,'⏳ السيستم بيقرأ ضهر البطاقة...');
  try{
   const ocrRes=await ocrIdBack(input.files[0],img,personKey==='head',
-   (i,n)=>setNote(key,'⏳ السيستم بيقرأ ضهر البطاقة... (محاولة '+i+' من '+n+')'));
+   (i,n)=>{if(gen===wizardGen)setNote(key,'⏳ السيستم بيقرأ ضهر البطاقة... (محاولة '+i+' من '+n+')')});
+  if(gen!==wizardGen)return;
   const t=ocrRes.all;
   const prof=detectProfession(t);
   if(prof&&!person.profManual){person.prof=prof;person.profDetected=prof}
@@ -831,6 +847,7 @@ async function submitFamily(){
   });
   if(rows.length)await api('uhia_documents',{method:'POST',body:JSON.stringify(rows)});
   msg('✅ تم إرسال ملف الأسرة بنجاح، وهو دلوقتي قيد المراجعة.','ok');
+  resetWizard();
   loadFamily(fam.id);
  }catch(e){msg(friendly(e),'err')}finally{$('submitBtn').disabled=false}
 }
@@ -855,7 +872,7 @@ async function staffLogin(){
   me=rows[0];localStorage.setItem('uhia_staff',me.id);msg('');loadStaff();
  }catch(e){msg(friendly(e),'err')}
 }
-function logout(){localStorage.removeItem('uhia_staff');me=null;myFamily=null;show('viewAuth');msg('')}
+function logout(){localStorage.removeItem('uhia_staff');me=null;myFamily=null;resetWizard();['lkNid','lkPhone','fmName','fmAge'].forEach(id=>{if($(id))$(id).value=''});if($('fdFile'))$('fdFile').value='';show('viewAuth');msg('')}
 async function loadFamily(id){
  try{
   myFamily=(await api('uhia_families?id=eq.'+id+'&select=*'))[0];
