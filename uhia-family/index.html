@@ -279,6 +279,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
    <select id="bkFacility" onchange="bookingFacilityChanged()"></select>
    <label>اليوم <span class="req">*</span></label>
    <select id="bkDate" onchange="loadBookingSlots()"></select>
+   <p class="sub" style="margin-top:6px">الحجز متاح لحد 14 يوم قدام، حسب أيام عمل المنشأة.</p>
    <label>الميعاد <span class="req">*</span></label>
    <div class="slotGrid" id="bkSlots"><p class="sub">اختار الخدمة والمكان واليوم الأول.</p></div>
    <button class="btn gold" id="bkConfirmBtn" onclick="confirmBooking()">✅ تأكيد الحجز</button>
@@ -1472,10 +1473,22 @@ function slotTimes(fac){
   out.push(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));
  return out;
 }
+function bookingDateBounds(now=new Date()){
+ const min=new Date(now);min.setHours(0,0,0,0);
+ const max=new Date(min);max.setDate(min.getDate()+BOOKING_DAYS);
+ return {min:fmtDate(min),max:fmtDate(max)};
+}
+function isBookingDateAllowed(date,fac){
+ const {min,max}=bookingDateBounds();
+ if(!date||date<min||date>max)return false;
+ const days=fac&&fac.working_days?String(fac.working_days).split(',').map(Number):[0,1,2,3,4,5,6];
+ const d=new Date(date+'T00:00:00');
+ return !isNaN(d)&&days.includes(d.getDay());
+}
 function bookingDates(fac){
  const days=fac&&fac.working_days?String(fac.working_days).split(',').map(Number):[0,1,2,3,4,5,6];
  const out=[],today=new Date();today.setHours(0,0,0,0);
- for(let i=0;i<BOOKING_DAYS;i++){
+ for(let i=0;i<=BOOKING_DAYS;i++){
   const d=new Date(today);d.setDate(today.getDate()+i);
   if(days.includes(d.getDay()))out.push(d);
  }
@@ -1549,6 +1562,7 @@ async function loadBookingSlots(){
  try{
   const facs=await loadFacilities();
   const fac=facs.find(f=>f.id===bk.facilityId);
+  if(!isBookingDateAllowed(bk.date,fac)){$('bkSlots').innerHTML='<p class="slotsNotice">الحجز متاح لحد 14 يوم قدام بس، وفي أيام عمل المنشأة. اختار يوم تاني.</p>';return}
   const cap=(fac&&fac.capacity)||DEFAULT_CAPACITY;
   const counts=await slotCounts(bk.facilityId,bk.date,bk.service);
   const now=new Date(),isToday=bk.date===fmtDate(now);
@@ -1582,6 +1596,7 @@ async function confirmBooking(){
   const facs=await loadFacilities(true);
   const fac=facs.find(f=>f.id===bk.facilityId);
   if(!fac||!fac.active)throw new Error('المنشأة دي مش متاحة للحجز دلوقتي، اختار منشأة تانية');
+  if(!isBookingDateAllowed(bk.date,fac)){msg('الحجز متاح لحد 14 يوم قدام بس، وفي أيام عمل المنشأة. اختار يوم تاني.','err');bookingFacilityChanged();return}
   const cap=fac.capacity||DEFAULT_CAPACITY;
   const counts=await slotCounts(bk.facilityId,bk.date,bk.service);
   if((counts[bk.time]||0)>=cap){msg('الميعاد ده اكتمل لسه دلوقتي، اختار ميعاد تاني','err');loadBookingSlots();return}
