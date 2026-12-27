@@ -102,6 +102,20 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
 .verifyCheck.disabled{opacity:.55;cursor:not-allowed}
 #approveBtn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .presetRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tabs{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{flex:1;min-width:120px;padding:13px;border-radius:14px;border:2px solid var(--line);background:#fff;font-family:Cairo;font-weight:900;font-size:16px;color:var(--navy);cursor:pointer}
+.tabs button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.slotGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:9px;margin-top:8px}
+.timeBtn{padding:13px 6px;border:2px solid var(--line);border-radius:13px;background:#fff;font-family:Cairo;font-weight:900;font-size:16px;color:var(--navy);cursor:pointer}
+.timeBtn.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.timeBtn:disabled{opacity:.42;cursor:not-allowed;text-decoration:line-through}
+.timeBtn small{display:block;font-size:11.5px;font-weight:700}
+.bookCard{border:1.5px solid var(--line);border-radius:16px;padding:15px;margin:11px 0;background:linear-gradient(180deg,#fff,#f8fbfb);line-height:1.95}
+.refCode{font-weight:900;color:var(--teal);direction:ltr;display:inline-block}
+.checkRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.checkRow label{margin:0;border:2px solid var(--line);border-radius:999px;padding:8px 15px;cursor:pointer;background:#fff}
+.checkRow label:has(input:checked){border-color:var(--teal);background:#eef7f8}
+.checkRow input{width:auto}
 @media(max-width:700px){.verifyGrid{grid-template-columns:1fr}}
 @media(max-width:560px){.entry{grid-template-columns:1fr}.radioCards{grid-template-columns:1fr}.stepDot{font-size:10.5px}.card{padding:17px}}
 </style></head><body>
@@ -121,6 +135,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
    <button onclick="startRegister()"><span class="ic">👨‍👩‍👧</span>رب الأسرة<span>تسجيل ملف الأسرة مباشرة<br>من غير إيميل ولا كلمة سر</span></button>
    <button onclick="show('viewStaffLogin')"><span class="ic">🧑‍💼</span>موظف<span>دخول الموظفين<br>لمراجعة ملفات الأسر</span></button>
   </div>
+  <button class="btn gold" onclick="startBooking()">📅 حجز موعد<span style="display:block;font-size:14px;font-weight:700">تحديث ملف أو خدمة عملاء — للي سجّل ملف أسرته قبل كده</span></button>
  </div>
 </section>
 
@@ -165,9 +180,15 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
    <label>اسم رب الأسرة بالكامل <span class="req">*</span></label><input id="rName">
    <label>الرقم القومي (14 رقم) <span class="req">*</span></label><input id="rNid" inputmode="numeric" maxlength="14">
    <label>رقم التليفون (للتواصل) <span class="req">*</span></label><input id="rPhone" inputmode="tel" placeholder="01xxxxxxxxx">
+   <label>الوحدة التابع ليها <span class="req">*</span></label>
+   <select id="rUnit" onchange="unitChanged()"><option value="">— اختر الوحدة —</option><option value="__other">أخرى (اكتب اسم الوحدة)</option></select>
+   <div id="unitOtherWrap" class="hidden"><label>اسم الوحدة التابع ليها <span class="req">*</span></label><input id="rUnitOther" placeholder="اكتب اسم وحدة طب الأسرة التابع ليها"></div>
    <div id="headFrontSlot"></div>
    <div id="headBackSlot"></div>
    <div class="msg info" id="headOcrMsg"></div>
+   <h3>كارت التأمين الصحي</h3>
+   <div id="insCardFrontSlot"></div>
+   <div id="insCardBackSlot"></div>
   </div>
 
   <!-- خطوة 2 -->
@@ -225,8 +246,40 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
  </div>
 </section>
 
+<section id="viewBooking" class="hidden">
+ <div class="card">
+  <h2>حجز <span class="gold">موعد</span></h2>
+  <p class="sub">الحجز للي سجّل ملف أسرته قبل كده. اكتب الرقم القومي ورقم التليفون اللي سجلت بيهم، واختار الخدمة والمكان والميعاد.</p>
+  <div id="bkIdentify">
+   <label>الرقم القومي لرب الأسرة (14 رقم)</label><input id="bkNid" inputmode="numeric" maxlength="14">
+   <label>رقم التليفون</label><input id="bkPhone" inputmode="tel" placeholder="01xxxxxxxxx">
+   <button class="btn" onclick="bookingIdentify()">متابعة الحجز</button>
+  </div>
+  <div id="bkForm" class="hidden">
+   <div class="reviewBox" id="bkFamilyInfo"></div>
+   <label>نوع الخدمة <span class="req">*</span></label>
+   <div class="chipRow" id="bkServiceChips"></div>
+   <label>المكان <span class="req">*</span></label>
+   <select id="bkCategory" onchange="bookingCategoryChanged()"></select>
+   <label>المنشأة <span class="req">*</span></label>
+   <select id="bkFacility" onchange="bookingFacilityChanged()"></select>
+   <label>اليوم <span class="req">*</span></label>
+   <select id="bkDate" onchange="loadBookingSlots()"></select>
+   <label>الميعاد <span class="req">*</span></label>
+   <div class="slotGrid" id="bkSlots"><p class="sub">اختار الخدمة والمكان واليوم الأول.</p></div>
+   <button class="btn gold" id="bkConfirmBtn" onclick="confirmBooking()">✅ تأكيد الحجز</button>
+  </div>
+  <button class="btn grey" onclick="backToMain()">رجوع للصفحة الرئيسية</button>
+ </div>
+ <div class="card hidden" id="bkMineCard">
+  <h2>حجوزاتي</h2>
+  <div id="bkMine"></div>
+ </div>
+</section>
+
 <section id="viewFamily" class="hidden">
  <div class="card" id="familyInfo"></div>
+ <button class="btn gold" onclick="startBooking(myFamily)">📅 حجز موعد (تحديث ملف / خدمة عملاء)</button>
  <div class="card"><h2>أفراد الأسرة</h2><div id="familyMembers"></div>
   <h3>إضافة فرد</h3>
   <div class="row"><div><label>الاسم</label><input id="fmName"></div>
@@ -244,12 +297,50 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
 </section>
 
 <section id="viewStaff" class="hidden">
- <div class="card">
+ <div class="tabs">
+  <button id="tabFiles" class="on" onclick="staffTab('files')">📁 ملفات الأسر</button>
+  <button id="tabBookings" onclick="staffTab('bookings')">📅 الحجوزات</button>
+  <button id="tabFacilities" onclick="staffTab('facilities')">🏥 المنشآت</button>
+ </div>
+ <div class="card" id="staffFilesCard">
   <h2 id="staffTitle">ملفات الأسر</h2>
   <div class="chips" id="statusChips"></div>
   <label>بحث بالاسم أو الرقم القومي أو الموبايل</label>
   <input id="searchBox" oninput="renderStaffList()">
   <div id="staffList" style="margin-top:14px"></div>
+ </div>
+ <div class="card hidden" id="staffBookingsCard">
+  <h2>حجوزات <span class="gold">المواعيد</span></h2>
+  <div class="row">
+   <div><label>الخدمة</label><select id="bfService" onchange="renderStaffBookings()"><option>الكل</option><option>تحديث ملف</option><option>خدمة عملاء</option></select></div>
+   <div><label>المنشأة</label><select id="bfFacility" onchange="renderStaffBookings()"><option value="">الكل</option></select></div>
+   <div><label>اليوم</label><input type="date" id="bfDate" onchange="renderStaffBookings()"></div>
+   <div><label>الحالة</label><select id="bfStatus" onchange="renderStaffBookings()"><option>الكل</option><option>محجوز</option><option>حضر</option><option>لم يحضر</option><option>ملغي</option></select></div>
+  </div>
+  <label>بحث بالاسم أو الرقم القومي أو الموبايل أو رقم الحجز</label>
+  <input id="bfSearch" oninput="renderStaffBookings()">
+  <div id="staffBookingsList" style="margin-top:14px"></div>
+ </div>
+ <div class="card hidden" id="staffFacilitiesCard">
+  <h2>إدارة <span class="gold">المنشآت</span></h2>
+  <p class="sub">ضيف وحدات طب الأسرة والمراكز التكنولوجية والمستشفيات بأسمائها الحقيقية. تحديث الملف بيكون في وحدات طب الأسرة والمراكز التكنولوجية والفرع الرئيسي، وخدمة العملاء في المستشفيات والفرع الرئيسي.</p>
+  <div id="facilitiesList"></div>
+  <h3 id="facFormTitle">➕ إضافة منشأة</h3>
+  <input type="hidden" id="facId">
+  <div class="row">
+   <div><label>اسم المنشأة <span class="req">*</span></label><input id="facName" placeholder="اسم الوحدة / المركز / المستشفى"></div>
+   <div><label>النوع</label><select id="facCategory" onchange="facCategoryChanged()"><option>وحدة طب أسرة</option><option>مركز تكنولوجي</option><option>فرع رئيسي</option><option>مستشفى</option></select></div>
+   <div><label>سعة الميعاد الواحد</label><input id="facCapacity" type="number" min="1" max="200" value="10"></div>
+  </div>
+  <label>الخدمات اللي بتقدمها</label>
+  <div class="checkRow">
+   <label><input type="checkbox" id="facSvcUpdate"> تحديث ملف</label>
+   <label><input type="checkbox" id="facSvcService"> خدمة عملاء</label>
+  </div>
+  <label>أيام العمل</label>
+  <div class="checkRow" id="facDays"></div>
+  <button class="btn alt" onclick="saveFacility()">💾 حفظ المنشأة</button>
+  <button class="btn grey hidden" id="facCancelEdit" onclick="resetFacilityForm()">إلغاء التعديل</button>
  </div>
  <div class="card hidden" id="adminCard">
   <h2>حسابات الموظفين (المدير)</h2>
@@ -300,7 +391,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function msg(t,kind='info'){const m=$('topMsg');m.textContent=t;m.className='msg '+kind;m.style.display=t?'block':'none';if(t)window.scrollTo({top:0,behavior:'smooth'})}
 function stepMsg(t,kind='err'){const m=$('stepMsg');m.textContent=t;m.className='msg '+kind;m.style.display=t?'block':'none';if(t)m.scrollIntoView({behavior:'smooth',block:'center'})}
-function show(id){['viewAuth','viewStaffLogin','viewLookup','viewRegister','viewFamily','viewStaff','viewFile'].forEach(v=>$(v).classList.toggle('hidden',v!==id));window.scrollTo({top:0,behavior:'smooth'})}
+function show(id){['viewAuth','viewStaffLogin','viewLookup','viewRegister','viewBooking','viewFamily','viewStaff','viewFile'].forEach(v=>$(v).classList.toggle('hidden',v!==id));window.scrollTo({top:0,behavior:'smooth'})}
 async function api(path,opts={}){
  const r=await fetch(SB+'/rest/v1/'+path,{...opts,headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',Prefer:'return=representation',...(opts.headers||{})}});
  const txt=await r.text();let data=null;try{data=JSON.parse(txt)}catch(e){}
@@ -309,7 +400,7 @@ async function api(path,opts={}){
 }
 function friendly(e){
  const s=String(e.message||e);
- if(/does not exist|relation|schema cache|404/.test(s))return 'السيستم لسه بيجهّز: جداول قاعدة البيانات مش موجودة. المدير لازم يشغّل كود الإعداد (setup.sql) مرة واحدة في Supabase وبعدين الموقع يشتغل.';
+ if(/does not exist|relation|schema cache|404/.test(s))return 'السيستم لسه بيجهّز: جداول قاعدة البيانات مش موجودة. المدير لازم يشغّل كود الإعداد (setup.sql، وكود الحجز setup-v2.sql) مرة واحدة في Supabase وبعدين الموقع يشتغل.';
  if(/duplicate|unique/.test(s))return 'الرقم القومي ده متسجل قبل كده. لو سجلت أسرتك قبل كده استخدم «متابعة ملفي» بالرقم القومي ورقم التليفون.';
  return 'حصلت مشكلة: '+s;
 }
@@ -332,14 +423,14 @@ function resetWizard(){
  step=1;draftMembers=[];docs={};
  head={expiry:'',expiryState:'',prof:'',profDetected:'',profManual:false};
  headStatusManual=false;
- ['rName','rNid','rPhone','mName','mNid','mBirth','mAge'].forEach(id=>{if($(id))$(id).value=''});
- $('rGender').value='زوج';$('mRel').selectedIndex=0;
+ ['rName','rNid','rPhone','rUnitOther','mName','mNid','mBirth','mAge'].forEach(id=>{if($(id))$(id).value=''});
+ $('rGender').value='زوج';$('mRel').selectedIndex=0;if($('rUnit')){$('rUnit').value='';unitChanged()}
  $('incomeSlots').innerHTML='';$('extraSlots').innerHTML='';$('reviewBox').innerHTML='';
  renderHeadSlots();genderChanged();renderDraftMembers();renderCustody();
  gotoStep(1);
 }
-function startRegister(){resetWizard();show('viewRegister');preloadOcr()}
-function backToMain(){resetWizard();show('viewAuth');msg('')}
+function startRegister(){resetWizard();show('viewRegister');preloadOcr();loadUnitOptions()}
+function backToMain(){resetWizard();resetBooking();show('viewAuth');msg('')}
 function genderChanged(){
  const g=$('rGender').value,cur=$('rStatus').value;
  $('rStatus').innerHTML=STATUS[g].map(s=>`<option>${s}</option>`).join('');
@@ -658,6 +749,27 @@ function renderHeadSlots(){
  $('headFrontSlot').innerHTML=slotHTML('head_id_front','صورة بطاقة رب الأسرة (الوش)',true,'صورة واضحة لوش البطاقة.',`idFrontFile('head',this,'بطاقة رب الأسرة (الوش)')`);
  $('headBackSlot').innerHTML=slotHTML('head_id_back','صورة بطاقة رب الأسرة (الضهر)',true,'لازم تكون البطاقة سارية. السيستم هيحاول يقرأ من الضهر تاريخ الانتهاء والحالة الاجتماعية والمهنة، وانت تراجع البيانات وتعدّلها لو محتاجة. البطاقة المنتهية بتترفض.',`idBackFile('head',this,'بطاقة رب الأسرة (الضهر)')`)+'<div id="confirm_head"></div><div id="expiry_head"></div>';
  renderConfirm('head');renderExpiryField('head');
+ $('insCardFrontSlot').innerHTML=slotHTML('ins_card_front','كارت التأمين الصحي (الوش)',true,'صورة واضحة لوش كارت التأمين الصحي.',`docFile('ins_card_front',this,'كارت التأمين الصحي (الوش)','insurance_card_front')`);
+ $('insCardBackSlot').innerHTML=slotHTML('ins_card_back','كارت التأمين الصحي (الضهر)',true,'صورة واضحة لضهر كارت التأمين الصحي.',`docFile('ins_card_back',this,'كارت التأمين الصحي (الضهر)','insurance_card_back')`);
+}
+function unitChanged(){
+ const v=$('rUnit')?$('rUnit').value:'';
+ if($('unitOtherWrap'))$('unitOtherWrap').classList.toggle('hidden',v!=='__other');
+}
+function chosenUnit(){
+ const v=$('rUnit').value;
+ return v==='__other'?$('rUnitOther').value.trim():v;
+}
+async function loadUnitOptions(){
+ const sel=$('rUnit');if(!sel)return;
+ const cur=sel.value;
+ const facs=await loadFacilities();
+ const units=facs.filter(f=>f.active&&f.category==='وحدة طب أسرة');
+ sel.innerHTML='<option value="">— اختر الوحدة —</option>'
+  +units.map(f=>`<option value="${esc(f.name)}">${esc(f.name)}</option>`).join('')
+  +'<option value="__other">أخرى (اكتب اسم الوحدة)</option>';
+ if([...sel.options].some(o=>o.value===cur))sel.value=cur;
+ unitChanged();
 }
 function statusDocs(){
  const g=$('rGender').value,st=$('rStatus').value,s=[];
@@ -765,7 +877,7 @@ function renderExtra(){
  $('reviewBox').innerHTML=
   `<b>رب الأسرة:</b> ${esc($('rName').value)} (${esc($('rGender').value)})<br>
    <b>الرقم القومي:</b> ${esc($('rNid').value)} — <b>التليفون:</b> ${esc($('rPhone').value)}<br>
-   <b>الحالة الاجتماعية:</b> ${esc($('rStatus').value)}<br>
+   <b>الحالة الاجتماعية:</b> ${esc($('rStatus').value)} — <b>الوحدة التابع ليها:</b> ${esc(chosenUnit())}<br>
    <b>الأفراد:</b> ${draftMembers.length?draftMembers.map(m=>esc(m.name)+' ('+esc(m.relation)+'، '+m.age+' سنة)').join('، '):'مفيش أفراد مضافين'}<br>
    <b>المستندات المرفوعة:</b> ${docList.length} مستند<br>
    ${docList.map(d=>'• '+esc(d.label)).join('<br>')}`;
@@ -795,6 +907,9 @@ function validateStep(n){
   if(!$('rName').value.trim())miss.push('اسم رب الأسرة بالكامل');
   if($('rNid').value.trim().length!==14)miss.push('الرقم القومي لرب الأسرة (14 رقم)');
   if(!$('rPhone').value.trim())miss.push('رقم التليفون للتواصل');
+  if(!chosenUnit())miss.push('الوحدة التابع ليها');
+  if(!docs.ins_card_front)miss.push('كارت التأمين الصحي (الوش)');
+  if(!docs.ins_card_back)miss.push('كارت التأمين الصحي (الضهر)');
   if(!docs.head_id_front)miss.push('صورة بطاقة رب الأسرة (الوش)');
   if(!docs.head_id_back)miss.push('صورة بطاقة رب الأسرة (الضهر)');
   else{const e=expiryMissing(head,'رب الأسرة');if(e)miss.push(e)}
@@ -831,7 +946,15 @@ async function submitFamily(){
  for(let i=1;i<=4;i++){const miss=validateStep(i);if(miss.length){gotoStep(i);return stepMsg('لسه ناقص: '+miss.join('، '))}}
  $('submitBtn').disabled=true;msg('⏳ بيتم إرسال الملف...');
  try{
-  const fam=(await api('uhia_families',{method:'POST',body:JSON.stringify({head_name:$('rName').value.trim(),head_gender:$('rGender').value,marital_status:$('rStatus').value,national_id:$('rNid').value.trim(),phone:$('rPhone').value.trim()})}))[0];
+  const famBody={head_name:$('rName').value.trim(),head_gender:$('rGender').value,marital_status:$('rStatus').value,national_id:$('rNid').value.trim(),phone:$('rPhone').value.trim(),unit_name:chosenUnit()};
+  let fam;
+  try{fam=(await api('uhia_families',{method:'POST',body:JSON.stringify(famBody)}))[0]}
+  catch(e){
+   if(!/unit_name|column|schema cache/i.test(String(e.message)))throw e;
+   delete famBody.unit_name;
+   fam=(await api('uhia_families',{method:'POST',body:JSON.stringify(famBody)}))[0];
+   msg('⚠️ اتسجل الملف، بس خانة الوحدة لسه مش مفعّلة في قاعدة البيانات. المدير لازم يشغّل كود setup-v2.sql مرة واحدة.','err');
+  }
   let memberIds={};
   if(draftMembers.length){
    const inserted=await api('uhia_members',{method:'POST',body:JSON.stringify(draftMembers.map(m=>({family_id:fam.id,name:m.name,relation:m.relation,national_id:m.national_id,birthdate:m.birthdate,age:m.age})))});
@@ -852,7 +975,7 @@ async function submitFamily(){
  }catch(e){msg(friendly(e),'err')}finally{$('submitBtn').disabled=false}
 }
 /* ===== متابعة الأسرة والموظف ===== */
-const DOC_LABELS={id_front:'بطاقة (الوش)',id_back:'بطاقة (الضهر)',birth_cert:'شهادة ميلاد',marriage_cert:'قسيمة زواج كمبيوتر',wife_death:'شهادة وفاة الزوجة',husband_death:'شهادة وفاة الزوج',divorce_cert:'قسيمة طلاق كمبيوتر مميكنة',custody:'حكم حضانة / عقد تسوية منازعات',abandon_report:'محضر هجر',abandon_ruling:'حكم إثبات هجر',salary:'مفردات مرتب حكومي',insurance_print:'برنت تأميني (مؤمّن عليه)',not_insured:'برنت غير مؤمّن عليه',takaful:'إفادة تكافل وكرامة',takaful_visa:'فيزا قبض تكافل أو كرامة',child_death:'شهادة وفاة ابن متوفي',other:'مستند إضافي'};
+const DOC_LABELS={id_front:'بطاقة (الوش)',id_back:'بطاقة (الضهر)',birth_cert:'شهادة ميلاد',marriage_cert:'قسيمة زواج كمبيوتر',wife_death:'شهادة وفاة الزوجة',husband_death:'شهادة وفاة الزوج',divorce_cert:'قسيمة طلاق كمبيوتر مميكنة',custody:'حكم حضانة / عقد تسوية منازعات',abandon_report:'محضر هجر',abandon_ruling:'حكم إثبات هجر',salary:'مفردات مرتب حكومي',insurance_print:'برنت تأميني (مؤمّن عليه)',not_insured:'برنت غير مؤمّن عليه',takaful:'إفادة تكافل وكرامة',takaful_visa:'فيزا قبض تكافل أو كرامة',child_death:'شهادة وفاة ابن متوفي',insurance_card_front:'كارت التأمين الصحي (الوش)',insurance_card_back:'كارت التأمين الصحي (الضهر)',other:'مستند إضافي'};
 let me=null,myFamily=null,allFamilies=[],curFile=null,curFilter='الكل',curMembers=[],curDocs=[];
 const stBadge=s=>`<span class="badge ${s==='مقبول'?'st-ok':s==='مرفوض'?'st-no':s==='يحتاج استكمال'?'st-need':'st-review'}">${esc(s)}</span>`;
 async function familyLookup(){
@@ -872,7 +995,7 @@ async function staffLogin(){
   me=rows[0];localStorage.setItem('uhia_staff',me.id);msg('');loadStaff();
  }catch(e){msg(friendly(e),'err')}
 }
-function logout(){localStorage.removeItem('uhia_staff');me=null;myFamily=null;resetWizard();['lkNid','lkPhone','fmName','fmAge'].forEach(id=>{if($(id))$(id).value=''});if($('fdFile'))$('fdFile').value='';show('viewAuth');msg('')}
+function logout(){localStorage.removeItem('uhia_staff');me=null;myFamily=null;resetWizard();resetBooking();['lkNid','lkPhone','fmName','fmAge'].forEach(id=>{if($(id))$(id).value=''});if($('fdFile'))$('fdFile').value='';show('viewAuth');msg('')}
 async function loadFamily(id){
  try{
   myFamily=(await api('uhia_families?id=eq.'+id+'&select=*'))[0];
@@ -881,7 +1004,7 @@ async function loadFamily(id){
   const docsRows=await api('uhia_documents?family_id=eq.'+id+'&select=*&order=created_at');
   $('familyInfo').innerHTML=`<h2>ملف أسرة ${esc(myFamily.head_name)}</h2>
    <p>الحالة: ${stBadge(myFamily.status)}</p>
-   <p>الحالة الاجتماعية: ${esc(myFamily.marital_status)} — الرقم القومي: ${esc(myFamily.national_id)} — الموبايل: ${esc(myFamily.phone)}</p>
+   <p>الحالة الاجتماعية: ${esc(myFamily.marital_status)}${myFamily.unit_name?' — الوحدة التابع ليها: '+esc(myFamily.unit_name):''} — الرقم القومي: ${esc(myFamily.national_id)} — الموبايل: ${esc(myFamily.phone)}</p>
    ${myFamily.staff_note?`<div class="msg info" style="display:block">📝 ملاحظة الموظف: ${esc(myFamily.staff_note)}</div>`:''}`;
   $('familyMembers').innerHTML=members.map(m=>`<div class="member ${m.separated?'sep':''}"><b>${esc(m.name)}</b> — ${esc(m.relation)}${m.age!=null?' — '+m.age+' سنة':''}${m.separated?' — <b>مفصول</b> ('+esc(m.separation_reason||'')+')':''}</div>`).join('')||'<p>مفيش أفراد مسجلين.</p>';
   $('familyDocs').innerHTML=docsRows.map(d=>`<figure><img src="${d.image_data}" onclick="openLB(this.src)"><figcaption>${esc(d.label)}</figcaption></figure>`).join('')||'<p>مفيش مستندات.</p>';
@@ -910,7 +1033,8 @@ async function loadStaff(){
   $('staffTitle').textContent='ملفات الأسر — أهلًا '+me.name;
   $('statusChips').innerHTML=['الكل','قيد المراجعة','مقبول','يحتاج استكمال','مرفوض'].map(s=>`<button class="${curFilter===s?'on':''}" onclick="curFilter='${s}';loadStaff()">${s}</button>`).join('');
   renderStaffList();
-  $('adminCard').classList.toggle('hidden',!me.is_admin);
+  staffTab(curStaffTab||'files',true);
+  $('adminCard').classList.toggle('hidden',!me.is_admin||curStaffTab!=='files');
   if(me.is_admin)loadStaffAccounts();
   show('viewStaff');
  }catch(e){msg(friendly(e),'err')}
@@ -932,7 +1056,7 @@ async function openFile(id){
   $('fileInfo').innerHTML=`<h2>ملف أسرة ${esc(curFile.head_name)}</h2>
    <p>الحالة: ${stBadge(curFile.status)} ${curFile.reviewed_by?'— آخر مراجعة: '+esc(curFile.reviewed_by):''}</p>
    <p>رب الأسرة: ${esc(curFile.head_gender)} — الحالة الاجتماعية: ${esc(curFile.marital_status)}<br>
-   الرقم القومي: ${esc(curFile.national_id)} — الموبايل: ${esc(curFile.phone)}</p>
+   ${curFile.unit_name?'الوحدة التابع ليها: '+esc(curFile.unit_name)+'<br>':''}الرقم القومي: ${esc(curFile.national_id)} — الموبايل: ${esc(curFile.phone)}</p>
    ${curFile.staff_note?`<div class="msg info" style="display:block">📝 ${esc(curFile.staff_note)}</div>`:''}`;
   $('fileMembers').innerHTML=members.map(m=>`<div class="member ${m.separated?'sep':''}">
    <b>${esc(m.name)}</b> — ${esc(m.relation)}${m.age!=null?' — '+m.age+' سنة':''}${m.national_id?' — قومي: '+esc(m.national_id):''}
@@ -1064,6 +1188,273 @@ async function toggleStaff(id,active){
  try{await api('uhia_staff?id=eq.'+id,{method:'PATCH',body:JSON.stringify({active})});loadStaffAccounts();}
  catch(e){msg(friendly(e),'err')}
 }
+/* ===== الحجز: تحديث ملف / خدمة عملاء ===== */
+const SLOT_START=9,SLOT_END=14,SLOT_STEP_MIN=30,DEFAULT_CAPACITY=10,BOOKING_DAYS=14;
+const SERVICE_CATS={'تحديث ملف':['وحدة طب أسرة','مركز تكنولوجي','فرع رئيسي'],'خدمة عملاء':['مستشفى','فرع رئيسي']};
+const DAY_NAMES=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+let facilitiesCache=null,facilitiesMissing=false,allBookings=[],curStaffTab='files';
+let bk={family:null,service:'',category:'',facilityId:'',date:'',time:''};
+async function loadFacilities(force){
+ if(facilitiesCache&&!force)return facilitiesCache;
+ try{
+  facilitiesCache=await api('uhia_facilities?select=*&order=category,name');
+  facilitiesMissing=false;
+ }catch(e){facilitiesCache=[];facilitiesMissing=true}
+ return facilitiesCache;
+}
+function resetBooking(){
+ bk={family:null,service:'',category:'',facilityId:'',date:'',time:''};
+ ['bkNid','bkPhone'].forEach(id=>{if($(id))$(id).value=''});
+ if($('bkIdentify'))$('bkIdentify').classList.remove('hidden');
+ if($('bkForm'))$('bkForm').classList.add('hidden');
+ if($('bkMineCard'))$('bkMineCard').classList.add('hidden');
+}
+async function startBooking(family){
+ resetBooking();msg('');show('viewBooking');
+ await loadFacilities();
+ if(facilitiesMissing)msg('⚠️ خدمة الحجز لسه مش مفعّلة: المدير لازم يشغّل كود setup-v2.sql مرة واحدة في Supabase وبعدين الحجز يشتغل.','err');
+ if(family){bk.family=family;showBookingForm()}
+}
+async function bookingIdentify(){
+ const nid=$('bkNid').value.trim(),phone=$('bkPhone').value.trim();
+ if(nid.length!==14||!phone)return msg('اكتب الرقم القومي (14 رقم) ورقم التليفون اللي سجلت بيه ملف الأسرة','err');
+ try{
+  const rows=await api('uhia_families?national_id=eq.'+encodeURIComponent(nid)+'&phone=eq.'+encodeURIComponent(phone)+'&select=*');
+  if(!rows.length)return msg('مفيش ملف أسرة بالرقم القومي ورقم التليفون دول. الحجز للي سجّل ملفه قبل كده، سجّل من خانة «رب الأسرة» الأول.','err');
+  bk.family=rows[0];msg('');showBookingForm();
+ }catch(e){msg(friendly(e),'err')}
+}
+function slotTimes(){
+ const out=[];
+ for(let m=SLOT_START*60;m<SLOT_END*60;m+=SLOT_STEP_MIN)
+  out.push(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));
+ return out;
+}
+function bookingDates(fac){
+ const days=fac&&fac.working_days?String(fac.working_days).split(',').map(Number):[0,1,2,3,4,5,6];
+ const out=[],today=new Date();today.setHours(0,0,0,0);
+ for(let i=0;i<BOOKING_DAYS;i++){
+  const d=new Date(today);d.setDate(today.getDate()+i);
+  if(days.includes(d.getDay()))out.push(d);
+ }
+ return out;
+}
+async function showBookingForm(){
+ $('bkIdentify').classList.add('hidden');
+ $('bkForm').classList.remove('hidden');
+ $('bkMineCard').classList.remove('hidden');
+ $('bkFamilyInfo').innerHTML=`<b>ملف أسرة:</b> ${esc(bk.family.head_name)} — حالة الملف: ${stBadge(bk.family.status)}${bk.family.unit_name?'<br><b>الوحدة التابع ليها:</b> '+esc(bk.family.unit_name):''}`;
+ renderBkServices();
+ loadMyBookings();
+}
+function renderBkServices(){
+ $('bkServiceChips').innerHTML=Object.keys(SERVICE_CATS).map(sv=>
+  `<button type="button" class="chipBtn ${bk.service===sv?'on':''}" onclick="setBkService('${sv}')">${sv==='تحديث ملف'?'🔄 حجز تحديث ملف':'🛎️ حجز خدمة عملاء'}</button>`).join('');
+}
+async function setBkService(sv){
+ bk.service=sv;bk.category='';bk.facilityId='';bk.time='';
+ renderBkServices();
+ const facs=await loadFacilities();
+ const cats=SERVICE_CATS[sv].filter(c=>facs.some(f=>f.active&&f.category===c&&facilityOffers(f,sv)));
+ $('bkCategory').innerHTML='<option value="">— اختر المكان —</option>'+cats.map(c=>`<option>${c}</option>`).join('');
+ $('bkFacility').innerHTML='<option value="">— اختر المنشأة —</option>';
+ $('bkDate').innerHTML='';
+ $('bkSlots').innerHTML=cats.length?'<p class="sub">اختار المكان والمنشأة واليوم عشان المواعيد تظهر.</p>'
+  :'<p class="sub">مفيش منشآت مضافة لخدمة «'+esc(sv)+'» لسه. الإدارة هتضيف المنشآت بأسمائها الحقيقية من حساب الموظف.</p>';
+}
+function facilityOffers(f,sv){
+ const list=String(f.services||'').split(',').map(x=>x.trim()).filter(Boolean);
+ return list.length?list.includes(sv):SERVICE_CATS[sv].includes(f.category);
+}
+async function bookingCategoryChanged(){
+ bk.category=$('bkCategory').value;bk.facilityId='';bk.time='';
+ const facs=await loadFacilities();
+ const list=facs.filter(f=>f.active&&f.category===bk.category&&facilityOffers(f,bk.service));
+ $('bkFacility').innerHTML='<option value="">— اختر المنشأة —</option>'
+  +list.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('');
+ $('bkDate').innerHTML='';$('bkSlots').innerHTML='<p class="sub">اختار المنشأة واليوم عشان المواعيد تظهر.</p>';
+}
+async function bookingFacilityChanged(){
+ bk.facilityId=$('bkFacility').value;bk.time='';
+ const facs=await loadFacilities();
+ const fac=facs.find(f=>f.id===bk.facilityId);
+ const dates=bookingDates(fac);
+ $('bkDate').innerHTML=dates.map(d=>`<option value="${fmtDate(d)}">${DAY_NAMES[d.getDay()]} ${d.toLocaleDateString('ar-EG')}</option>`).join('');
+ bk.date=dates.length?fmtDate(dates[0]):'';
+ loadBookingSlots();
+}
+async function slotCounts(facilityId,date,service){
+ const rows=await api('uhia_bookings?facility_id=eq.'+facilityId+'&booking_date=eq.'+date+'&service=eq.'+encodeURIComponent(service)+'&status=eq.'+encodeURIComponent('محجوز')+'&select=booking_time');
+ const counts={};
+ rows.forEach(r=>counts[r.booking_time]=(counts[r.booking_time]||0)+1);
+ return counts;
+}
+async function loadBookingSlots(){
+ bk.date=$('bkDate').value;bk.time='';
+ if(!bk.facilityId||!bk.date){$('bkSlots').innerHTML='<p class="sub">اختار المنشأة واليوم عشان المواعيد تظهر.</p>';return}
+ $('bkSlots').innerHTML='<p class="sub">⏳ بنشوف المواعيد المتاحة...</p>';
+ try{
+  const facs=await loadFacilities();
+  const fac=facs.find(f=>f.id===bk.facilityId);
+  const cap=(fac&&fac.capacity)||DEFAULT_CAPACITY;
+  const counts=await slotCounts(bk.facilityId,bk.date,bk.service);
+  const now=new Date(),isToday=bk.date===fmtDate(now);
+  $('bkSlots').innerHTML=slotTimes().map(t=>{
+   const taken=counts[t]||0,left=cap-taken;
+   const past=isToday&&t<=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+   const dis=left<=0||past;
+   return `<button type="button" class="timeBtn" ${dis?'disabled':''} onclick="setBkTime('${t}',this)">${t}<small>${past?'فات':left<=0?'مكتمل':'متاح '+left}</small></button>`;
+  }).join('');
+ }catch(e){$('bkSlots').innerHTML='<p class="sub">'+esc(friendly(e))+'</p>'}
+}
+function setBkTime(t,btn){
+ bk.time=t;
+ document.querySelectorAll('#bkSlots .timeBtn').forEach(b=>b.classList.remove('on'));
+ btn.classList.add('on');
+}
+async function confirmBooking(){
+ if(!bk.family)return msg('عرّف ملف أسرتك الأول بالرقم القومي ورقم التليفون','err');
+ if(!bk.service)return msg('اختار نوع الخدمة: تحديث ملف ولا خدمة عملاء','err');
+ if(!bk.facilityId)return msg('اختار المكان والمنشأة','err');
+ if(!bk.date||!bk.time)return msg('اختار اليوم والميعاد','err');
+ $('bkConfirmBtn').disabled=true;
+ try{
+  const facs=await loadFacilities(true);
+  const fac=facs.find(f=>f.id===bk.facilityId);
+  if(!fac||!fac.active)throw new Error('المنشأة دي مش متاحة للحجز دلوقتي، اختار منشأة تانية');
+  const cap=fac.capacity||DEFAULT_CAPACITY;
+  const counts=await slotCounts(bk.facilityId,bk.date,bk.service);
+  if((counts[bk.time]||0)>=cap){msg('الميعاد ده اكتمل لسه دلوقتي، اختار ميعاد تاني','err');loadBookingSlots();return}
+  const ref='UHIA-'+bk.date.replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+  const row=(await api('uhia_bookings',{method:'POST',body:JSON.stringify({
+   family_id:bk.family.id,facility_id:fac.id,facility_name:fac.name,service:bk.service,
+   booking_date:bk.date,booking_time:bk.time,status:'محجوز',reference:ref,
+   head_name:bk.family.head_name,national_id:bk.family.national_id,phone:bk.family.phone
+  })}))[0];
+  msg('✅ تم الحجز بنجاح! رقم الحجز: '+row.reference+' — '+row.service+' في '+row.facility_name+' يوم '+row.booking_date+' الساعة '+row.booking_time+'. احتفظ برقم الحجز واعرضه عند الحضور.','ok');
+  bk.time='';loadBookingSlots();loadMyBookings();
+ }catch(e){msg(friendly(e),'err')}finally{$('bkConfirmBtn').disabled=false}
+}
+const bkBadge=s=>`<span class="badge ${s==='محجوز'?'st-review':s==='حضر'?'st-ok':s==='ملغي'?'st-no':'st-need'}">${esc(s)}</span>`;
+function bookingCard(b,staff){
+ return `<div class="bookCard"><b>${esc(b.service)}</b> ${bkBadge(b.status)}<br>
+  المنشأة: ${esc(b.facility_name||'')} — اليوم: ${esc(b.booking_date)} — الساعة: ${esc(b.booking_time)}<br>
+  رقم الحجز: <span class="refCode">${esc(b.reference||'')}</span>
+  ${staff?`<br>رب الأسرة: ${esc(b.head_name||'')} — قومي: ${esc(b.national_id||'')} — موبايل: ${esc(b.phone||'')}${b.handled_by?'<br>آخر إجراء بواسطة: '+esc(b.handled_by):''}`:''}
+  <div>
+  ${b.status==='محجوز'?`<button class="btn small red" onclick="${staff?'staffBookingStatus':'cancelMyBooking'}('${b.id}','ملغي')">إلغاء الحجز</button>`:''}
+  ${staff&&b.status==='محجوز'?`<button class="btn small green" onclick="staffBookingStatus('${b.id}','حضر')">✅ حضر</button>
+   <button class="btn small amber" onclick="staffBookingStatus('${b.id}','لم يحضر')">لم يحضر</button>`:''}
+  </div></div>`;
+}
+async function loadMyBookings(){
+ if(!bk.family)return;
+ try{
+  const rows=await api('uhia_bookings?family_id=eq.'+bk.family.id+'&select=*&order=booking_date.desc,booking_time.desc');
+  $('bkMine').innerHTML=rows.map(b=>bookingCard(b,false)).join('')||'<p class="sub">مفيش حجوزات لسه.</p>';
+ }catch(e){$('bkMine').innerHTML='<p class="sub">'+esc(friendly(e))+'</p>'}
+}
+async function cancelMyBooking(id){
+ if(!confirm('متأكد إنك عايز تلغي الحجز ده؟'))return;
+ try{
+  await api('uhia_bookings?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'ملغي',updated_at:new Date().toISOString()})});
+  msg('✅ اتلغى الحجز.','ok');loadMyBookings();loadBookingSlots();
+ }catch(e){msg(friendly(e),'err')}
+}
+/* ===== الموظف: الحجوزات والمنشآت ===== */
+function staffTab(tab,keep){
+ curStaffTab=tab;
+ [['files','tabFiles','staffFilesCard'],['bookings','tabBookings','staffBookingsCard'],['facilities','tabFacilities','staffFacilitiesCard']]
+  .forEach(([t,btn,card])=>{$(btn).classList.toggle('on',t===tab);$(card).classList.toggle('hidden',t!==tab)});
+ if($('adminCard'))$('adminCard').classList.toggle('hidden',!(me&&me.is_admin&&tab==='files'));
+ if(!keep&&tab==='bookings')loadStaffBookings();
+ if(!keep&&tab==='facilities')loadFacilitiesAdmin();
+}
+async function loadStaffBookings(){
+ try{
+  const facs=await loadFacilities(true);
+  $('bfFacility').innerHTML='<option value="">الكل</option>'+facs.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('');
+  allBookings=await api('uhia_bookings?select=*&order=booking_date.desc,booking_time');
+  renderStaffBookings();
+ }catch(e){$('staffBookingsList').innerHTML='<p class="sub">'+esc(friendly(e))+'</p>'}
+}
+function renderStaffBookings(){
+ const sv=$('bfService').value,fac=$('bfFacility').value,date=$('bfDate').value,st=$('bfStatus').value,q=$('bfSearch').value.trim();
+ const list=allBookings.filter(b=>
+  (sv==='الكل'||b.service===sv)&&(!fac||b.facility_id===fac)&&(!date||b.booking_date===date)
+  &&(st==='الكل'||b.status===st)
+  &&(!q||(b.head_name||'').includes(q)||(b.national_id||'').includes(q)||(b.phone||'').includes(q)||(b.reference||'').toLowerCase().includes(q.toLowerCase())));
+ $('staffBookingsList').innerHTML=list.map(b=>bookingCard(b,true)).join('')||'<p class="sub">مفيش حجوزات مطابقة.</p>';
+}
+async function staffBookingStatus(id,status){
+ if(status==='ملغي'&&!confirm('متأكد إنك عايز تلغي الحجز ده؟'))return;
+ try{
+  await api('uhia_bookings?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status,handled_by:me.name,updated_at:new Date().toISOString()})});
+  msg('✅ اتسجلت حالة الحجز: '+status,'ok');loadStaffBookings();
+ }catch(e){msg(friendly(e),'err')}
+}
+function facCategoryChanged(){
+ const c=$('facCategory').value;
+ $('facSvcUpdate').checked=SERVICE_CATS['تحديث ملف'].includes(c);
+ $('facSvcService').checked=SERVICE_CATS['خدمة عملاء'].includes(c);
+}
+function renderFacDays(selected){
+ const sel=selected?String(selected).split(',').map(Number):[0,1,2,3,4,5,6];
+ $('facDays').innerHTML=DAY_NAMES.map((d,i)=>`<label><input type="checkbox" class="facDay" value="${i}" ${sel.includes(i)?'checked':''}> ${d}</label>`).join('');
+}
+function resetFacilityForm(){
+ $('facId').value='';$('facName').value='';$('facCategory').selectedIndex=0;$('facCapacity').value=DEFAULT_CAPACITY;
+ $('facFormTitle').textContent='➕ إضافة منشأة';$('facCancelEdit').classList.add('hidden');
+ facCategoryChanged();renderFacDays();
+}
+async function loadFacilitiesAdmin(){
+ renderFacDays();facCategoryChanged();
+ try{
+  const facs=await loadFacilities(true);
+  if(facilitiesMissing)$('facilitiesList').innerHTML='<div class="msg err" style="display:block">⚠️ جداول الحجز لسه مش موجودة. شغّل كود setup-v2.sql مرة واحدة في Supabase SQL Editor وبعدين ارجع هنا.</div>';
+  else $('facilitiesList').innerHTML=facs.map(f=>`<div class="member ${f.active?'':'sep'}">
+   <b>${esc(f.name)}</b> — ${esc(f.category)} ${f.active?'':'— <b style="color:#c0392b">موقوفة</b>'}<br>
+   <small>الخدمات: ${esc(f.services||'')} — سعة الميعاد: ${f.capacity||DEFAULT_CAPACITY} — أيام العمل: ${String(f.working_days||'0,1,2,3,4,5,6').split(',').map(d=>DAY_NAMES[+d]).join('، ')}</small>
+   <div>
+    <button class="btn small alt" onclick="editFacility('${f.id}')">✏️ تعديل</button>
+    <button class="btn small ${f.active?'red':'green'}" onclick="toggleFacility('${f.id}',${!f.active})">${f.active?'إيقاف':'تفعيل'}</button>
+   </div></div>`).join('')||'<p class="sub">مفيش منشآت مضافة لسه.</p>';
+ }catch(e){$('facilitiesList').innerHTML='<p class="sub">'+esc(friendly(e))+'</p>'}
+}
+async function editFacility(id){
+ const facs=await loadFacilities();
+ const f=facs.find(x=>x.id===id);if(!f)return;
+ $('facId').value=f.id;$('facName').value=f.name;$('facCategory').value=f.category;
+ $('facCapacity').value=f.capacity||DEFAULT_CAPACITY;
+ $('facSvcUpdate').checked=facilityOffers(f,'تحديث ملف');
+ $('facSvcService').checked=facilityOffers(f,'خدمة عملاء');
+ renderFacDays(f.working_days);
+ $('facFormTitle').textContent='✏️ تعديل منشأة: '+f.name;
+ $('facCancelEdit').classList.remove('hidden');
+ $('facName').scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function saveFacility(){
+ const name=$('facName').value.trim();
+ if(!name)return msg('اكتب اسم المنشأة','err');
+ const services=[];
+ if($('facSvcUpdate').checked)services.push('تحديث ملف');
+ if($('facSvcService').checked)services.push('خدمة عملاء');
+ if(!services.length)return msg('اختار خدمة واحدة على الأقل بتقدمها المنشأة','err');
+ const days=[...document.querySelectorAll('.facDay')].filter(c=>c.checked).map(c=>c.value);
+ if(!days.length)return msg('اختار يوم عمل واحد على الأقل','err');
+ const body={name,category:$('facCategory').value,services:services.join(','),capacity:Math.max(1,+$('facCapacity').value||DEFAULT_CAPACITY),working_days:days.join(',')};
+ try{
+  if($('facId').value)await api('uhia_facilities?id=eq.'+$('facId').value,{method:'PATCH',body:JSON.stringify(body)});
+  else await api('uhia_facilities',{method:'POST',body:JSON.stringify(body)});
+  msg('✅ اتحفظت المنشأة.','ok');resetFacilityForm();loadFacilitiesAdmin();loadUnitOptions();
+ }catch(e){msg(friendly(e),'err')}
+}
+async function toggleFacility(id,active){
+ try{await api('uhia_facilities?id=eq.'+id,{method:'PATCH',body:JSON.stringify({active})});
+  msg(active?'✅ اتفعّلت المنشأة.':'✅ اتوقفت المنشأة ومش هتظهر في الحجز.','ok');loadFacilitiesAdmin();
+ }catch(e){msg(friendly(e),'err')}
+}
+
 /* بدء */
 renderHeadSlots();genderChanged();gotoStep(1);
 (async()=>{
