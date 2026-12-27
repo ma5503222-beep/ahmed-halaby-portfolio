@@ -1233,7 +1233,7 @@ async function toggleStaff(id,active){
  catch(e){msg(friendly(e),'err')}
 }
 /* ===== الحجز: تحديث ملف / خدمة عملاء ===== */
-const SLOT_START=9,SLOT_END=14,SLOT_STEP_MIN=30,DEFAULT_CAPACITY=10,BOOKING_DAYS=14;
+const SLOT_START=9,SLOT_END=15,SLOT_STEP_MIN=10,DEFAULT_CAPACITY=10,BOOKING_DAYS=14;
 const SERVICE_CATS={'تحديث ملف':['وحدة طب أسرة','مركز تكنولوجي','فرع رئيسي'],'خدمة عملاء':['مستشفى','فرع رئيسي']};
 const DAY_NAMES=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 let facilitiesCache=null,facilitiesMissing=false,allBookings=[],curStaffTab='files';
