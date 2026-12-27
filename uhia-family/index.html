@@ -265,7 +265,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <h2>حجز <span class="gold">موعد</span></h2>
   <p class="sub">الحجز للي سجّل ملف أسرته قبل كده. اكتب الرقم القومي ورقم التليفون اللي سجلت بيهم، واختار الخدمة والمكان والميعاد.</p>
   <div id="bkIdentify">
-   <label>الرقم القومي لرب الأسرة (14 رقم)</label><input id="bkNid" inputmode="numeric" maxlength="14">
+   <label>الرقم القومي للمنتفع (14 رقم)</label><input id="bkNid" inputmode="numeric" maxlength="14">
    <label>رقم التليفون</label><input id="bkPhone" inputmode="tel" placeholder="01xxxxxxxxx">
    <button class="btn" onclick="bookingIdentify()">متابعة الحجز</button>
   </div>
@@ -314,7 +314,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
  <div class="counterGrid" id="staffHomeCounters"></div>
  <div class="tabs">
   <button id="tabFiles" class="on" onclick="staffTab('files')">📁 ملفات الأسر</button>
-  <button id="tabBookings" onclick="staffTab('bookings')">📅 الحجوزات</button>
+  <button id="tabBookings" onclick="staffTab('bookings')">📅 حجوزات المنتفعين</button>
   <button id="tabFacilities" onclick="staffTab('facilities')">🏥 المنشآت</button>
  </div>
  <div class="card" id="staffFilesCard">
@@ -325,7 +325,8 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <div id="staffList" style="margin-top:14px"></div>
  </div>
  <div class="card hidden" id="staffBookingsCard">
-  <h2>حجوزات <span class="gold">المواعيد</span></h2>
+  <h2>حجوزات <span class="gold">المنتفعين</span></h2>
+  <p class="sub">الموظف يسجّل حضور المنتفع بس، وإلغاء الحجز من حق المنتفع نفسه.</p>
   <div class="counterGrid" id="bookingCounters"></div>
   <div class="row">
    <div><label>الخدمة</label><select id="bfService" onchange="renderStaffBookings()"><option>الكل</option><option>تحديث ملف</option><option>خدمة عملاء</option></select></div>
@@ -333,7 +334,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
    <div><label>اليوم</label><input type="date" id="bfDate" onchange="renderStaffBookings()"></div>
    <div><label>الحالة</label><select id="bfStatus" onchange="renderStaffBookings()"><option>الكل</option><option>محجوز</option><option>حضر</option><option>لم يحضر</option><option>ملغي</option></select></div>
   </div>
-  <label>بحث بالاسم أو الرقم القومي أو الموبايل أو رقم الحجز</label>
+  <label>بحث باسم المنتفع أو الرقم القومي أو الموبايل أو رقم الحجز</label>
   <input id="bfSearch" oninput="renderStaffBookings()">
   <div class="filteredCount" id="filteredBookingCount"></div>
   <div id="staffBookingsList" style="margin-top:14px"></div>
@@ -1063,7 +1064,7 @@ function renderStaffHomeCounters(){
  const todayBk=allBookings.filter(b=>b.booking_date===today&&b.status!=='ملغي').length;
  $('staffHomeCounters').innerHTML=counterCard(pending,'📁 ملفات قيد المراجعة',true)+counterCard(todayBk,'📅 حجوزات النهاردة');
  $('tabFiles').innerHTML='📁 ملفات الأسر'+(pending?` <span class="tabBadge">${pending}</span>`:'');
- $('tabBookings').innerHTML='📅 الحجوزات'+(todayBk?` <span class="tabBadge">${todayBk}</span>`:'');
+ $('tabBookings').innerHTML='📅 حجوزات المنتفعين'+(todayBk?` <span class="tabBadge">${todayBk}</span>`:'');
 }
 async function loadBookingCounters(){
  try{allBookings=await api('uhia_bookings?select=*&order=booking_date.desc,booking_time')}catch(e){allBookings=[]}
@@ -1296,7 +1297,7 @@ async function showBookingForm(){
  $('bkIdentify').classList.add('hidden');
  $('bkForm').classList.remove('hidden');
  $('bkMineCard').classList.remove('hidden');
- $('bkFamilyInfo').innerHTML=`<b>ملف أسرة:</b> ${esc(bk.family.head_name)} — حالة الملف: ${stBadge(bk.family.status)}${bk.family.unit_name?'<br><b>الوحدة التابع ليها:</b> '+esc(bk.family.unit_name):''}`;
+ $('bkFamilyInfo').innerHTML=`<b>المنتفع:</b> ${esc(bk.family.head_name)} — حالة الملف: ${stBadge(bk.family.status)}${bk.family.unit_name?'<br><b>الوحدة التابع ليها:</b> '+esc(bk.family.unit_name):''}`;
  renderBkServices();
  loadMyBookings();
 }
@@ -1401,9 +1402,9 @@ function bookingCard(b,staff){
  return `<div class="bookCard"><b>${esc(b.service)}</b> ${bkBadge(b.status)}<br>
   المنشأة: ${esc(b.facility_name||'')} — اليوم: ${esc(b.booking_date)} — الساعة: ${esc(b.booking_time)}<br>
   رقم الحجز: <span class="refCode">${esc(b.reference||'')}</span>
-  ${staff?`<br>رب الأسرة: ${esc(b.head_name||'')} — قومي: ${esc(b.national_id||'')} — موبايل: ${esc(b.phone||'')}${b.handled_by?'<br>آخر إجراء بواسطة: '+esc(b.handled_by):''}`:''}
+  ${staff?`<br>اسم المنتفع: ${esc(b.head_name||'')} — قومي: ${esc(b.national_id||'')} — موبايل: ${esc(b.phone||'')}${b.handled_by?'<br>آخر إجراء بواسطة: '+esc(b.handled_by):''}`:''}
   <div>
-  ${b.status==='محجوز'?`<button class="btn small red" onclick="${staff?'staffBookingStatus':'cancelMyBooking'}('${b.id}','ملغي')">إلغاء الحجز</button>`:''}
+  ${!staff&&b.status==='محجوز'?`<button class="btn small red" onclick="cancelMyBooking('${b.id}')">إلغاء الحجز</button>`:''}
   ${staff&&b.status==='محجوز'?`<button class="btn small green" onclick="staffBookingStatus('${b.id}','حضر')">✅ حضر</button>
    <button class="btn small amber" onclick="staffBookingStatus('${b.id}','لم يحضر')">لم يحضر</button>`:''}
   </div></div>`;
@@ -1450,7 +1451,8 @@ function renderStaffBookings(){
  $('staffBookingsList').innerHTML=list.map(b=>bookingCard(b,true)).join('')||'<p class="sub">مفيش حجوزات مطابقة.</p>';
 }
 async function staffBookingStatus(id,status){
- if(status==='ملغي'&&!confirm('متأكد إنك عايز تلغي الحجز ده؟'))return;
+ if(status==='ملغي')return msg('الموظف مينفعش يلغي حجز المنتفع، الإلغاء من حق المنتفع نفسه.','err');
+ if(!['حضر','لم يحضر'].includes(status))return msg('الحالة دي مش متاحة للموظف.','err');
  try{
   await api('uhia_bookings?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status,handled_by:me.name,updated_at:new Date().toISOString()})});
   msg('✅ اتسجلت حالة الحجز: '+status,'ok');loadStaffBookings();
