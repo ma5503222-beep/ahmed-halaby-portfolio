@@ -331,7 +331,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
  </div>
  <div class="card hidden" id="staffBookingsCard">
   <h2>حجوزات <span class="gold">المنتفعين</span></h2>
-  <p class="sub">الموظف يسجّل حضور المنتفع بس، وإلغاء الحجز من حق المنتفع نفسه.</p>
+  <p class="sub">الموظف يسجّل حضور المنتفع بس، وإلغاء الحجز من حق المنتفع نفسه. الحجوزات بتتحذف تلقائيًا بعد 6 ساعات من ميعادها.</p>
   <div class="counterGrid" id="bookingCounters"></div>
   <div class="row">
    <div id="bfServiceWrap"><label>الخدمة</label><select id="bfService" onchange="renderStaffBookings()"><option>الكل</option><option>تحديث ملف</option><option>خدمة عملاء</option></select></div>
@@ -1017,7 +1017,30 @@ function canSeeFiles(){return !!me} /* كل موظف يفتح ملف الأسر�
 function myService(){return isAdmin()?null:staffRole()}
 function myFacilityId(){return (!isAdmin()&&me&&me.facility_id)?me.facility_id:null}
 function staffUnitLabel(s){s=s||me;return s&&s.facility_name?s.facility_name:'كل المنشآت'}
-function visibleBookings(){const sv=myService(),fid=myFacilityId();return allBookings.filter(b=>(!sv||b.service===sv)&&(!fid||b.facility_id===fid))}
+/* الحجز آخره في العرض 6 ساعات من ميعاده (قد فترة الشغل 9-3): بعدها يتحذف ومايظهرش */
+const BOOKING_EXPIRY_MS=6*60*60*1000;
+function bookingDateTime(b){
+ const dm=String((b&&b.booking_date)||'').match(/^(\d{4})-(\d{2})-(\d{2})/);
+ const tm=String((b&&b.booking_time)||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+ if(!dm||!tm)return null;
+ const dt=new Date(+dm[1],+dm[2]-1,+dm[3],+tm[1],+tm[2],+(tm[3]||0));
+ return isNaN(dt)?null:dt;
+}
+function isBookingExpired(b,now){
+ const dt=bookingDateTime(b);
+ return !!dt&&(now==null?Date.now():now)>=dt.getTime()+BOOKING_EXPIRY_MS;
+}
+async function pruneExpiredBookings(rows){
+ const list=Array.isArray(rows)?rows:[],now=Date.now();
+ const expired=list.filter(b=>isBookingExpired(b,now));
+ const kept=list.filter(b=>!isBookingExpired(b,now));
+ const ids=expired.map(b=>b.id).filter(Boolean);
+ for(let i=0;i<ids.length;i+=100){
+  try{await api('uhia_bookings?id=in.('+ids.slice(i,i+100).join(',')+')',{method:'DELETE'})}catch(e){/* حتى لو الحذف فشل، المنتهي مش بيظهر */}
+ }
+ return kept;
+}
+function visibleBookings(){const sv=myService(),fid=myFacilityId();return allBookings.filter(b=>!isBookingExpired(b)&&(!sv||b.service===sv)&&(!fid||b.facility_id===fid))}
 function facilityOptionsHTML(facs,selectedId){
  const cats=['وحدة طب أسرة','مركز تكنولوجي','فرع رئيسي','مستشفى'];
  let h=`<option value="" ${!selectedId?'selected':''}>كل المنشآت</option>`;
@@ -1128,7 +1151,7 @@ function renderStaffHomeCounters(){
  $('tabBookings').innerHTML='📅 حجوزات المنتفعين'+(sv?' — '+sv:'')+(todayBk?` <span class="tabBadge">${todayBk}</span>`:'');
 }
 async function loadBookingCounters(){
- try{allBookings=await api('uhia_bookings?select=*&order=booking_date.desc,booking_time')}catch(e){allBookings=[]}
+ try{allBookings=await pruneExpiredBookings(await api('uhia_bookings?select=*&order=booking_date.desc,booking_time'))}catch(e){allBookings=[]}
  renderStaffHomeCounters();renderBookingCounters();
 }
 function renderBookingCounters(){
@@ -1568,7 +1591,7 @@ function bookingCard(b,staff){
 async function loadMyBookings(){
  if(!bk.family)return;
  try{
-  const rows=await api('uhia_bookings?family_id=eq.'+bk.family.id+'&select=*&order=booking_date.desc,booking_time.desc');
+  const rows=await pruneExpiredBookings(await api('uhia_bookings?family_id=eq.'+bk.family.id+'&select=*&order=booking_date.desc,booking_time.desc'));
   $('bkMine').innerHTML=rows.map(b=>bookingCard(b,false)).join('')||'<p class="sub">مفيش حجوزات لسه.</p>';
  }catch(e){$('bkMine').innerHTML='<p class="sub">'+esc(friendly(e))+'</p>'}
 }
@@ -1599,7 +1622,7 @@ async function loadStaffBookings(){
   if(fid)shownFacs=shownFacs.filter(f=>f.id===fid);
   $('bfFacility').innerHTML=(fid?'':'<option value="">الكل</option>')+shownFacs.map(f=>`<option value="${f.id}" ${fid===f.id?'selected':''}>${esc(f.name)}</option>`).join('');
   $('bfFacility').disabled=!!fid;
-  allBookings=await api('uhia_bookings?select=*&order=booking_date.desc,booking_time');
+  allBookings=await pruneExpiredBookings(await api('uhia_bookings?select=*&order=booking_date.desc,booking_time'));
   renderBookingCounters();renderStaffHomeCounters();
   renderStaffBookings();
  }catch(e){$('staffBookingsList').innerHTML='<p class="sub">'+esc(friendly(e))+'</p>'}
