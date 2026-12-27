@@ -389,7 +389,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <label>الصورة</label><input type="file" accept="image/*" id="sdFile">
   <button class="btn alt" onclick="staffAddDoc()">رفع المستند</button></div>
  </div>
- <div class="card"><h2>🔍 التحقق من ضهر البطاقة قبل القبول</h2>
+ <div class="card hidden" id="verifyCard"><h2>🔍 التحقق من ضهر البطاقة قبل القبول</h2>
   <p class="sub" id="verifyIntro">البيانات اللي كتبتها الأسرة (تاريخ السريان والمهنة والحالة الاجتماعية) <b>غير مؤكدة</b> لحد ما تتحقق منها بنفسك من صورة ضهر البطاقة. قارن كل بيان بالصورة وعلّم على التأكيدات، وزرار القبول مش هيتفعّل غير بعد ما تخلّصها كلها. الرفض وطلب الاستكمال متاحين في أي وقت.</p>
   <div id="verifyArea"></div>
  </div>
@@ -1190,11 +1190,13 @@ async function openFile(id){
   const members=await api('uhia_members?family_id=eq.'+id+'&select=*&order=created_at');
   const docsRows=await api('uhia_documents?family_id=eq.'+id+'&select=*&order=created_at');
   curMembers=members;curDocs=docsRows;
+  const approvedBy=String(curFile.reviewed_by||'').replace(/\s*\(تحقق من ضهر البطاقة\)\s*$/,'').trim();
+  const approvedDate=curFile.updated_at?new Date(curFile.updated_at).toLocaleDateString('ar-EG'):'';
   $('fileInfo').innerHTML=`<h2>ملف أسرة ${esc(curFile.head_name)}</h2>
    <p>الحالة: ${stBadge(curFile.status)} ${curFile.reviewed_by?'— آخر مراجعة: '+esc(curFile.reviewed_by):''}</p>
    <p>رب الأسرة: ${esc(curFile.head_gender)} — الحالة الاجتماعية: ${esc(curFile.marital_status)}<br>
    ${curFile.unit_name?'الوحدة التابع ليها: '+esc(curFile.unit_name)+'<br>':''}الرقم القومي: ${esc(curFile.national_id)} — الموبايل: ${esc(curFile.phone)}</p>
-   ${curFile.status==='مقبول'?`<div class="msg ok" style="display:block">✅ تمت الموافقة على الملف${curFile.reviewed_by?' بواسطة '+esc(curFile.reviewed_by):''}. الموافقة بتتم مرة واحدة، ومحدش يقدر يوافق تاني غير لو المنتفع عمل تحديث جديد ورجع الملف قيد المراجعة.</div>`:''}
+   ${curFile.status==='مقبول'?`<div class="msg ok" style="display:block">✅ تمت الموافقة على الملف${approvedBy?' بواسطة '+esc(approvedBy):''}${approvedDate?' بتاريخ '+esc(approvedDate):''}</div>`:''}
    ${curFile.staff_note?`<div class="msg info" style="display:block">📝 ${esc(curFile.staff_note)}</div>`:''}`;
   $('fileMembers').innerHTML=members.map(m=>`<div class="member ${m.separated?'sep':''}">
    <b>${esc(m.name)}</b> — ${esc(m.relation)}${m.age!=null?' — '+m.age+' سنة':''}${m.national_id?' — قومي: '+esc(m.national_id):''}
@@ -1209,12 +1211,17 @@ async function openFile(id){
   $('reviewNote').value=curFile.staff_note||'';
   $('staffAddDocWrap').classList.toggle('hidden',!canEditFile(curFile));
   $('reviewDecisionCard').classList.toggle('hidden',!(canDecideFile(curFile)&&curFile.status!=='مقبول'));
-  $('verifyIntro').innerHTML=curFile.status==='مقبول'
-   ?'الملف ده <b>تمت الموافقة عليه خلاص</b>، والموافقة بتتم مرة واحدة. قسم التحقق ده للعرض بس دلوقتي.'
-   :canDecideFile(curFile)
-   ?'البيانات اللي كتبتها الأسرة (تاريخ السريان والمهنة والحالة الاجتماعية) <b>غير مؤكدة</b> لحد ما تتحقق منها بنفسك من صورة ضهر البطاقة. قارن كل بيان بالصورة وعلّم على التأكيدات، وزرار القبول مش هيتفعّل غير بعد ما تخلّصها كلها. الموافقة بتتم مرة واحدة بس.'
-   :'البيانات اللي كتبتها الأسرة <b>غير مؤكدة</b>، وقرار المراجعة لموظف التسجيل والإصدار بتاع وحدة الأسرة. انت تقدر تشوف الملف كامل للعرض بس، من غير تعديل.';
-  renderVerification();
+  /* قسم التحقق يظهر بس والملف قيد المراجعة، وللي يقدر يقرر (موظف التسجيل والإصدار بتاع الوحدة أو المدير).
+     بعد الموافقة بيختفي خالص عن الكل، وموظف خدمة العملاء ما يشوفوش أصلًا (صورة الضهر موجودة في المستندات). */
+  const showVerify=curFile.status==='قيد المراجعة'&&canDecideFile(curFile);
+  $('verifyCard').classList.toggle('hidden',!showVerify);
+  if(showVerify){
+   $('verifyIntro').innerHTML='البيانات اللي كتبتها الأسرة (تاريخ السريان والمهنة والحالة الاجتماعية) <b>غير مؤكدة</b> لحد ما تتحقق منها بنفسك من صورة ضهر البطاقة. قارن كل بيان بالصورة وعلّم على التأكيدات، وزرار القبول مش هيتفعّل غير بعد ما تخلّصها كلها. الموافقة بتتم مرة واحدة بس.';
+   renderVerification();
+  }else{
+   $('verifyArea').innerHTML='';
+   if($('approveBtn'))$('approveBtn').disabled=true;
+  }
   show('viewFile');
  }catch(e){msg(friendly(e),'err')}
 }
@@ -1245,7 +1252,7 @@ function renderVerification(){
  $('verifyArea').innerHTML=persons.map((p,i)=>{
   const c=p.doc?parseClaims(p.doc.label):{expiry:'',prof:''};
   const expiredClaim=c.expiry&&new Date(c.expiry)<today;
-  const dis=(p.doc&&canDecideFile(curFile)&&curFile.status!=='مقبول')?'':'disabled';
+  const dis=(p.doc&&canDecideFile(curFile)&&curFile.status==='قيد المراجعة')?'':'disabled';
   return `<div class="verifyCard"><h3>${esc(p.name)}</h3>
    <div class="verifyGrid">
     <div>${p.doc?`<img src="${p.doc.image_data}" onclick="openLB(this.src)" alt="ضهر البطاقة"><div class="hint" style="color:var(--mut);font-size:13px;margin-top:6px">دوس على الصورة لتكبيرها. ركّز على سطر «البطاقة سارية حتى» فوق الشريط، والمهنة، ${p.isHead?'والحالة الاجتماعية، ':''}في ضهر البطاقة.</div>`
@@ -1265,7 +1272,7 @@ function renderVerification(){
  updateApproveGate();
 }
 function updateApproveGate(){
- if(!canDecideFile(curFile)||curFile.status==='مقبول'){if($('approveBtn'))$('approveBtn').disabled=true;return false}
+ if(!canDecideFile(curFile)||curFile.status!=='قيد المراجعة'){if($('approveBtn'))$('approveBtn').disabled=true;return false}
  const boxes=[...document.querySelectorAll('.verifyBox')];
  const done=boxes.filter(b=>b.checked).length;
  const missingDoc=verifyPersons().some(p=>!p.doc);
