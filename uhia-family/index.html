@@ -105,6 +105,14 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
 .tabs{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
 .tabs button{flex:1;min-width:120px;padding:13px;border-radius:14px;border:2px solid var(--line);background:#fff;font-family:Cairo;font-weight:900;font-size:16px;color:var(--navy);cursor:pointer}
 .tabs button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.counterGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.counterCard{border:2px solid var(--line);border-radius:16px;padding:14px 10px;text-align:center;background:linear-gradient(180deg,#f7fcfd,#fff)}
+.counterCard .num{display:block;font-size:34px;font-weight:900;color:var(--teal);line-height:1.2}
+.counterCard .lbl{font-weight:900;color:var(--navy);font-size:15px}
+.counterCard.gold{border-color:var(--gold);background:linear-gradient(180deg,#fffaf0,#fff)}
+.counterCard.gold .num{color:#b8860b}
+.filteredCount{font-weight:900;color:var(--navy);background:#eef7f8;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:14px;text-align:center}
+.tabBadge{display:inline-block;min-width:26px;padding:1px 8px;border-radius:999px;background:var(--gold);color:#fff;font-size:14px;margin-right:4px}
 .slotGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:9px;margin-top:8px}
 .slotsNotice{grid-column:1/-1;margin:0;padding:14px 16px;border:2px solid var(--gold);border-radius:14px;background:#fff8e8;color:var(--navy);font-size:17px;font-weight:900;line-height:1.8;text-align:center}
 .timeBtn{padding:13px 6px;border:2px solid var(--line);border-radius:13px;background:#fff;font-family:Cairo;font-weight:900;font-size:17px;color:var(--navy);cursor:pointer}
@@ -303,6 +311,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
 </section>
 
 <section id="viewStaff" class="hidden">
+ <div class="counterGrid" id="staffHomeCounters"></div>
  <div class="tabs">
   <button id="tabFiles" class="on" onclick="staffTab('files')">📁 ملفات الأسر</button>
   <button id="tabBookings" onclick="staffTab('bookings')">📅 الحجوزات</button>
@@ -317,6 +326,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
  </div>
  <div class="card hidden" id="staffBookingsCard">
   <h2>حجوزات <span class="gold">المواعيد</span></h2>
+  <div class="counterGrid" id="bookingCounters"></div>
   <div class="row">
    <div><label>الخدمة</label><select id="bfService" onchange="renderStaffBookings()"><option>الكل</option><option>تحديث ملف</option><option>خدمة عملاء</option></select></div>
    <div><label>المنشأة</label><select id="bfFacility" onchange="renderStaffBookings()"><option value="">الكل</option></select></div>
@@ -325,6 +335,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   </div>
   <label>بحث بالاسم أو الرقم القومي أو الموبايل أو رقم الحجز</label>
   <input id="bfSearch" oninput="renderStaffBookings()">
+  <div class="filteredCount" id="filteredBookingCount"></div>
   <div id="staffBookingsList" style="margin-top:14px"></div>
  </div>
  <div class="card hidden" id="staffFacilitiesCard">
@@ -1038,12 +1049,39 @@ async function loadStaff(){
   allFamilies=await api('uhia_families?select=*&order=created_at.desc');
   $('staffTitle').textContent='ملفات الأسر — أهلًا '+me.name;
   $('statusChips').innerHTML=['الكل','قيد المراجعة','مقبول','يحتاج استكمال','مرفوض'].map(s=>`<button class="${curFilter===s?'on':''}" onclick="curFilter='${s}';loadStaff()">${s}</button>`).join('');
-  renderStaffList();
+  renderStaffList();renderStaffHomeCounters();loadBookingCounters();
   staffTab(curStaffTab||'files',true);
   $('adminCard').classList.toggle('hidden',!me.is_admin||curStaffTab!=='files');
   if(me.is_admin)loadStaffAccounts();
   show('viewStaff');
  }catch(e){msg(friendly(e),'err')}
+}
+function counterCard(num,lbl,gold){return `<div class="counterCard ${gold?'gold':''}"><span class="num">${num}</span><span class="lbl">${lbl}</span></div>`}
+function renderStaffHomeCounters(){
+ const pending=allFamilies.filter(f=>f.status==='قيد المراجعة').length;
+ const today=fmtDate(new Date());
+ const todayBk=allBookings.filter(b=>b.booking_date===today&&b.status!=='ملغي').length;
+ $('staffHomeCounters').innerHTML=counterCard(pending,'📁 ملفات قيد المراجعة',true)+counterCard(todayBk,'📅 حجوزات النهاردة');
+ $('tabFiles').innerHTML='📁 ملفات الأسر'+(pending?` <span class="tabBadge">${pending}</span>`:'');
+ $('tabBookings').innerHTML='📅 الحجوزات'+(todayBk?` <span class="tabBadge">${todayBk}</span>`:'');
+}
+async function loadBookingCounters(){
+ try{allBookings=await api('uhia_bookings?select=*&order=booking_date.desc,booking_time')}catch(e){allBookings=[]}
+ renderStaffHomeCounters();renderBookingCounters();
+}
+function renderBookingCounters(){
+ const el=$('bookingCounters');if(!el)return;
+ const today=fmtDate(new Date()),b=allBookings;
+ const c=(fn)=>b.filter(fn).length;
+ el.innerHTML=
+  counterCard(b.length,'إجمالي الحجوزات',true)+
+  counterCard(c(x=>x.booking_date===today&&x.status!=='ملغي'),'حجوزات النهاردة')+
+  counterCard(c(x=>x.service==='تحديث ملف'),'🔄 حجز تحديث ملف')+
+  counterCard(c(x=>x.service==='خدمة عملاء'),'🛎️ حجز خدمة عملاء')+
+  counterCard(c(x=>x.status==='محجوز'),'محجوز')+
+  counterCard(c(x=>x.status==='حضر'),'حضر')+
+  counterCard(c(x=>x.status==='لم يحضر'),'لم يحضر')+
+  counterCard(c(x=>x.status==='ملغي'),'ملغي');
 }
 function renderStaffList(){
  const q=$('searchBox').value.trim();
@@ -1398,6 +1436,7 @@ async function loadStaffBookings(){
   const facs=await loadFacilities(true);
   $('bfFacility').innerHTML='<option value="">الكل</option>'+facs.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('');
   allBookings=await api('uhia_bookings?select=*&order=booking_date.desc,booking_time');
+  renderBookingCounters();renderStaffHomeCounters();
   renderStaffBookings();
  }catch(e){$('staffBookingsList').innerHTML='<p class="sub">'+esc(friendly(e))+'</p>'}
 }
@@ -1407,6 +1446,7 @@ function renderStaffBookings(){
   (sv==='الكل'||b.service===sv)&&(!fac||b.facility_id===fac)&&(!date||b.booking_date===date)
   &&(st==='الكل'||b.status===st)
   &&(!q||(b.head_name||'').includes(q)||(b.national_id||'').includes(q)||(b.phone||'').includes(q)||(b.reference||'').toLowerCase().includes(q.toLowerCase())));
+ $('filteredBookingCount').textContent='المعروض حسب الفلاتر: '+list.length+' حجز من إجمالي '+allBookings.length;
  $('staffBookingsList').innerHTML=list.map(b=>bookingCard(b,true)).join('')||'<p class="sub">مفيش حجوزات مطابقة.</p>';
 }
 async function staffBookingStatus(id,status){
