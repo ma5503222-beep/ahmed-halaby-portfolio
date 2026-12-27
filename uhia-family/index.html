@@ -311,6 +311,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
 </section>
 
 <section id="viewStaff" class="hidden">
+ <div class="card" style="padding:16px 20px"><h2 id="staffRoleHeader" style="margin:0">الموظف</h2><p class="sub" id="staffRoleSub" style="margin:4px 0 0"></p></div>
  <div class="counterGrid" id="staffHomeCounters"></div>
  <div class="tabs">
   <button id="tabFiles" class="on" onclick="staffTab('files')">📁 ملفات الأسر</button>
@@ -329,7 +330,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <p class="sub">الموظف يسجّل حضور المنتفع بس، وإلغاء الحجز من حق المنتفع نفسه.</p>
   <div class="counterGrid" id="bookingCounters"></div>
   <div class="row">
-   <div><label>الخدمة</label><select id="bfService" onchange="renderStaffBookings()"><option>الكل</option><option>تحديث ملف</option><option>خدمة عملاء</option></select></div>
+   <div id="bfServiceWrap"><label>الخدمة</label><select id="bfService" onchange="renderStaffBookings()"><option>الكل</option><option>تحديث ملف</option><option>خدمة عملاء</option></select></div>
    <div><label>المنشأة</label><select id="bfFacility" onchange="renderStaffBookings()"><option value="">الكل</option></select></div>
    <div><label>اليوم</label><input type="date" id="bfDate" onchange="renderStaffBookings()"></div>
    <div><label>الحالة</label><select id="bfStatus" onchange="renderStaffBookings()"><option>الكل</option><option>محجوز</option><option>حضر</option><option>لم يحضر</option><option>ملغي</option></select></div>
@@ -365,7 +366,9 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <div id="staffAccounts"></div>
   <div class="row"><div><label>اسم الموظف</label><input id="nsName"></div>
   <div><label>اسم المستخدم</label><input id="nsUser"></div>
-  <div><label>كلمة السر</label><input id="nsPass"></div></div>
+  <div><label>كلمة السر</label><input id="nsPass"></div>
+  <div><label>نوع الشغل (الدور)</label><select id="nsRole"><option value="تحديث ملف">موظف تحديث ملف</option><option value="خدمة عملاء">موظف خدمة عملاء</option></select></div></div>
+  <p class="sub">موظف تحديث الملف يشوف ملفات الأسر وحجوزات تحديث الملف بس. موظف خدمة العملاء يشوف حجوزات خدمة العملاء بس، من غير ملفات الأسر ومستنداتها.</p>
   <button class="btn alt" onclick="createStaff()">➕ إنشاء حساب موظف</button>
  </div>
  <button class="btn grey" onclick="logout()">تسجيل خروج</button>
@@ -418,7 +421,7 @@ async function api(path,opts={}){
 }
 function friendly(e){
  const s=String(e.message||e);
- if(/does not exist|relation|schema cache|404/.test(s))return 'السيستم لسه بيجهّز: جداول قاعدة البيانات مش موجودة. المدير لازم يشغّل كود الإعداد (setup.sql، وكود الحجز setup-v2.sql) مرة واحدة في Supabase وبعدين الموقع يشتغل.';
+ if(/does not exist|relation|schema cache|404/.test(s))return 'السيستم لسه بيجهّز: جداول قاعدة البيانات مش موجودة. المدير لازم يشغّل كود الإعداد (setup.sql، وكود الحجز setup-v2.sql، وكود فصل الموظفين setup-v3.sql) مرة واحدة في Supabase وبعدين الموقع يشتغل.';
  if(/duplicate|unique/.test(s))return 'الرقم القومي ده متسجل قبل كده. لو سجلت أسرتك قبل كده استخدم «متابعة ملفي» بالرقم القومي ورقم التليفون.';
  return 'حصلت مشكلة: '+s;
 }
@@ -995,6 +998,26 @@ async function submitFamily(){
 /* ===== متابعة الأسرة والموظف ===== */
 const DOC_LABELS={id_front:'بطاقة (الوش)',id_back:'بطاقة (الضهر)',birth_cert:'شهادة ميلاد',marriage_cert:'قسيمة زواج كمبيوتر',wife_death:'شهادة وفاة الزوجة',husband_death:'شهادة وفاة الزوج',divorce_cert:'قسيمة طلاق كمبيوتر مميكنة',custody:'حكم حضانة / عقد تسوية منازعات',abandon_report:'محضر هجر',abandon_ruling:'حكم إثبات هجر',salary:'مفردات مرتب حكومي',insurance_print:'برنت تأميني (مؤمّن عليه)',not_insured:'برنت غير مؤمّن عليه',takaful:'إفادة تكافل وكرامة',takaful_visa:'فيزا قبض تكافل أو كرامة',child_death:'شهادة وفاة ابن متوفي',insurance_card_front:'كارت التأمين الصحي (الوش)',insurance_card_back:'كارت التأمين الصحي (الضهر)',other:'مستند إضافي'};
 let me=null,myFamily=null,allFamilies=[],curFile=null,curFilter='الكل',curMembers=[],curDocs=[];
+/* فصل شغل الموظفين: تحديث ملف غير خدمة عملاء، والمدير يشوف الكل */
+function staffRole(s){s=s||me;if(!s)return '';if(s.is_admin||s.role==='مدير')return 'مدير';return s.role==='خدمة عملاء'?'خدمة عملاء':'تحديث ملف'}
+function roleLabel(s){const r=staffRole(s);return r==='مدير'?'المدير':r==='خدمة عملاء'?'موظف خدمة عملاء':'موظف تحديث ملف'}
+function isAdmin(){return staffRole()==='مدير'}
+function canSeeFiles(){return isAdmin()||staffRole()==='تحديث ملف'}
+function myService(){return isAdmin()?null:staffRole()}
+function visibleBookings(){const sv=myService();return sv?allBookings.filter(b=>b.service===sv):allBookings}
+function applyRoleUI(){
+ if(!me)return;
+ const r=staffRole();
+ $('staffRoleHeader').textContent='أهلًا '+me.name+' — '+roleLabel();
+ $('staffRoleSub').textContent=r==='مدير'?'حساب المدير: ملفات الأسر وحجوزات تحديث الملف وخدمة العملاء والمنشآت وحسابات الموظفين.'
+  :r==='خدمة عملاء'?'شغلك: حجوزات خدمة العملاء بس (المستشفيات والفرع الرئيسي)، وتسجيل حضور المنتفعين.'
+  :'شغلك: مراجعة ملفات الأسر وحجوزات تحديث الملف بس (وحدات طب الأسرة والمراكز التكنولوجية والفرع الرئيسي).';
+ $('tabFiles').classList.toggle('hidden',!canSeeFiles());
+ $('tabFacilities').classList.toggle('hidden',!isAdmin());
+ const sv=myService();
+ if($('bfServiceWrap'))$('bfServiceWrap').classList.toggle('hidden',!!sv);
+ if(sv&&$('bfService'))$('bfService').value=sv;
+}
 const stBadge=s=>`<span class="badge ${s==='مقبول'?'st-ok':s==='مرفوض'?'st-no':s==='يحتاج استكمال'?'st-need':'st-review'}">${esc(s)}</span>`;
 async function familyLookup(){
  const nid=$('lkNid').value.trim(),phone=$('lkPhone').value.trim();
@@ -1013,7 +1036,7 @@ async function staffLogin(){
   me=rows[0];localStorage.setItem('uhia_staff',me.id);msg('');loadStaff();
  }catch(e){msg(friendly(e),'err')}
 }
-function logout(){localStorage.removeItem('uhia_staff');me=null;myFamily=null;resetWizard();resetBooking();['lkNid','lkPhone','fmName','fmAge'].forEach(id=>{if($(id))$(id).value=''});if($('fdFile'))$('fdFile').value='';show('viewAuth');msg('')}
+function logout(){localStorage.removeItem('uhia_staff');me=null;curStaffTab='files';allBookings=[];allFamilies=[];myFamily=null;resetWizard();resetBooking();['lkNid','lkPhone','fmName','fmAge'].forEach(id=>{if($(id))$(id).value=''});if($('fdFile'))$('fdFile').value='';show('viewAuth');msg('')}
 async function loadFamily(id){
  try{
   myFamily=(await api('uhia_families?id=eq.'+id+'&select=*'))[0];
@@ -1047,13 +1070,20 @@ async function familyAddDoc(){
 }
 async function loadStaff(){
  try{
-  allFamilies=await api('uhia_families?select=*&order=created_at.desc');
-  $('staffTitle').textContent='ملفات الأسر — أهلًا '+me.name;
-  $('statusChips').innerHTML=['الكل','قيد المراجعة','مقبول','يحتاج استكمال','مرفوض'].map(s=>`<button class="${curFilter===s?'on':''}" onclick="curFilter='${s}';loadStaff()">${s}</button>`).join('');
-  renderStaffList();renderStaffHomeCounters();loadBookingCounters();
-  staffTab(curStaffTab||'files',true);
-  $('adminCard').classList.toggle('hidden',!me.is_admin||curStaffTab!=='files');
-  if(me.is_admin)loadStaffAccounts();
+  applyRoleUI();
+  if(canSeeFiles()){
+   allFamilies=await api('uhia_families?select=*&order=created_at.desc');
+   $('staffTitle').textContent='ملفات الأسر — أهلًا '+me.name;
+   $('statusChips').innerHTML=['الكل','قيد المراجعة','مقبول','يحتاج استكمال','مرفوض'].map(s=>`<button class="${curFilter===s?'on':''}" onclick="curFilter='${s}';loadStaff()">${s}</button>`).join('');
+   renderStaffList();
+  }else{allFamilies=[];$('staffList').innerHTML=''}
+  renderStaffHomeCounters();loadBookingCounters();
+  const allowed=canSeeFiles()?['files','bookings',...(isAdmin()?['facilities']:[])]:['bookings'];
+  staffTab(allowed.includes(curStaffTab)?curStaffTab:allowed[0],true);
+  if(curStaffTab==='bookings')loadStaffBookings();
+  if(curStaffTab==='facilities')loadFacilitiesAdmin();
+  $('adminCard').classList.toggle('hidden',!isAdmin()||curStaffTab!=='files');
+  if(isAdmin())loadStaffAccounts();
   show('viewStaff');
  }catch(e){msg(friendly(e),'err')}
 }
@@ -1061,10 +1091,14 @@ function counterCard(num,lbl,gold){return `<div class="counterCard ${gold?'gold'
 function renderStaffHomeCounters(){
  const pending=allFamilies.filter(f=>f.status==='قيد المراجعة').length;
  const today=fmtDate(new Date());
- const todayBk=allBookings.filter(b=>b.booking_date===today&&b.status!=='ملغي').length;
- $('staffHomeCounters').innerHTML=counterCard(pending,'📁 ملفات قيد المراجعة',true)+counterCard(todayBk,'📅 حجوزات النهاردة');
+ const vb=visibleBookings();
+ const todayBk=vb.filter(b=>b.booking_date===today&&b.status!=='ملغي').length;
+ const sv=myService();
+ $('staffHomeCounters').innerHTML=
+  (canSeeFiles()?counterCard(pending,'📁 ملفات قيد المراجعة',true):'')+
+  counterCard(todayBk,'📅 حجوزات النهاردة'+(sv?' — '+sv:''));
  $('tabFiles').innerHTML='📁 ملفات الأسر'+(pending?` <span class="tabBadge">${pending}</span>`:'');
- $('tabBookings').innerHTML='📅 حجوزات المنتفعين'+(todayBk?` <span class="tabBadge">${todayBk}</span>`:'');
+ $('tabBookings').innerHTML='📅 حجوزات المنتفعين'+(sv?' — '+sv:'')+(todayBk?` <span class="tabBadge">${todayBk}</span>`:'');
 }
 async function loadBookingCounters(){
  try{allBookings=await api('uhia_bookings?select=*&order=booking_date.desc,booking_time')}catch(e){allBookings=[]}
@@ -1072,13 +1106,12 @@ async function loadBookingCounters(){
 }
 function renderBookingCounters(){
  const el=$('bookingCounters');if(!el)return;
- const today=fmtDate(new Date()),b=allBookings;
+ const today=fmtDate(new Date()),b=visibleBookings(),sv=myService();
  const c=(fn)=>b.filter(fn).length;
  el.innerHTML=
-  counterCard(b.length,'إجمالي الحجوزات',true)+
+  counterCard(b.length,'إجمالي الحجوزات'+(sv?' — '+sv:''),true)+
   counterCard(c(x=>x.booking_date===today&&x.status!=='ملغي'),'حجوزات النهاردة')+
-  counterCard(c(x=>x.service==='تحديث ملف'),'🔄 حجز تحديث ملف')+
-  counterCard(c(x=>x.service==='خدمة عملاء'),'🛎️ حجز خدمة عملاء')+
+  (isAdmin()?counterCard(c(x=>x.service==='تحديث ملف'),'🔄 حجز تحديث ملف')+counterCard(c(x=>x.service==='خدمة عملاء'),'🛎️ حجز خدمة عملاء'):'')+
   counterCard(c(x=>x.status==='محجوز'),'محجوز')+
   counterCard(c(x=>x.status==='حضر'),'حضر')+
   counterCard(c(x=>x.status==='لم يحضر'),'لم يحضر')+
@@ -1093,6 +1126,7 @@ function renderStaffList(){
   ||'<p>مفيش ملفات مطابقة.</p>';
 }
 async function openFile(id){
+ if(!canSeeFiles())return msg('ملفات الأسر مش من شغل موظف خدمة العملاء.','err');
  try{
   curFile=(await api('uhia_families?id=eq.'+id+'&select=*'))[0];
   const members=await api('uhia_members?family_id=eq.'+id+'&select=*&order=created_at');
@@ -1180,6 +1214,7 @@ function presetReview(status,note){
  if(confirm('هيتسجل القرار «'+status+'» بالملاحظة دي:\n'+note))review(status);
 }
 async function review(status){
+ if(!canSeeFiles())return msg('مراجعة ملفات الأسر مش من شغل موظف خدمة العملاء.','err');
  if(status==='مقبول'&&!updateApproveGate())return msg('⛔ مش ممكن قبول الملف قبل ما تتحقق بنفسك من ضهر كل بطاقة وتعلّم على كل تأكيدات التحقق.','err');
  let note=$('reviewNote').value.trim();
  if(status==='مقبول'&&!note.includes('تم التحقق بصريًا')){
@@ -1191,6 +1226,7 @@ async function review(status){
  }catch(e){msg(friendly(e),'err')}
 }
 async function staffAddDoc(){
+ if(!canSeeFiles())return msg('ملفات الأسر مش من شغل موظف خدمة العملاء.','err');
  if(!$('sdFile').files[0])return msg('اختار صورة المستند','err');
  try{const img=await compress($('sdFile').files[0]);const k=$('sdType').value;
   await api('uhia_documents',{method:'POST',body:JSON.stringify({family_id:curFile.id,doc_type:k,label:DOC_LABELS[k]||k,image_data:img,uploaded_by:me.name})});
@@ -1217,16 +1253,36 @@ async function deleteMember(id){
  catch(e){msg(friendly(e),'err')}
 }
 async function loadStaffAccounts(){
- const rows=await api('uhia_staff?select=id,username,name,is_admin,active&order=created_at');
- $('staffAccounts').innerHTML=rows.map(s=>`<div class="member"><b>${esc(s.name)}</b> — ${esc(s.username)} ${s.is_admin?'(مدير)':''} ${s.active?'':'— <b style="color:#c0392b">موقوف</b>'}
- ${s.is_admin?'':`<button class="btn small ${s.active?'red':'green'}" onclick="toggleStaff('${s.id}',${!s.active})">${s.active?'إيقاف':'تفعيل'}</button>`}</div>`).join('');
+ let rows;
+ try{rows=await api('uhia_staff?select=id,username,name,is_admin,active,role&order=created_at')}
+ catch(e){rows=await api('uhia_staff?select=id,username,name,is_admin,active&order=created_at')}
+ $('staffAccounts').innerHTML=rows.map(s=>`<div class="member"><b>${esc(s.name)}</b> — ${esc(s.username)} — ${esc(roleLabel(s))} ${s.active?'':'— <b style="color:#c0392b">موقوف</b>'}
+ ${s.is_admin?'':`<div style="margin-top:8px"><label style="display:inline">نوع الشغل:</label>
+  <select onchange="updateStaffRole('${s.id}',this.value)" style="width:auto;display:inline-block;padding:8px">
+   <option value="تحديث ملف" ${staffRole(s)==='تحديث ملف'?'selected':''}>موظف تحديث ملف</option>
+   <option value="خدمة عملاء" ${staffRole(s)==='خدمة عملاء'?'selected':''}>موظف خدمة عملاء</option>
+  </select>
+  <button class="btn small ${s.active?'red':'green'}" onclick="toggleStaff('${s.id}',${!s.active})">${s.active?'إيقاف':'تفعيل'}</button></div>`}</div>`).join('');
+}
+async function updateStaffRole(id,role){
+ try{await api('uhia_staff?id=eq.'+id,{method:'PATCH',body:JSON.stringify({role})});
+  msg('✅ اتعدّل نوع شغل الموظف: '+(role==='خدمة عملاء'?'موظف خدمة عملاء':'موظف تحديث ملف')+'. هيشوف شغله بس من أول دخول جاي.','ok');loadStaffAccounts();
+ }catch(e){msg('مش قادر أحفظ نوع الشغل. شغّل كود setup-v3.sql مرة واحدة في Supabase SQL Editor وبعدين جرّب تاني.','err');loadStaffAccounts()}
 }
 async function createStaff(){
- const name=$('nsName').value.trim(),user=$('nsUser').value.trim(),pass=$('nsPass').value;
+ const name=$('nsName').value.trim(),user=$('nsUser').value.trim(),pass=$('nsPass').value,role=$('nsRole')?$('nsRole').value:'تحديث ملف';
  if(!name||!user||pass.length<4)return msg('اكتب اسم الموظف واسم المستخدم وكلمة سر 4 حروف على الأقل','err');
- try{const s=salt();await api('uhia_staff',{method:'POST',body:JSON.stringify({name,username:user,salt:s,password_hash:hashPw(pass,s)})});
+ const s=salt(),base={name,username:user,salt:s,password_hash:hashPw(pass,s)};
+ try{
+  try{await api('uhia_staff',{method:'POST',body:JSON.stringify({...base,role})})}
+  catch(e){
+   if(!/role|schema cache|column/i.test(String(e&&e.message||e)))throw e;
+   await api('uhia_staff',{method:'POST',body:JSON.stringify(base)});
+   $('nsName').value=$('nsUser').value=$('nsPass').value='';
+   msg('⚠️ اتعمل الحساب، بس نوع الشغل ما اتحفظش لأن كود setup-v3.sql لسه ما اتشغّلش. شغّله مرة واحدة في Supabase وبعدين عدّل نوع شغل الموظف من القائمة.','err');loadStaffAccounts();return;
+  }
   $('nsName').value=$('nsUser').value=$('nsPass').value='';
-  msg('✅ اتعمل حساب الموظف.','ok');loadStaffAccounts();
+  msg('✅ اتعمل حساب '+(role==='خدمة عملاء'?'موظف خدمة عملاء':'موظف تحديث ملف')+'.','ok');loadStaffAccounts();
  }catch(e){msg(friendly(e),'err')}
 }
 async function toggleStaff(id,active){
@@ -1425,34 +1481,40 @@ async function cancelMyBooking(id){
 }
 /* ===== الموظف: الحجوزات والمنشآت ===== */
 function staffTab(tab,keep){
- curStaffTab=tab;
+ if(tab==='files'&&!canSeeFiles())tab='bookings';
+ if(tab==='facilities'&&!isAdmin())tab=canSeeFiles()?'files':'bookings';
+ curStaffTab=tab;applyRoleUI();
  [['files','tabFiles','staffFilesCard'],['bookings','tabBookings','staffBookingsCard'],['facilities','tabFacilities','staffFacilitiesCard']]
   .forEach(([t,btn,card])=>{$(btn).classList.toggle('on',t===tab);$(card).classList.toggle('hidden',t!==tab)});
- if($('adminCard'))$('adminCard').classList.toggle('hidden',!(me&&me.is_admin&&tab==='files'));
+ if($('adminCard'))$('adminCard').classList.toggle('hidden',!(me&&isAdmin()&&tab==='files'));
  if(!keep&&tab==='bookings')loadStaffBookings();
  if(!keep&&tab==='facilities')loadFacilitiesAdmin();
 }
 async function loadStaffBookings(){
  try{
   const facs=await loadFacilities(true);
-  $('bfFacility').innerHTML='<option value="">الكل</option>'+facs.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('');
+  const sv=myService();
+  const shownFacs=sv?facs.filter(f=>facilityOffers(f,sv)):facs;
+  $('bfFacility').innerHTML='<option value="">الكل</option>'+shownFacs.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('');
   allBookings=await api('uhia_bookings?select=*&order=booking_date.desc,booking_time');
   renderBookingCounters();renderStaffHomeCounters();
   renderStaffBookings();
  }catch(e){$('staffBookingsList').innerHTML='<p class="sub">'+esc(friendly(e))+'</p>'}
 }
 function renderStaffBookings(){
- const sv=$('bfService').value,fac=$('bfFacility').value,date=$('bfDate').value,st=$('bfStatus').value,q=$('bfSearch').value.trim();
- const list=allBookings.filter(b=>
+ const sv=myService()||$('bfService').value,fac=$('bfFacility').value,date=$('bfDate').value,st=$('bfStatus').value,q=$('bfSearch').value.trim();
+ const list=visibleBookings().filter(b=>
   (sv==='الكل'||b.service===sv)&&(!fac||b.facility_id===fac)&&(!date||b.booking_date===date)
   &&(st==='الكل'||b.status===st)
   &&(!q||(b.head_name||'').includes(q)||(b.national_id||'').includes(q)||(b.phone||'').includes(q)||(b.reference||'').toLowerCase().includes(q.toLowerCase())));
- $('filteredBookingCount').textContent='المعروض حسب الفلاتر: '+list.length+' حجز من إجمالي '+allBookings.length;
+ $('filteredBookingCount').textContent='المعروض حسب الفلاتر: '+list.length+' حجز من إجمالي '+visibleBookings().length+(myService()?' ('+myService()+' بس)':'');
  $('staffBookingsList').innerHTML=list.map(b=>bookingCard(b,true)).join('')||'<p class="sub">مفيش حجوزات مطابقة.</p>';
 }
 async function staffBookingStatus(id,status){
  if(status==='ملغي')return msg('الموظف مينفعش يلغي حجز المنتفع، الإلغاء من حق المنتفع نفسه.','err');
  if(!['حضر','لم يحضر'].includes(status))return msg('الحالة دي مش متاحة للموظف.','err');
+ const bkRow=allBookings.find(b=>b.id===id);
+ if(bkRow&&myService()&&bkRow.service!==myService())return msg('الحجز ده مش من شغلك ('+bkRow.service+')، كل موظف يشتغل على حجوزات خدمته بس.','err');
  try{
   await api('uhia_bookings?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status,handled_by:me.name,updated_at:new Date().toISOString()})});
   msg('✅ اتسجلت حالة الحجز: '+status,'ok');loadStaffBookings();
@@ -1473,6 +1535,7 @@ function resetFacilityForm(){
  facCategoryChanged();renderFacDays();
 }
 async function loadFacilitiesAdmin(){
+ if(!isAdmin())return;
  renderFacDays();facCategoryChanged();
  try{
   const facs=await loadFacilities(true);
