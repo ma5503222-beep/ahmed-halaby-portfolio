@@ -367,8 +367,9 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <div class="row"><div><label>اسم الموظف</label><input id="nsName"></div>
   <div><label>اسم المستخدم</label><input id="nsUser"></div>
   <div><label>كلمة السر</label><input id="nsPass"></div>
-  <div><label>نوع الشغل (الدور)</label><select id="nsRole"><option value="تحديث ملف">موظف تحديث ملف</option><option value="خدمة عملاء">موظف خدمة عملاء</option></select></div></div>
-  <p class="sub">موظف تحديث الملف يشوف حجوزات تحديث الملف بس، وموظف خدمة العملاء يشوف حجوزات خدمة العملاء بس. وملف الأسرة كامل مفتوح للاتنين.</p>
+  <div><label>نوع الشغل (الدور)</label><select id="nsRole"><option value="تحديث ملف">موظف تحديث ملف</option><option value="خدمة عملاء">موظف خدمة عملاء</option></select></div>
+  <div><label>الوحدة / المنشأة التابع لها</label><select id="nsFacility"><option value="">كل المنشآت</option></select></div></div>
+  <p class="sub">موظف تحديث الملف يشوف حجوزات تحديث الملف بس، وموظف خدمة العملاء يشوف حجوزات خدمة العملاء بس. ولو اخترت للموظف وحدة أو منشأة، حجوزاته وعداداته هتبقى على منشأته بس. وملف الأسرة كامل مفتوح للاتنين.</p>
   <button class="btn alt" onclick="createStaff()">➕ إنشاء حساب موظف</button>
  </div>
  <button class="btn grey" onclick="logout()">تسجيل خروج</button>
@@ -421,7 +422,7 @@ async function api(path,opts={}){
 }
 function friendly(e){
  const s=String(e.message||e);
- if(/does not exist|relation|schema cache|404/.test(s))return 'السيستم لسه بيجهّز: جداول قاعدة البيانات مش موجودة. المدير لازم يشغّل كود الإعداد (setup.sql، وكود الحجز setup-v2.sql، وكود فصل الموظفين setup-v3.sql) مرة واحدة في Supabase وبعدين الموقع يشتغل.';
+ if(/does not exist|relation|schema cache|404/.test(s))return 'السيستم لسه بيجهّز: جداول قاعدة البيانات مش موجودة. المدير لازم يشغّل كود الإعداد (setup.sql، وكود الحجز setup-v2.sql، وكود فصل الموظفين setup-v3.sql، وكود وحدة الموظف setup-v4.sql) مرة واحدة في Supabase وبعدين الموقع يشتغل.';
  if(/duplicate|unique/.test(s))return 'الرقم القومي ده متسجل قبل كده. لو سجلت أسرتك قبل كده استخدم «متابعة ملفي» بالرقم القومي ورقم التليفون.';
  return 'حصلت مشكلة: '+s;
 }
@@ -1004,11 +1005,22 @@ function roleLabel(s){const r=staffRole(s);return r==='مدير'?'المدير':
 function isAdmin(){return staffRole()==='مدير'}
 function canSeeFiles(){return !!me} /* كل موظف يفتح ملف الأسرة كامل */
 function myService(){return isAdmin()?null:staffRole()}
-function visibleBookings(){const sv=myService();return sv?allBookings.filter(b=>b.service===sv):allBookings}
+function myFacilityId(){return (!isAdmin()&&me&&me.facility_id)?me.facility_id:null}
+function staffUnitLabel(s){s=s||me;return s&&s.facility_name?s.facility_name:'كل المنشآت'}
+function visibleBookings(){const sv=myService(),fid=myFacilityId();return allBookings.filter(b=>(!sv||b.service===sv)&&(!fid||b.facility_id===fid))}
+function facilityOptionsHTML(facs,selectedId){
+ const cats=['وحدة طب أسرة','مركز تكنولوجي','فرع رئيسي','مستشفى'];
+ let h=`<option value="" ${!selectedId?'selected':''}>كل المنشآت</option>`;
+ cats.forEach(c=>{const list=(facs||[]).filter(f=>f.category===c);
+  if(list.length)h+=`<optgroup label="${esc(c)}">`+list.map(f=>`<option value="${f.id}" data-name="${esc(f.name)}" ${selectedId===f.id?'selected':''}>${esc(f.name)}${f.active?'':' (موقوفة)'}</option>`).join('')+'</optgroup>'});
+ const others=(facs||[]).filter(f=>!cats.includes(f.category));
+ if(others.length)h+=others.map(f=>`<option value="${f.id}" data-name="${esc(f.name)}" ${selectedId===f.id?'selected':''}>${esc(f.name)} — ${esc(f.category)}</option>`).join('');
+ return h;
+}
 function applyRoleUI(){
  if(!me)return;
  const r=staffRole();
- $('staffRoleHeader').textContent='أهلًا '+me.name+' — '+roleLabel();
+ $('staffRoleHeader').textContent='أهلًا '+me.name+' — '+roleLabel()+(me.facility_name?' — '+me.facility_name:'');
  $('staffRoleSub').textContent=r==='مدير'?'حساب المدير: ملفات الأسر وحجوزات تحديث الملف وخدمة العملاء والمنشآت وحسابات الموظفين.'
   :r==='خدمة عملاء'?'شغلك: حجوزات خدمة العملاء بس (المستشفيات والفرع الرئيسي)، وتسجيل حضور المنتفعين. وملفات الأسر تقدر تفتحها كاملة.'
   :'شغلك: مراجعة ملفات الأسر وحجوزات تحديث الملف بس (وحدات طب الأسرة والمراكز التكنولوجية والفرع الرئيسي). وملف الأسرة كامل قدامك.';
@@ -1254,15 +1266,27 @@ async function deleteMember(id){
 }
 async function loadStaffAccounts(){
  let rows;
- try{rows=await api('uhia_staff?select=id,username,name,is_admin,active,role&order=created_at')}
- catch(e){rows=await api('uhia_staff?select=id,username,name,is_admin,active&order=created_at')}
- $('staffAccounts').innerHTML=rows.map(s=>`<div class="member"><b>${esc(s.name)}</b> — ${esc(s.username)} — ${esc(roleLabel(s))} ${s.active?'':'— <b style="color:#c0392b">موقوف</b>'}
+ try{rows=await api('uhia_staff?select=id,username,name,is_admin,active,role,facility_id,facility_name&order=created_at')}
+ catch(e){try{rows=await api('uhia_staff?select=id,username,name,is_admin,active,role&order=created_at')}
+  catch(e2){rows=await api('uhia_staff?select=id,username,name,is_admin,active&order=created_at')}}
+ const facs=await loadFacilities(true);
+ if($('nsFacility'))$('nsFacility').innerHTML=facilityOptionsHTML(facs,'');
+ $('staffAccounts').innerHTML=rows.map(s=>`<div class="member"><b>${esc(s.name)}</b> — ${esc(s.username)} — ${esc(roleLabel(s))} — الوحدة التابع لها: <b>${esc(staffUnitLabel(s))}</b> ${s.active?'':'— <b style="color:#c0392b">موقوف</b>'}
  ${s.is_admin?'':`<div style="margin-top:8px"><label style="display:inline">نوع الشغل:</label>
   <select onchange="updateStaffRole('${s.id}',this.value)" style="width:auto;display:inline-block;padding:8px">
    <option value="تحديث ملف" ${staffRole(s)==='تحديث ملف'?'selected':''}>موظف تحديث ملف</option>
    <option value="خدمة عملاء" ${staffRole(s)==='خدمة عملاء'?'selected':''}>موظف خدمة عملاء</option>
   </select>
+  <label style="display:inline">الوحدة التابع لها:</label>
+  <select onchange="updateStaffFacility('${s.id}',this)" style="width:auto;display:inline-block;padding:8px">${facilityOptionsHTML(facs,s.facility_id||'')}</select>
   <button class="btn small ${s.active?'red':'green'}" onclick="toggleStaff('${s.id}',${!s.active})">${s.active?'إيقاف':'تفعيل'}</button></div>`}</div>`).join('');
+}
+async function updateStaffFacility(id,sel){
+ const facility_id=sel.value||null;
+ const facility_name=facility_id?(sel.options[sel.selectedIndex].dataset.name||sel.options[sel.selectedIndex].textContent.trim()):'';
+ try{await api('uhia_staff?id=eq.'+id,{method:'PATCH',body:JSON.stringify({facility_id,facility_name})});
+  msg('✅ اتعدّلت الوحدة التابع لها الموظف: '+(facility_name||'كل المنشآت')+'. حجوزاته هتبقى على منشأته من أول دخول جاي.','ok');loadStaffAccounts();
+ }catch(e){msg('مش قادر أحفظ وحدة الموظف. شغّل كود setup-v4.sql مرة واحدة في Supabase SQL Editor وبعدين جرّب تاني.','err');loadStaffAccounts()}
 }
 async function updateStaffRole(id,role){
  try{await api('uhia_staff?id=eq.'+id,{method:'PATCH',body:JSON.stringify({role})});
@@ -1271,18 +1295,25 @@ async function updateStaffRole(id,role){
 }
 async function createStaff(){
  const name=$('nsName').value.trim(),user=$('nsUser').value.trim(),pass=$('nsPass').value,role=$('nsRole')?$('nsRole').value:'تحديث ملف';
+ const facSel=$('nsFacility'),facility_id=facSel&&facSel.value?facSel.value:null;
+ const facility_name=facility_id?(facSel.options[facSel.selectedIndex].dataset.name||facSel.options[facSel.selectedIndex].textContent.trim()):'';
  if(!name||!user||pass.length<4)return msg('اكتب اسم الموظف واسم المستخدم وكلمة سر 4 حروف على الأقل','err');
  const s=salt(),base={name,username:user,salt:s,password_hash:hashPw(pass,s)};
+ const clear=()=>{$('nsName').value=$('nsUser').value=$('nsPass').value='';if($('nsFacility'))$('nsFacility').value=''};
  try{
-  try{await api('uhia_staff',{method:'POST',body:JSON.stringify({...base,role})})}
+  try{await api('uhia_staff',{method:'POST',body:JSON.stringify({...base,role,facility_id,facility_name})})}
   catch(e){
-   if(!/role|schema cache|column/i.test(String(e&&e.message||e)))throw e;
-   await api('uhia_staff',{method:'POST',body:JSON.stringify(base)});
-   $('nsName').value=$('nsUser').value=$('nsPass').value='';
-   msg('⚠️ اتعمل الحساب، بس نوع الشغل ما اتحفظش لأن كود setup-v3.sql لسه ما اتشغّلش. شغّله مرة واحدة في Supabase وبعدين عدّل نوع شغل الموظف من القائمة.','err');loadStaffAccounts();return;
+   if(!/role|facility|schema cache|column/i.test(String(e&&e.message||e)))throw e;
+   try{await api('uhia_staff',{method:'POST',body:JSON.stringify({...base,role})})}
+   catch(e2){
+    if(!/role|schema cache|column/i.test(String(e2&&e2.message||e2)))throw e2;
+    await api('uhia_staff',{method:'POST',body:JSON.stringify(base)});
+   }
+   clear();
+   msg('⚠️ اتعمل الحساب، بس نوع الشغل أو الوحدة التابع لها ما اتحفظوش لأن أكواد setup-v3.sql / setup-v4.sql لسه ما اتشغّلتش. شغّلهم مرة واحدة في Supabase وبعدين عدّل الموظف من القائمة.','err');loadStaffAccounts();return;
   }
-  $('nsName').value=$('nsUser').value=$('nsPass').value='';
-  msg('✅ اتعمل حساب '+(role==='خدمة عملاء'?'موظف خدمة عملاء':'موظف تحديث ملف')+'.','ok');loadStaffAccounts();
+  clear();
+  msg('✅ اتعمل حساب '+(role==='خدمة عملاء'?'موظف خدمة عملاء':'موظف تحديث ملف')+' — الوحدة التابع لها: '+(facility_name||'كل المنشآت')+'.','ok');loadStaffAccounts();
  }catch(e){msg(friendly(e),'err')}
 }
 async function toggleStaff(id,active){
@@ -1494,8 +1525,11 @@ async function loadStaffBookings(){
  try{
   const facs=await loadFacilities(true);
   const sv=myService();
-  const shownFacs=sv?facs.filter(f=>facilityOffers(f,sv)):facs;
-  $('bfFacility').innerHTML='<option value="">الكل</option>'+shownFacs.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('');
+  const fid=myFacilityId();
+  let shownFacs=sv?facs.filter(f=>facilityOffers(f,sv)):facs;
+  if(fid)shownFacs=shownFacs.filter(f=>f.id===fid);
+  $('bfFacility').innerHTML=(fid?'':'<option value="">الكل</option>')+shownFacs.map(f=>`<option value="${f.id}" ${fid===f.id?'selected':''}>${esc(f.name)}</option>`).join('');
+  $('bfFacility').disabled=!!fid;
   allBookings=await api('uhia_bookings?select=*&order=booking_date.desc,booking_time');
   renderBookingCounters();renderStaffHomeCounters();
   renderStaffBookings();
@@ -1507,7 +1541,7 @@ function renderStaffBookings(){
   (sv==='الكل'||b.service===sv)&&(!fac||b.facility_id===fac)&&(!date||b.booking_date===date)
   &&(st==='الكل'||b.status===st)
   &&(!q||(b.head_name||'').includes(q)||(b.national_id||'').includes(q)||(b.phone||'').includes(q)||(b.reference||'').toLowerCase().includes(q.toLowerCase())));
- $('filteredBookingCount').textContent='المعروض حسب الفلاتر: '+list.length+' حجز من إجمالي '+visibleBookings().length+(myService()?' ('+myService()+' بس)':'');
+ $('filteredBookingCount').textContent='المعروض حسب الفلاتر: '+list.length+' حجز من إجمالي '+visibleBookings().length+(myService()?' ('+myService()+' بس)':'')+(myFacilityId()?' — منشأتك: '+staffUnitLabel():'');
  $('staffBookingsList').innerHTML=list.map(b=>bookingCard(b,true)).join('')||'<p class="sub">مفيش حجوزات مطابقة.</p>';
 }
 async function staffBookingStatus(id,status){
@@ -1515,6 +1549,7 @@ async function staffBookingStatus(id,status){
  if(!['حضر','لم يحضر'].includes(status))return msg('الحالة دي مش متاحة للموظف.','err');
  const bkRow=allBookings.find(b=>b.id===id);
  if(bkRow&&myService()&&bkRow.service!==myService())return msg('الحجز ده مش من شغلك ('+bkRow.service+')، كل موظف يشتغل على حجوزات خدمته بس.','err');
+ if(bkRow&&myFacilityId()&&bkRow.facility_id!==myFacilityId())return msg('الحجز ده مش في الوحدة التابع لها ('+staffUnitLabel()+')، كل موظف يشتغل على حجوزات منشأته بس.','err');
  try{
   await api('uhia_bookings?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status,handled_by:me.name,updated_at:new Date().toISOString()})});
   msg('✅ اتسجلت حالة الحجز: '+status,'ok');loadStaffBookings();
