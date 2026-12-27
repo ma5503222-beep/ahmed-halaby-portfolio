@@ -89,6 +89,20 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
 .chipBtn{flex:1 1 30%;min-height:54px;padding:10px 8px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--navy);font-family:Cairo;font-size:16px;font-weight:900;cursor:pointer;transition:.15s}
 .chipBtn:active{transform:scale(.98)}
 .chipBtn.on{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 7px 17px rgba(10,107,122,.28)}
+.verifyCard{border:2px solid var(--gold);border-radius:18px;padding:16px;margin:14px 0;background:linear-gradient(180deg,#fffaf0,#fff)}
+.verifyCard h3{margin-top:0}
+.verifyGrid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start}
+.verifyGrid img{width:100%;border-radius:14px;cursor:zoom-in;box-shadow:0 8px 22px rgba(0,0,0,.18);border:1px solid var(--line)}
+.claimBox{background:#f7fbfb;border:1px solid var(--line);border-radius:14px;padding:13px 15px;line-height:2}
+.claimBox b{color:var(--navy)}
+.claimBad{color:var(--err);font-weight:900}
+.verifyCheck{display:flex;gap:11px;align-items:flex-start;border:2px solid var(--line);border-radius:14px;padding:14px;margin-top:11px;cursor:pointer;background:#fff;font-weight:800;line-height:1.8;transition:.15s}
+.verifyCheck:has(input:checked){border-color:var(--ok);background:#eefaf3}
+.verifyCheck input{width:26px;height:26px;flex:none;margin-top:2px;accent-color:var(--ok)}
+.verifyCheck.disabled{opacity:.55;cursor:not-allowed}
+#approveBtn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.presetRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+@media(max-width:700px){.verifyGrid{grid-template-columns:1fr}}
 @media(max-width:560px){.entry{grid-template-columns:1fr}.radioCards{grid-template-columns:1fr}.stepDot{font-size:10.5px}.card{padding:17px}}
 </style></head><body>
 <header>
@@ -135,7 +149,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
 <section id="viewRegister" class="hidden">
  <div class="card">
   <h2>تسجيل ملف <span class="gold">أسرة جديد</span></h2>
-  <p class="sub">امشِ خطوة خطوة: كل خطوة لازم تكتمل عشان اللي بعدها تفتح. المستندات اللي عليها علامة <span class="req">*</span> إجبارية.</p>
+  <p class="sub">امشِ خطوة خطوة: كل خطوة لازم تكتمل عشان اللي بعدها تفتح. المستندات اللي عليها علامة <span class="req">*</span> إجبارية. <b>تنبيه مهم:</b> البيانات اللي هتكتبها (تاريخ سريان البطاقة والمهنة والحالة الاجتماعية) الموظف هيتحقق منها بنفسه من صور المستندات المرفوعة قبل قبول الملف، وأي بيانات غير صحيحة أو بطاقة غير سارية هتتسبب في رفض الملف.</p>
   <button class="btn alt" onclick="show('viewLookup')">سجلت قبل كده؟ متابعة ملفي</button>
   <div class="progress">
    <div class="progressBar"><div class="progressFill" id="progFill" style="width:20%"></div></div>
@@ -199,6 +213,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
    <div id="extraSlots"></div>
    <h3>مراجعة الملف قبل الإرسال</h3>
    <div class="reviewBox" id="reviewBox"></div>
+   <div class="msg info" style="display:block">⚠️ قبل الإرسال: الموظف هيراجع تاريخ سريان كل بطاقة والمهنة والحالة الاجتماعية من صور ضهر البطاقة المرفوعة بنفسه، والملف مش هيتقبل غير بعد التحقق ده. لو البيانات المكتوبة مش مطابقة للصور أو البطاقة غير سارية، الملف هيترفض.</div>
    <button class="btn gold" id="submitBtn" onclick="submitFamily()">✅ إرسال ملف الأسرة للمراجعة</button>
   </div>
 
@@ -257,10 +272,20 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <label>الصورة</label><input type="file" accept="image/*" id="sdFile">
   <button class="btn alt" onclick="staffAddDoc()">رفع المستند</button>
  </div>
+ <div class="card"><h2>🔍 التحقق من ضهر البطاقة قبل القبول</h2>
+  <p class="sub">البيانات اللي كتبتها الأسرة (تاريخ السريان والمهنة والحالة الاجتماعية) <b>غير مؤكدة</b> لحد ما تتحقق منها بنفسك من صورة ضهر البطاقة. قارن كل بيان بالصورة وعلّم على التأكيدات، وزرار القبول مش هيتفعّل غير بعد ما تخلّصها كلها. الرفض وطلب الاستكمال متاحين في أي وقت.</p>
+  <div id="verifyArea"></div>
+ </div>
  <div class="card"><h2>قرار المراجعة</h2>
   <label>ملاحظة للأسرة (سبب الرفض أو المطلوب استكماله)</label>
   <textarea id="reviewNote" rows="3"></textarea>
-  <button class="btn green" onclick="review('مقبول')">✅ قبول الملف</button>
+  <div class="presetRow">
+   <button class="btn small red" onclick="presetReview('مرفوض','بطاقة غير سارية: تاريخ انتهاء البطاقة في الصورة فات. لازم تجديد البطاقة والتسجيل من جديد ببطاقة سارية.')">❌ رفض: بطاقة غير سارية</button>
+   <button class="btn small red" onclick="presetReview('مرفوض','البيانات المكتوبة غير مطابقة لصور المستندات المرفوعة. صحّح البيانات وسجّل من جديد.')">❌ رفض: بيانات غير مطابقة</button>
+   <button class="btn small amber" onclick="presetReview('يحتاج استكمال','صورة ضهر البطاقة غير واضحة ومش باين فيها تاريخ السريان والمهنة. ارفع صورة واضحة لضهر البطاقة.')">📝 استكمال: صورة الضهر غير واضحة</button>
+  </div>
+  <button class="btn green" id="approveBtn" disabled onclick="review('مقبول')">✅ قبول الملف</button>
+  <div class="hint" id="approveHint" style="color:var(--mut);font-weight:700;margin-top:8px;line-height:1.8"></div>
   <button class="btn amber" onclick="review('يحتاج استكمال')">📝 يحتاج استكمال</button>
   <button class="btn red" onclick="review('مرفوض')">❌ رفض الملف</button>
  </div>
@@ -811,7 +836,7 @@ async function submitFamily(){
 }
 /* ===== متابعة الأسرة والموظف ===== */
 const DOC_LABELS={id_front:'بطاقة (الوش)',id_back:'بطاقة (الضهر)',birth_cert:'شهادة ميلاد',marriage_cert:'قسيمة زواج كمبيوتر',wife_death:'شهادة وفاة الزوجة',husband_death:'شهادة وفاة الزوج',divorce_cert:'قسيمة طلاق كمبيوتر مميكنة',custody:'حكم حضانة / عقد تسوية منازعات',abandon_report:'محضر هجر',abandon_ruling:'حكم إثبات هجر',salary:'مفردات مرتب حكومي',insurance_print:'برنت تأميني (مؤمّن عليه)',not_insured:'برنت غير مؤمّن عليه',takaful:'إفادة تكافل وكرامة',takaful_visa:'فيزا قبض تكافل أو كرامة',child_death:'شهادة وفاة ابن متوفي',other:'مستند إضافي'};
-let me=null,myFamily=null,allFamilies=[],curFile=null,curFilter='الكل';
+let me=null,myFamily=null,allFamilies=[],curFile=null,curFilter='الكل',curMembers=[],curDocs=[];
 const stBadge=s=>`<span class="badge ${s==='مقبول'?'st-ok':s==='مرفوض'?'st-no':s==='يحتاج استكمال'?'st-need':'st-review'}">${esc(s)}</span>`;
 async function familyLookup(){
  const nid=$('lkNid').value.trim(),phone=$('lkPhone').value.trim();
@@ -886,6 +911,7 @@ async function openFile(id){
   curFile=(await api('uhia_families?id=eq.'+id+'&select=*'))[0];
   const members=await api('uhia_members?family_id=eq.'+id+'&select=*&order=created_at');
   const docsRows=await api('uhia_documents?family_id=eq.'+id+'&select=*&order=created_at');
+  curMembers=members;curDocs=docsRows;
   $('fileInfo').innerHTML=`<h2>ملف أسرة ${esc(curFile.head_name)}</h2>
    <p>الحالة: ${stBadge(curFile.status)} ${curFile.reviewed_by?'— آخر مراجعة: '+esc(curFile.reviewed_by):''}</p>
    <p>رب الأسرة: ${esc(curFile.head_gender)} — الحالة الاجتماعية: ${esc(curFile.marital_status)}<br>
@@ -902,11 +928,79 @@ async function openFile(id){
   $('fileDocs').innerHTML=docsRows.map(d=>`<figure><img src="${d.image_data}" onclick="openLB(this.src)"><figcaption>${esc(d.label)}<br><small>${esc(d.uploaded_by||'')}</small></figcaption></figure>`).join('')||'<p>مفيش مستندات.</p>';
   $('sdType').innerHTML=Object.keys(DOC_LABELS).map(k=>`<option value="${k}">${esc(DOC_LABELS[k])}</option>`).join('');
   $('reviewNote').value=curFile.staff_note||'';
+  renderVerification();
   show('viewFile');
  }catch(e){msg(friendly(e),'err')}
 }
+/* ===== بوابة تحقق الموظف: القبول مشروط بالتحقق البصري من ضهر البطاقة ===== */
+function parseClaims(label){
+ const t=String(label||'');
+ const exp=(t.match(/سارية حتى\s*(\d{4}-\d{2}-\d{2})/)||[])[1]||'';
+ let prof='';
+ const clean=t.replace(/\)\s*$/,'');
+ const pm=clean.match(/المهنة:\s*(.+)$/);
+ if(pm)prof=pm[1].trim();
+ else if(exp){const rest=clean.split(exp)[1]||'';const parts=rest.split('—');if(parts.length>1)prof=parts[parts.length-1].trim()}
+ return{expiry:exp,prof};
+}
+function latestIdBack(memberId){
+ const rows=curDocs.filter(d=>d.doc_type==='id_back'&&(memberId?d.member_id===memberId:!d.member_id));
+ return rows.length?rows[rows.length-1]:null;
+}
+function verifyPersons(){
+ const list=[{name:curFile.head_name+' (رب الأسرة)',doc:latestIdBack(null),isHead:true}];
+ curMembers.filter(m=>!m.separated&&((m.age!=null&&m.age>=15)||latestIdBack(m.id)))
+  .forEach(m=>list.push({name:m.name+' ('+m.relation+(m.age!=null?'، '+m.age+' سنة':'')+')',doc:latestIdBack(m.id),isHead:false}));
+ return list;
+}
+function renderVerification(){
+ const persons=verifyPersons();
+ const today=new Date(new Date().toDateString());
+ $('verifyArea').innerHTML=persons.map((p,i)=>{
+  const c=p.doc?parseClaims(p.doc.label):{expiry:'',prof:''};
+  const expiredClaim=c.expiry&&new Date(c.expiry)<today;
+  const dis=p.doc?'':'disabled';
+  return `<div class="verifyCard"><h3>${esc(p.name)}</h3>
+   <div class="verifyGrid">
+    <div>${p.doc?`<img src="${p.doc.image_data}" onclick="openLB(this.src)" alt="ضهر البطاقة"><div class="hint" style="color:var(--mut);font-size:13px;margin-top:6px">دوس على الصورة لتكبيرها. ركّز على سطر «البطاقة سارية حتى» فوق الشريط، والمهنة، ${p.isHead?'والحالة الاجتماعية، ':''}في ضهر البطاقة.</div>`
+     :'<div class="msg err" style="display:block">⚠️ مفيش صورة ضهر بطاقة مرفوعة للشخص ده، فمش ممكن التحقق ولا قبول الملف. اطلب استكمال بصورة واضحة لضهر البطاقة.</div>'}</div>
+    <div>
+     <div class="claimBox"><b>البيانات المكتوبة (غير مؤكدة):</b><br>
+      تاريخ انتهاء البطاقة: ${c.expiry?`<span dir="ltr">${esc(c.expiry)}</span>`:'مش مكتوب'}${expiredClaim?' <span class="claimBad">— التاريخ ده فات، البطاقة غير سارية!</span>':''}<br>
+      المهنة / حالة الدخل: ${esc(c.prof||'مش مكتوبة')}
+      ${p.isHead?'<br>الحالة الاجتماعية: '+esc(curFile.marital_status):''}
+     </div>
+     <label class="verifyCheck ${dis}"><input type="checkbox" class="verifyBox" ${dis} onchange="updateApproveGate()"><span>تأكدت إن البطاقة سارية من الصورة (تاريخ «سارية حتى» في الضهر لسه ما فاتش ومطابق للمكتوب)</span></label>
+     <label class="verifyCheck ${dis}"><input type="checkbox" class="verifyBox" ${dis} onchange="updateApproveGate()"><span>تأكدت من المهنة / حالة الدخل من الصورة ومطابقتها للمكتوب</span></label>
+     ${p.isHead?`<label class="verifyCheck ${dis}"><input type="checkbox" class="verifyBox" ${dis} onchange="updateApproveGate()"><span>تأكدت من الحالة الاجتماعية من الصورة ومطابقتها للمكتوب</span></label>`:''}
+    </div>
+   </div></div>`;
+ }).join('');
+ updateApproveGate();
+}
+function updateApproveGate(){
+ const boxes=[...document.querySelectorAll('.verifyBox')];
+ const done=boxes.filter(b=>b.checked).length;
+ const missingDoc=verifyPersons().some(p=>!p.doc);
+ const ok=boxes.length>0&&done===boxes.length&&!missingDoc;
+ $('approveBtn').disabled=!ok;
+ $('approveHint').textContent=ok?'✅ اكتمل التحقق من ضهر كل البطايق، تقدر تقبل الملف دلوقتي.'
+  :missingDoc?'⛔ القبول مقفول: فيه شخص من غير صورة ضهر بطاقة، اطلب استكمال الأول.'
+  :'⛔ القبول مقفول لحد ما تتحقق من الصور وتعلّم على كل التأكيدات ('+done+' من '+boxes.length+').';
+ return ok;
+}
+function presetReview(status,note){
+ $('reviewNote').value=note;
+ if(confirm('هيتسجل القرار «'+status+'» بالملاحظة دي:\n'+note))review(status);
+}
 async function review(status){
- try{await api('uhia_families?id=eq.'+curFile.id,{method:'PATCH',body:JSON.stringify({status,staff_note:$('reviewNote').value.trim(),reviewed_by:me.name,updated_at:new Date().toISOString()})});
+ if(status==='مقبول'&&!updateApproveGate())return msg('⛔ مش ممكن قبول الملف قبل ما تتحقق بنفسك من ضهر كل بطاقة وتعلّم على كل تأكيدات التحقق.','err');
+ let note=$('reviewNote').value.trim();
+ if(status==='مقبول'&&!note.includes('تم التحقق بصريًا')){
+  const stamp='✔ تم التحقق بصريًا من ضهر البطاقة (السريان والمهنة والحالة الاجتماعية) بواسطة '+me.name+' بتاريخ '+new Date().toLocaleDateString('ar-EG')+'.';
+  note=note?note+'\n'+stamp:stamp;
+ }
+ try{await api('uhia_families?id=eq.'+curFile.id,{method:'PATCH',body:JSON.stringify({status,staff_note:note,reviewed_by:me.name+(status==='مقبول'?' (تحقق من ضهر البطاقة)':''),updated_at:new Date().toISOString()})});
   msg('✅ اتسجل القرار: '+status,'ok');openFile(curFile.id);
  }catch(e){msg(friendly(e),'err')}
 }
