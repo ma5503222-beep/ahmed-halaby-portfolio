@@ -746,7 +746,7 @@
     var feats = [
       ['🎓', 'الطلاب والمجموعات', 'سجّل طلابك وقسّمهم على مجموعات ومستويات، وبيانات كل طالب قدامك في أي وقت.'],
       ['✅', 'الحضور والغياب', 'حضّر حصتك في ثواني — يدوي أو بمسح كود QR — وسجل كل طالب محفوظ.'],
-      ['📝', 'الامتحانات والدرجات', 'سجّل درجات كل امتحان، واعرف نسبة كل طالب وأوائل كل مجموعة.'],
+      ['📝', 'درجات الامتحان الورقي', 'سجّل درجات كل امتحان، واعرف نسبة كل طالب وأوائل كل مجموعة.'],
       ['🗓️', 'مواعيدي', 'جدول حصصك الأسبوعي مرتب، وميعاد كل مجموعة محفوظ.'],
       ['📊', 'التقارير', 'تقرير كامل لكل طالب بالحضور والدرجات، جاهز للطباعة.'],
       ['💬', 'أولياء الأمور', 'رسائل واتساب جاهزة عن الغياب والدرجات والاشتراكات.'],
@@ -793,7 +793,7 @@
 
   /* ---------------- Desktop sidebar (v1.4, wide screens only) ---------------- */
   var SIDE_GROUPS = [
-    ['الشغل اليومي', [['home', '🏠', 'الرئيسية'], ['attendance', '✅', 'الحضور والغياب'], ['exams', '📝', 'الامتحانات'], ['online', '🧪', 'امتحانات إلكترونية'], ['payments', '💰', 'المدفوعات']]],
+    ['الشغل اليومي', [['home', '🏠', 'الرئيسية'], ['attendance', '✅', 'الحضور والغياب'], ['exams', '📝', 'درجات الامتحان الورقي'], ['online', '🧪', 'امتحانات إلكترونية'], ['payments', '💰', 'المدفوعات']]],
     ['الطلاب والبيانات', [['students', '🎓', 'الطلاب'], ['levels', '📚', 'المستويات والمجموعات'], ['schedule', '🗓️', 'مواعيدي'], ['sheets', '📄', 'الشيتات']]],
     ['المتابعة', [['tops', '🏆', 'الأوائل'], ['reports', '📊', 'التقارير'], ['messages', '💬', 'أولياء الأمور'], ['ledger', '🧾', 'الحسابات']]]
   ];
@@ -946,7 +946,7 @@
     ['groups', 'المجموعات'],
     ['students', 'الطلاب'],
     ['attendance', 'الحضور'],
-    ['exams', 'الامتحانات'],
+    ['exams', 'درجات الامتحان الورقي'],
     ['online', 'امتحانات إلكترونية'],
     ['schedule', 'الجدول'],
     ['reports', 'التقارير'],
@@ -1195,7 +1195,7 @@
       { tab: 'students', ic: '🎓', t: 'الطلاب', s: data.students.length + ' طالب' },
       { tab: 'schedule', ic: '🗓️', t: 'مواعيدي', s: 'جدول الأسبوع' },
       { tab: 'attendance', ic: '✅', t: 'الحضور والغياب', s: 'سجل الحضور' },
-      { tab: 'exams', ic: '📝', t: 'الامتحانات', s: data.exams.length + ' امتحان' },
+      { tab: 'exams', ic: '📝', t: 'درجات الامتحان الورقي', s: data.exams.length + ' امتحان' },
       { tab: 'payments', ic: '💰', t: 'المدفوعات', s: un.length ? un.length + ' متأخر' : 'الكل مسدد' },
       { tab: 'ledger', ic: '🧾', t: 'الحسابات', s: 'التوريدات والمصاريف' },
       { tab: 'tops', ic: '🏆', t: 'الأوائل', s: tops.length ? 'أفضل 3 طلاب' : 'لا توجد درجات بعد' },
@@ -1401,7 +1401,7 @@
     var medals = ['🥇', '🥈', '🥉'];
     var h = '<div class="card"><h3>🏆 الأوائل</h3><p class="note">ترتيب الطلاب حسب متوسط نسب درجاتهم في الامتحانات.</p>';
     var overall = topStudents(data.students, 3);
-    if (!overall.length) { h += '<div class="empty">لا توجد درجات مسجلة بعد — أضف امتحانًا ودرجات من تبويب «الامتحانات».</div></div>'; return h; }
+    if (!overall.length) { h += '<div class="empty">لا توجد درجات مسجلة بعد — أضف امتحانًا ودرجات من تبويب «درجات الامتحان الورقي».</div></div>'; return h; }
     h += '<h4>أوائل كل الطلاب</h4>';
     overall.forEach(function (x, i) {
       var g = groupById(x.s.group_id);
@@ -1506,7 +1506,7 @@
       '<div id="q-results">' + searchResultsHtml(ui.searchQuery) + '</div></div>';
     var shortcuts = [
       ['students', '🎓', 'الطلاب'], ['groups', '👥', 'المجموعات'], ['attendance', '✅', 'الحضور والغياب'],
-      ['exams', '📝', 'الامتحانات'], ['schedule', '🗓️', 'مواعيدي'], ['payments', '💰', 'الاشتراكات'],
+      ['exams', '📝', 'درجات الامتحان الورقي'], ['schedule', '🗓️', 'مواعيدي'], ['payments', '💰', 'الاشتراكات'],
       ['ledger', '🧾', 'الحسابات'], ['tops', '🏆', 'الأوائل'], ['reports', '📊', 'التقارير'],
       ['sheets', '📄', 'الشيتات'], ['messages', '💬', 'رسائل أولياء الأمور'], ['levels', '📚', 'المستويات']
     ];
@@ -1546,7 +1546,7 @@
       '<div class="stat"><b>' + fmtMoney(collected) + '</b><span>محصّل هذا الشهر</span></div>' +
       '</div></div>';
     var groups1 = [
-      ['إدارة', [['groups', '👥', 'المجموعات'], ['students', '🎓', 'الطلاب'], ['attendance', '✅', 'الحضور والغياب'], ['exams', '📝', 'الامتحانات والدرجات'], ['schedule', '🗓️', 'جدول الحصص']]],
+      ['إدارة', [['groups', '👥', 'المجموعات'], ['students', '🎓', 'الطلاب'], ['attendance', '✅', 'الحضور والغياب'], ['exams', '📝', 'درجات الامتحان الورقي'], ['schedule', '🗓️', 'جدول الحصص']]],
       ['المال والتقارير', [['reports', '📊', 'التقارير'], ['messages', '💬', 'رسائل أولياء الأمور'], ['payments', '💰', 'الاشتراكات'], ['ledger', '🧾', 'الحسابات'], ['tops', '🏆', 'الأوائل'], ['sheets', '📄', 'الشيتات']]],
       ['أدوات', [['levels', '📚', 'المستويات'], ['assistant', '✨', 'مساعدي'], ['alerts', '🔔', 'الإشعارات'], ['search', '🔍', 'البحث السريع']]]
     ];
@@ -1879,7 +1879,7 @@
 
   /* ---------------- Exams & grades ---------------- */
   function renderExams() {
-    var h = '<div class="card"><h3>امتحان جديد (درجات فقط)</h3>' +
+    var h = '<div class="card"><h3>درجات الامتحان الورقي — امتحان جديد</h3>' +
       '<p class="note">دي الامتحانات الورقية: بتسجل هنا عنوان الامتحان ودرجات الطلاب بعد ما يمتحنوا. ' +
       'لو عايز الطالب يحل أونلاين من موبايله ويتصحح تلقائيًا، روح تبويب «امتحانات إلكترونية» ودوس «➕ إضافة سؤال».</p>' +
       '<div class="form-grid">' +
@@ -1890,7 +1890,7 @@
       '<div class="field"><label>الدرجة الكلية</label><input id="e-total" type="number" min="1" step="1" value="100"></div>' +
       '</div><div class="form-error" id="e-error"></div>' +
       '<button class="btn btn-primary" id="btn-save-exam">إضافة الامتحان</button></div>';
-    h += '<div class="card"><h3>الامتحانات</h3>';
+    h += '<div class="card"><h3>درجات الامتحان الورقي</h3>';
     if (!data.exams.length) h += '<div class="empty">لسه مفيش امتحانات — أضف أول امتحان من النموذج فوق.</div>';
     data.exams.forEach(function (e) {
       var g = groupById(e.group_id);
@@ -3138,12 +3138,12 @@
           h += '</div>';
         });
         h += '<div class="row"><button class="btn btn-primary btn-sm" data-oe-save-essay="' + a.id + '">حفظ تصحيح المقالي</button>' +
-          '<button class="btn btn-ghost btn-sm" data-oe-save-grade="' + a.id + '">تسجيل الدرجة في درجات الامتحانات</button></div>';
+          '<button class="btn btn-ghost btn-sm" data-oe-save-grade="' + a.id + '">تسجيل الدرجة في درجات الامتحان الورقي</button></div>';
       }
     });
     if (atts.length) {
       h += '<div style="margin-top:10px"><button class="btn btn-primary btn-sm" data-oe-save-all-grades="' + e.id + '">' +
-        'تسجيل درجات الكل في «الامتحانات والدرجات»</button></div>';
+        'تسجيل درجات الكل في «درجات الامتحان الورقي»</button></div>';
     }
     return h + '</div>';
   }
@@ -3369,8 +3369,8 @@
       try {
         var ok = await oeSaveAttemptToGrades(oeExamById(a.exam_id), a);
         await loadAll(); renderMain();
-        showToast(ok ? 'اتسجلت الدرجة في «الامتحانات والدرجات» ✓'
-          : 'مش لاقي الطالب في طلابك بنفس الاسم — سجّل درجته يدويًا من تبويب الامتحانات');
+        showToast(ok ? 'اتسجلت الدرجة في «درجات الامتحان الورقي» ✓'
+          : 'مش لاقي الطالب في طلابك بنفس الاسم — سجّل درجته يدويًا من تبويب درجات الامتحان الورقي');
       } catch (err) { alert('حدث خطأ: ' + err.message); }
     });
     bindIdx('data-oe-save-all-grades', async function (examId) {
@@ -3380,7 +3380,7 @@
           if (await oeSaveAttemptToGrades(e, atts[k])) done++;
         }
         await loadAll(); renderMain();
-        showToast('اتسجلت درجات ' + done + ' من ' + atts.length + ' طالب في «الامتحانات والدرجات» ✓');
+        showToast('اتسجلت درجات ' + done + ' من ' + atts.length + ' طالب في «درجات الامتحان الورقي» ✓');
       } catch (err) { alert('حدث خطأ: ' + err.message); }
     });
   }
@@ -3722,7 +3722,7 @@
     var h = '<div class="stu-hero"><div class="brand-mark">' + LOGO_SVG + '</div>' +
       '<h1>' + esc(s.name) + '</h1>' +
       (sub.length ? '<p>' + sub.join(' — ') + '</p>' : '') + '</div>';
-    h += '<div class="card"><h3>📝 نتائج الامتحانات</h3>';
+    h += '<div class="card"><h3>📝 درجات الامتحان الورقي</h3>';
     if (!d.results.length) h += '<div class="empty">لسه مفيش نتائج مسجلة — أول ما مدرسك يسجل نتيجة امتحان هتظهر هنا.</div>';
     d.results.forEach(function (r) {
       var total = parseFloat(r.total) || 0;
