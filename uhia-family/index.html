@@ -149,7 +149,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
    <button onclick="startRegister()"><span class="ic">👨‍👩‍👧</span>رب الأسرة<span>تسجيل ملف الأسرة مباشرة<br>من غير إيميل ولا كلمة سر</span></button>
    <button onclick="show('viewStaffLogin')"><span class="ic">🧑‍💼</span>موظف<span>دخول الموظفين<br>لمراجعة ملفات الأسر</span></button>
   </div>
-  <button class="btn gold" onclick="startBooking()">📅 حجز موعد<span style="display:block;font-size:14px;font-weight:700">تحديث ملف أو خدمة عملاء — للي سجّل ملف أسرته قبل كده</span></button>
+  <button class="btn gold" onclick="startBooking()">📅 حجز موعد<span style="display:block;font-size:14px;font-weight:700">تحديث ملف أو خدمة عملاء أو إدارة مالية — للي سجّل ملف أسرته قبل كده</span></button>
  </div>
 </section>
 
@@ -294,7 +294,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
 
 <section id="viewFamily" class="hidden">
  <div class="card" id="familyInfo"></div>
- <button class="btn gold" onclick="startBooking(myFamily)">📅 حجز موعد (تحديث ملف / خدمة عملاء)</button>
+ <button class="btn gold" onclick="startBooking(myFamily)">📅 حجز موعد (تحديث ملف / خدمة عملاء / إدارة مالية)</button>
  <div class="card"><h2>أفراد الأسرة</h2><div id="familyMembers"></div>
   <h3>إضافة فرد</h3>
   <div class="row"><div><label>الاسم</label><input id="fmName"></div>
@@ -335,7 +335,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <p class="sub">الموظف يسجّل حضور المنتفع بس، وإلغاء الحجز من حق المنتفع نفسه. الحجز بيتحذف تلقائيًا بعد 6 ساعات من ميعاده، والحجز المنتهي (حضر وخلّص التحديث) آخره 12 ساعة من وقت الانتهاء وبعدين يختفي، والعدادات كل يوم بعدده.</p>
   <div class="counterGrid" id="bookingCounters"></div>
   <div class="row">
-   <div id="bfServiceWrap"><label>الخدمة</label><select id="bfService" onchange="renderStaffBookings()"><option>الكل</option><option>تحديث ملف</option><option>خدمة عملاء</option></select></div>
+   <div id="bfServiceWrap"><label>الخدمة</label><select id="bfService" onchange="renderStaffBookings()"><option>الكل</option><option>تحديث ملف</option><option>خدمة عملاء</option><option>إدارة مالية</option></select></div>
    <div><label>المنشأة</label><select id="bfFacility" onchange="renderStaffBookings()"><option value="">الكل</option></select></div>
    <div><label>اليوم</label><input type="date" id="bfDate" onchange="renderStaffBookings()"></div>
    <div><label>الحالة</label><select id="bfStatus" onchange="renderStaffBookings()"><option>الكل</option><option>محجوز</option><option>حضر</option><option>لم يحضر</option><option>ملغي</option></select></div>
@@ -347,7 +347,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
  </div>
  <div class="card hidden" id="staffFacilitiesCard">
   <h2>إدارة <span class="gold">المنشآت</span></h2>
-  <p class="sub">ضيف وحدات طب الأسرة والمراكز التكنولوجية والمستشفيات بأسمائها الحقيقية. تحديث الملف بيكون في وحدات طب الأسرة والمراكز التكنولوجية والفرع الرئيسي، وخدمة العملاء في المستشفيات والفرع الرئيسي.</p>
+  <p class="sub">ضيف وحدات طب الأسرة والمراكز التكنولوجية والمستشفيات بأسمائها الحقيقية. تحديث الملف بيكون في وحدات طب الأسرة والمراكز التكنولوجية والفرع الرئيسي، وخدمة العملاء في المستشفيات والفرع الرئيسي، والإدارة المالية في الفرع الرئيسي ومنفذ أرمنت الرئيسي (وتقدر تفعّلها لأي منشأة من خانة الخدمات).</p>
   <div id="facilitiesList"></div>
   <h3 id="facFormTitle">➕ إضافة منشأة</h3>
   <input type="hidden" id="facId">
@@ -360,6 +360,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <div class="checkRow">
    <label><input type="checkbox" id="facSvcUpdate"> تحديث ملف</label>
    <label><input type="checkbox" id="facSvcService"> خدمة عملاء</label>
+   <label><input type="checkbox" id="facSvcFinance"> إدارة مالية</label>
   </div>
   <label>أيام العمل</label>
   <div class="checkRow" id="facDays"></div>
@@ -372,9 +373,9 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <div class="row"><div><label>اسم الموظف</label><input id="nsName"></div>
   <div><label>اسم المستخدم</label><input id="nsUser"></div>
   <div><label>كلمة السر</label><input id="nsPass"></div>
-  <div><label>نوع الشغل (الدور)</label><select id="nsRole"><option value="تحديث ملف">موظف التسجيل والإصدار</option><option value="خدمة عملاء">موظف خدمة عملاء</option></select></div>
+  <div><label>نوع الشغل (الدور)</label><select id="nsRole"><option value="تحديث ملف">موظف التسجيل والإصدار</option><option value="خدمة عملاء">موظف خدمة عملاء</option><option value="مالية">موظف مالية</option></select></div>
   <div><label>الوحدة / المنشأة التابع لها</label><select id="nsFacility"><option value="">كل المنشآت</option></select></div></div>
-  <p class="sub">موظف تحديث الملف يشوف حجوزات تحديث الملف بس، وموظف خدمة العملاء يشوف حجوزات خدمة العملاء بس. ولو اخترت للموظف وحدة أو منشأة، حجوزاته وعداداته هتبقى على منشأته بس. وملف الأسرة كامل مفتوح للاتنين.</p>
+  <p class="sub">كل موظف يشوف حجوزات خدمته بس: التسجيل والإصدار حجوزات تحديث الملف، وخدمة العملاء حجوزات خدمة العملاء، والمالية حجوزات الإدارة المالية. ولو اخترت للموظف وحدة أو منشأة، حجوزاته وعداداته هتبقى على منشأته بس. وملف الأسرة كامل مفتوح للكل، بس التعديل والموافقة لموظف التسجيل والإصدار بتاع وحدة الأسرة، وخدمة العملاء والمالية مشاهدة بس.</p>
   <button class="btn alt" onclick="createStaff()">➕ إنشاء حساب موظف</button>
  </div>
  <button class="btn grey" onclick="logout()">تسجيل خروج</button>
@@ -1004,18 +1005,20 @@ async function submitFamily(){
 /* ===== متابعة الأسرة والموظف ===== */
 const DOC_LABELS={id_front:'بطاقة (الوش)',id_back:'بطاقة (الضهر)',birth_cert:'شهادة ميلاد',marriage_cert:'قسيمة زواج كمبيوتر',wife_death:'شهادة وفاة الزوجة',husband_death:'شهادة وفاة الزوج',divorce_cert:'قسيمة طلاق كمبيوتر مميكنة',custody:'حكم حضانة / عقد تسوية منازعات',abandon_report:'محضر هجر',abandon_ruling:'حكم إثبات هجر',salary:'مفردات مرتب حكومي',insurance_print:'برنت تأميني (مؤمّن عليه)',not_insured:'برنت غير مؤمّن عليه',takaful:'إفادة تكافل وكرامة',takaful_visa:'فيزا قبض تكافل أو كرامة',child_death:'شهادة وفاة ابن متوفي',insurance_card_front:'كارت التأمين الصحي (الوش)',insurance_card_back:'كارت التأمين الصحي (الضهر)',other:'مستند إضافي'};
 let me=null,myFamily=null,allFamilies=[],searchedFamilies=[],fileSearchNid='',fileSearchDone=false,showAllFiles=false,pendingFamilies=0,curFile=null,curFilter='الكل',curMembers=[],curDocs=[];
-/* فصل الحجوزات بس: تحديث ملف غير خدمة عملاء، لكن ملف الأسرة كامل للاتنين، والمدير يشوف الكل */
-function staffRole(s){s=s||me;if(!s)return '';if(s.is_admin||s.role==='مدير')return 'مدير';return s.role==='خدمة عملاء'?'خدمة عملاء':'تحديث ملف'}
-function roleLabel(s){const r=staffRole(s);return r==='مدير'?'المدير':r==='خدمة عملاء'?'موظف خدمة عملاء':'موظف التسجيل والإصدار'}
+/* فصل الحجوزات بس: تحديث ملف غير خدمة عملاء غير إدارة مالية، لكن ملف الأسرة كامل للكل (مشاهدة لخدمة العملاء والمالية)، والمدير يشوف الكل */
+function staffRole(s){s=s||me;if(!s)return '';if(s.is_admin||s.role==='مدير')return 'مدير';return s.role==='خدمة عملاء'?'خدمة عملاء':s.role==='مالية'?'مالية':'تحديث ملف'}
+function roleLabel(s){const r=staffRole(s);return r==='مدير'?'المدير':r==='خدمة عملاء'?'موظف خدمة عملاء':r==='مالية'?'موظف مالية':'موظف التسجيل والإصدار'}
+function roleLabelForValue(role){return role==='خدمة عملاء'?'موظف خدمة عملاء':role==='مالية'?'موظف مالية':'موظف التسجيل والإصدار'}
 function isAdmin(){return staffRole()==='مدير'}
 function isReg(){return staffRole()==='تحديث ملف'}
 function isCS(){return staffRole()==='خدمة عملاء'}
+function isFinance(){return staffRole()==='مالية'}
 function normUnit(x){return String(x||'').trim().replace(/\s+/g,' ')}
 function unitMatch(f){if(isAdmin()||!me||!me.facility_name)return true;if(!f||!normUnit(f.unit_name))return true;return normUnit(f.unit_name)===normUnit(me.facility_name)}
 function canDecideFile(f){return (isAdmin()||isReg())&&unitMatch(f)}
 function canEditFile(f){return (isAdmin()||isReg())&&unitMatch(f)}
 function canSeeFiles(){return !!me} /* كل موظف يفتح ملف الأسرة كامل */
-function myService(){return isAdmin()?null:staffRole()}
+function myService(){if(isAdmin())return null;const r=staffRole();return r==='مالية'?'إدارة مالية':r}
 function myFacilityId(){return (!isAdmin()&&me&&me.facility_id)?me.facility_id:null}
 function staffUnitLabel(s){s=s||me;return s&&s.facility_name?s.facility_name:'كل المنشآت'}
 /* الحجز آخره في العرض 6 ساعات من ميعاده (قد فترة الشغل 9-3): بعدها يتحذف ومايظهرش.
@@ -1069,8 +1072,9 @@ function applyRoleUI(){
  if(!me)return;
  const r=staffRole();
  $('staffRoleHeader').textContent='أهلًا '+me.name+' — '+roleLabel()+(me.facility_name?' — '+me.facility_name:'');
- $('staffRoleSub').textContent=r==='مدير'?'حساب المدير: ملفات الأسر وحجوزات تحديث الملف وخدمة العملاء والمنشآت وحسابات الموظفين.'
-  :r==='خدمة عملاء'?'شغلك: حجوزات خدمة العملاء بس (المستشفيات والفرع الرئيسي)، وتسجيل حضور المنتفعين. وملفات الأسر تقدر تفتحها كاملة.'
+ $('staffRoleSub').textContent=r==='مدير'?'حساب المدير: ملفات الأسر وحجوزات تحديث الملف وخدمة العملاء والإدارة المالية والمنشآت وحسابات الموظفين.'
+  :r==='خدمة عملاء'?'شغلك: حجوزات خدمة العملاء بس (المستشفيات والفرع الرئيسي)، وتسجيل حضور المنتفعين. وملفات الأسر تقدر تفتحها كاملة للمشاهدة بس.'
+  :r==='مالية'?'شغلك: حجوزات الإدارة المالية بس (الفرع الرئيسي ومنفذ أرمنت الرئيسي)، وتسجيل حضور المنتفعين. وملفات الأسر تقدر تفتحها كاملة للمشاهدة بس، من غير تعديل.'
   :'شغلك: ملفات أسر وحدتك وحجوزات تحديث الملف (وحدات طب الأسرة والمراكز التكنولوجية والفرع الرئيسي)، والموافقة على الملف أو التحديث مرة واحدة بعد التحقق من ضهر البطاقة.';
  $('tabFiles').classList.toggle('hidden',!canSeeFiles());
  $('tabFacilities').classList.toggle('hidden',!isAdmin());
@@ -1176,7 +1180,7 @@ function renderBookingCounters(){
  el.innerHTML=
   counterCard(b.length,'إجمالي الحجوزات'+(sv?' — '+sv:''),true)+
   counterCard(c(x=>x.booking_date===today&&x.status!=='ملغي'),'حجوزات النهاردة')+
-  (isAdmin()?counterCard(c(x=>x.booking_date===today&&x.service==='تحديث ملف'),'🔄 تحديث ملف النهاردة')+counterCard(c(x=>x.booking_date===today&&x.service==='خدمة عملاء'),'🛎️ خدمة عملاء النهاردة'):'')+
+  (isAdmin()?counterCard(c(x=>x.booking_date===today&&x.service==='تحديث ملف'),'🔄 تحديث ملف النهاردة')+counterCard(c(x=>x.booking_date===today&&x.service==='خدمة عملاء'),'🛎️ خدمة عملاء النهاردة')+counterCard(c(x=>x.booking_date===today&&x.service==='إدارة مالية'),'💰 إدارة مالية النهاردة'):'')+
   counterCard(c(x=>x.booking_date===today&&x.status==='محجوز'),'محجوز النهاردة')+
   counterCard(c(x=>x.booking_date===today&&x.status==='حضر'),'حضر النهاردة')+
   counterCard(c(x=>x.booking_date===today&&x.status==='لم يحضر'),'لم يحضر النهاردة')+
@@ -1221,7 +1225,7 @@ async function toggleShowAllFiles(){
  renderStaffList();
 }
 async function openFile(id){
- if(!canSeeFiles())return msg('ملفات الأسر مش من شغل موظف خدمة العملاء.','err');
+ if(!canSeeFiles())return msg('ملفات الأسر مش متاحة للحساب ده.','err');
  try{
   curFile=(await api('uhia_families?id=eq.'+id+'&select=*'))[0];
   if(isReg()&&me.facility_name&&!unitMatch(curFile))return msg('الملف ده تابع لوحدة «'+(curFile.unit_name||'وحدة تانية')+'»، مش وحدتك ('+me.facility_name+').','err');
@@ -1250,7 +1254,7 @@ async function openFile(id){
   $('staffAddDocWrap').classList.toggle('hidden',!canEditFile(curFile));
   $('reviewDecisionCard').classList.toggle('hidden',!(canDecideFile(curFile)&&curFile.status!=='مقبول'));
   /* قسم التحقق يظهر بس والملف قيد المراجعة، وللي يقدر يقرر (موظف التسجيل والإصدار بتاع الوحدة أو المدير).
-     بعد الموافقة بيختفي خالص عن الكل، وموظف خدمة العملاء ما يشوفوش أصلًا (صورة الضهر موجودة في المستندات). */
+     بعد الموافقة بيختفي خالص عن الكل، وموظف خدمة العملاء والمالية ما يشوفوش أصلًا (صورة الضهر موجودة في المستندات). */
   const showVerify=curFile.status==='قيد المراجعة'&&canDecideFile(curFile);
   $('verifyCard').classList.toggle('hidden',!showVerify);
   if(showVerify){
@@ -1341,7 +1345,7 @@ async function review(status){
  }catch(e){msg(friendly(e),'err')}
 }
 async function staffAddDoc(){
- if(!canEditFile(curFile))return msg('إضافة المستندات لموظف التسجيل والإصدار بتاع وحدة الأسرة بس. موظف خدمة العملاء يشوف الملف بس.','err');
+ if(!canEditFile(curFile))return msg('إضافة المستندات لموظف التسجيل والإصدار بتاع وحدة الأسرة بس. موظف خدمة العملاء والمالية يشوفوا الملف بس.','err');
  if(!$('sdFile').files[0])return msg('اختار صورة المستند','err');
  try{const img=await compress($('sdFile').files[0]);const k=$('sdType').value;
   await api('uhia_documents',{method:'POST',body:JSON.stringify({family_id:curFile.id,doc_type:k,label:DOC_LABELS[k]||k,image_data:img,uploaded_by:me.name})});
@@ -1382,6 +1386,7 @@ async function loadStaffAccounts(){
   <select onchange="updateStaffRole('${s.id}',this.value)" style="width:auto;display:inline-block;padding:8px">
    <option value="تحديث ملف" ${staffRole(s)==='تحديث ملف'?'selected':''}>موظف التسجيل والإصدار</option>
    <option value="خدمة عملاء" ${staffRole(s)==='خدمة عملاء'?'selected':''}>موظف خدمة عملاء</option>
+   <option value="مالية" ${staffRole(s)==='مالية'?'selected':''}>موظف مالية</option>
   </select>
   <label style="display:inline">الوحدة التابع لها:</label>
   <select onchange="updateStaffFacility('${s.id}',this)" style="width:auto;display:inline-block;padding:8px">${facilityOptionsHTML(facs,s.facility_id||'')}</select>
@@ -1396,7 +1401,7 @@ async function updateStaffFacility(id,sel){
 }
 async function updateStaffRole(id,role){
  try{await api('uhia_staff?id=eq.'+id,{method:'PATCH',body:JSON.stringify({role})});
-  msg('✅ اتعدّل نوع شغل الموظف: '+(role==='خدمة عملاء'?'موظف خدمة عملاء':'موظف التسجيل والإصدار')+'. هيشوف شغله بس من أول دخول جاي.','ok');loadStaffAccounts();
+  msg('✅ اتعدّل نوع شغل الموظف: '+roleLabelForValue(role)+'. هيشوف شغله بس من أول دخول جاي.','ok');loadStaffAccounts();
  }catch(e){msg('مش قادر أحفظ نوع الشغل. شغّل كود setup-v3.sql مرة واحدة في Supabase SQL Editor وبعدين جرّب تاني.','err');loadStaffAccounts()}
 }
 async function createStaff(){
@@ -1419,21 +1424,24 @@ async function createStaff(){
    msg('⚠️ اتعمل الحساب، بس نوع الشغل أو الوحدة التابع لها ما اتحفظوش لأن أكواد setup-v3.sql / setup-v4.sql لسه ما اتشغّلتش. شغّلهم مرة واحدة في Supabase وبعدين عدّل الموظف من القائمة.','err');loadStaffAccounts();return;
   }
   clear();
-  msg('✅ اتعمل حساب '+(role==='خدمة عملاء'?'موظف خدمة عملاء':'موظف التسجيل والإصدار')+' — الوحدة التابع لها: '+(facility_name||'كل المنشآت')+'.','ok');loadStaffAccounts();
+  msg('✅ اتعمل حساب '+roleLabelForValue(role)+' — الوحدة التابع لها: '+(facility_name||'كل المنشآت')+'.','ok');loadStaffAccounts();
  }catch(e){msg(friendly(e),'err')}
 }
 async function toggleStaff(id,active){
  try{await api('uhia_staff?id=eq.'+id,{method:'PATCH',body:JSON.stringify({active})});loadStaffAccounts();}
  catch(e){msg(friendly(e),'err')}
 }
-/* ===== الحجز: تحديث ملف / خدمة عملاء ===== */
+/* ===== الحجز: تحديث ملف / خدمة عملاء / إدارة مالية ===== */
 const SLOT_STEP_MIN=15,DEFAULT_CAPACITY=1,BOOKING_DAYS=14;
 /* مواعيد الحجز من 9 الصبح لـ3 الضهر في كل المنشآت، ماعدا الفرع الرئيسي من 8 الصبح لـ7 مساءً */
 function facilityHours(fac){
  return (fac&&String(fac.name||'').trim()==='الفرع الرئيسي')?{start:8,end:19,label:'من 8 الصبح لـ7 مساءً'}:{start:9,end:15,label:'من 9 الصبح لـ3 الضهر'};
 }
 const CATEGORY_CAPACITY={'وحدة طب أسرة':1,'مستشفى':1,'فرع رئيسي':1,'مركز تكنولوجي':3};
-const SERVICE_CATS={'تحديث ملف':['وحدة طب أسرة','مركز تكنولوجي','فرع رئيسي'],'خدمة عملاء':['مستشفى','فرع رئيسي']};
+const SERVICE_CATS={'تحديث ملف':['وحدة طب أسرة','مركز تكنولوجي','فرع رئيسي'],'خدمة عملاء':['مستشفى','فرع رئيسي'],'إدارة مالية':['فرع رئيسي']};
+const SERVICE_ICONS={'تحديث ملف':'🔄 حجز تحديث ملف','خدمة عملاء':'🛎️ حجز خدمة عملاء','إدارة مالية':'💰 حجز إدارة مالية'};
+/* الإدارة المالية متاحة افتراضيًا في الفرع الرئيسي ومنفذ أرمنت الرئيسي حتى لو خانة services في قاعدة البيانات لسه ما اتحدّثتش */
+const FINANCE_DEFAULT_FACILITIES=['الفرع الرئيسي','منفذ ارمنت الرئيسي'];
 const DAY_NAMES=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 let facilitiesCache=null,facilitiesMissing=false,allBookings=[],curStaffTab='files';
 let bk={family:null,service:'',category:'',facilityId:'',date:'',time:''};
@@ -1513,13 +1521,13 @@ async function showBookingForm(){
 }
 function renderBkServices(){
  $('bkServiceChips').innerHTML=Object.keys(SERVICE_CATS).map(sv=>
-  `<button type="button" class="chipBtn ${bk.service===sv?'on':''}" onclick="setBkService('${sv}')">${sv==='تحديث ملف'?'🔄 حجز تحديث ملف':'🛎️ حجز خدمة عملاء'}</button>`).join('');
+  `<button type="button" class="chipBtn ${bk.service===sv?'on':''}" onclick="setBkService('${sv}')">${SERVICE_ICONS[sv]||sv}</button>`).join('');
 }
 async function setBkService(sv){
  bk.service=sv;bk.category='';bk.facilityId='';bk.time='';
  renderBkServices();
  const facs=await loadFacilities();
- const cats=SERVICE_CATS[sv].filter(c=>facs.some(f=>f.active&&f.category===c&&facilityOffers(f,sv)));
+ const cats=[...new Set(facs.filter(f=>f.active&&facilityOffers(f,sv)).map(f=>f.category))];
  $('bkCategory').innerHTML='<option value="">— اختر المكان —</option>'+cats.map(c=>`<option>${c}</option>`).join('');
  $('bkFacility').innerHTML='<option value="">— اختر المنشأة —</option>';
  $('bkDate').innerHTML='';
@@ -1527,8 +1535,13 @@ async function setBkService(sv){
   :'<p class="sub">مفيش منشآت مضافة لخدمة «'+esc(sv)+'» لسه. الإدارة هتضيف المنشآت بأسمائها الحقيقية من حساب الموظف.</p>';
 }
 function facilityOffers(f,sv){
+ if(sv==='إدارة مالية'&&FINANCE_DEFAULT_FACILITIES.includes(String(f.name||'').trim()))return true;
  const list=String(f.services||'').split(',').map(x=>x.trim()).filter(Boolean);
  return list.length?list.includes(sv):SERVICE_CATS[sv].includes(f.category);
+}
+function facilityServicesLabel(f){
+ const list=Object.keys(SERVICE_CATS).filter(sv=>facilityOffers(f,sv));
+ return list.length?list.join('، '):(f.services||'');
 }
 async function bookingCategoryChanged(){
  bk.category=$('bkCategory').value;bk.facilityId='';bk.time='';
@@ -1588,14 +1601,14 @@ function setBkTime(t,btn){
 }
 async function confirmBooking(){
  if(!bk.family)return msg('عرّف ملف أسرتك الأول بالرقم القومي ورقم التليفون','err');
- if(!bk.service)return msg('اختار نوع الخدمة: تحديث ملف ولا خدمة عملاء','err');
+ if(!bk.service)return msg('اختار نوع الخدمة: تحديث ملف ولا خدمة عملاء ولا إدارة مالية','err');
  if(!bk.facilityId)return msg('اختار المكان والمنشأة','err');
  if(!bk.date||!bk.time)return msg('اختار اليوم والميعاد','err');
  $('bkConfirmBtn').disabled=true;
  try{
   const facs=await loadFacilities(true);
   const fac=facs.find(f=>f.id===bk.facilityId);
-  if(!fac||!fac.active)throw new Error('المنشأة دي مش متاحة للحجز دلوقتي، اختار منشأة تانية');
+  if(!fac||!fac.active||!facilityOffers(fac,bk.service))throw new Error('المنشأة دي مش متاحة لحجز «'+bk.service+'» دلوقتي، اختار منشأة تانية');
   if(!isBookingDateAllowed(bk.date,fac)){msg('الحجز متاح لحد 14 يوم قدام بس، وفي أيام عمل المنشأة. اختار يوم تاني.','err');bookingFacilityChanged();return}
   const cap=fac.capacity||DEFAULT_CAPACITY;
   const counts=await slotCounts(bk.facilityId,bk.date,bk.service);
@@ -1685,6 +1698,7 @@ function facCategoryChanged(){
  const c=$('facCategory').value;
  $('facSvcUpdate').checked=SERVICE_CATS['تحديث ملف'].includes(c);
  $('facSvcService').checked=SERVICE_CATS['خدمة عملاء'].includes(c);
+ $('facSvcFinance').checked=c==='فرع رئيسي';
  if(!$('facId').value)$('facCapacity').value=CATEGORY_CAPACITY[c]||DEFAULT_CAPACITY;
 }
 function renderFacDays(selected){
@@ -1704,7 +1718,7 @@ async function loadFacilitiesAdmin(){
   if(facilitiesMissing)$('facilitiesList').innerHTML='<div class="msg err" style="display:block">⚠️ جداول الحجز لسه مش موجودة. شغّل كود setup-v2.sql مرة واحدة في Supabase SQL Editor وبعدين ارجع هنا.</div>';
   else $('facilitiesList').innerHTML=facs.map(f=>`<div class="member ${f.active?'':'sep'}">
    <b>${esc(f.name)}</b> — ${esc(f.category)} ${f.active?'':'— <b style="color:#c0392b">موقوفة</b>'}<br>
-   <small>الخدمات: ${esc(f.services||'')} — سعة الميعاد: ${f.capacity||DEFAULT_CAPACITY} — أيام العمل: ${String(f.working_days||'0,1,2,3,4,5,6').split(',').map(d=>DAY_NAMES[+d]).join('، ')}</small>
+   <small>الخدمات: ${esc(facilityServicesLabel(f))} — سعة الميعاد: ${f.capacity||DEFAULT_CAPACITY} — أيام العمل: ${String(f.working_days||'0,1,2,3,4,5,6').split(',').map(d=>DAY_NAMES[+d]).join('، ')}</small>
    <div>
     <button class="btn small alt" onclick="editFacility('${f.id}')">✏️ تعديل</button>
     <button class="btn small ${f.active?'red':'green'}" onclick="toggleFacility('${f.id}',${!f.active})">${f.active?'إيقاف':'تفعيل'}</button>
@@ -1718,6 +1732,7 @@ async function editFacility(id){
  $('facCapacity').value=f.capacity||DEFAULT_CAPACITY;
  $('facSvcUpdate').checked=facilityOffers(f,'تحديث ملف');
  $('facSvcService').checked=facilityOffers(f,'خدمة عملاء');
+ $('facSvcFinance').checked=facilityOffers(f,'إدارة مالية');
  renderFacDays(f.working_days);
  $('facFormTitle').textContent='✏️ تعديل منشأة: '+f.name;
  $('facCancelEdit').classList.remove('hidden');
@@ -1729,6 +1744,7 @@ async function saveFacility(){
  const services=[];
  if($('facSvcUpdate').checked)services.push('تحديث ملف');
  if($('facSvcService').checked)services.push('خدمة عملاء');
+ if($('facSvcFinance').checked)services.push('إدارة مالية');
  if(!services.length)return msg('اختار خدمة واحدة على الأقل بتقدمها المنشأة','err');
  const days=[...document.querySelectorAll('.facDay')].filter(c=>c.checked).map(c=>c.value);
  if(!days.length)return msg('اختار يوم عمل واحد على الأقل','err');
