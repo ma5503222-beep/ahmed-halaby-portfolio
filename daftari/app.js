@@ -144,6 +144,14 @@
     },
     createTeacher: function (t) { var d = localLoad(); t.id = newId(); t.created_at = nowIso(); d.teachers.push(t); localSave(d); return t; },
     updateTeacher: function (id, f) { return localUpd('teachers', id, f); },
+    deleteTeacher: function (id) {
+      var d = localLoad();
+      ['groups', 'students', 'attendance', 'exams', 'grades', 'payments', 'ledger'].forEach(function (coll) {
+        d[coll] = (d[coll] || []).filter(function (x) { return x.teacher_id !== id; });
+      });
+      d.teachers = d.teachers.filter(function (x) { return x.id !== id; });
+      localSave(d);
+    },
     listTeachers: function () { return localLoad().teachers.slice(); },
     listLedger: function (tid, month) {
       return localLoad().ledger.filter(function (l) {
@@ -247,6 +255,22 @@
     updateTeacher: async function (id, f) {
       var r = await sbRow('daftari_teachers').update(f).eq('id', id).select().single();
       return sbErr(r);
+    },
+    deleteTeacher: async function (id) {
+      /* لا يوجد حذف متسلسل في الجداول: نوقف الحساب أولًا، ثم نحذف بياناته
+         المرتبطة، وأخيرًا نحذف حساب المعلم نفسه. */
+      var stop = await sbRow('daftari_teachers').update({ status: 'pending' }).eq('id', id);
+      if (stop.error) throw new Error(stop.error.message);
+      var childTables = [
+        'daftari_grades', 'daftari_attendance', 'daftari_payments',
+        'daftari_ledger', 'daftari_exams', 'daftari_students', 'daftari_groups'
+      ];
+      for (var i = 0; i < childTables.length; i++) {
+        var child = await sbRow(childTables[i]).delete().eq('teacher_id', id);
+        if (child.error) throw new Error(child.error.message);
+      }
+      var r = await sbRow('daftari_teachers').delete().eq('id', id);
+      if (r.error) throw new Error(r.error.message);
     },
     listTeachers: async function () {
       var r = await sbRow('daftari_teachers').select('*').order('created_at', { ascending: true });
@@ -1472,7 +1496,7 @@
       '<button class="btn btn-primary" id="btn-save-settings">حفظ الإعدادات</button></div>';
     h += '<div class="card"><h3>حسابي</h3><p class="note">' + esc(teacher.name) + ' • ' + esc(teacher.phone) + (teacher.email ? ' • ' + esc(teacher.email) : '') + '</p>' +
       '<button class="btn btn-danger" id="btn-logout-menu">تسجيل الخروج</button>' +
-      '<p class="note" style="margin-top:10px">دفتري — الإصدار 1.10.1</p></div>';
+      '<p class="note" style="margin-top:10px">دفتري — الإصدار 1.11.0</p></div>';
     return h;
   }
 
@@ -1557,8 +1581,11 @@
         (pending ? ' <span class="badge late">قيد المراجعة</span>' : ' <span class="badge paid">مفعّل ✓</span>') + '</div>' +
         '<div class="s">' + esc(t.phone) + (t.created_at ? ' • سجّل ' + fmtDate(String(t.created_at).slice(0, 10)) : '') + '</div></div>' +
         (self ? '<span class="note">ده حسابك</span>'
-          : pending ? '<button class="btn btn-primary btn-sm" data-activate="' + t.id + '">تفعيل</button>'
-          : '<button class="btn btn-danger btn-sm" data-deactivate="' + t.id + '">إيقاف</button>') +
+          : '<div class="row">' +
+            (pending ? '<button class="btn btn-primary btn-sm" data-activate="' + t.id + '">تفعيل</button>'
+              : '<button class="btn btn-ghost btn-sm" data-deactivate="' + t.id + '">إيقاف</button>') +
+            (t.is_admin ? '' : '<button class="btn btn-danger btn-sm" data-delete-teacher="' + t.id + '">حذف نهائي</button>') +
+            '</div>') +
         '</div>';
     });
     h += '</div>';
@@ -2400,6 +2427,38 @@
     };
     wire('data-activate', 'active', 'تم تفعيل حساب');
     wire('data-deactivate', 'pending', 'تم إيقاف حساب');
+    var deleteBtns = document.querySelectorAll('[data-delete-teacher]');
+    for (var i = 0; i < deleteBtns.length; i++) {
+      deleteBtns[i].onclick = async function () {
+        var btn = this;
+        var id = btn.getAttribute('data-delete-teacher');
+        var t = null;
+        (adminTeachers || []).forEach(function (x) { if (x.id === id) t = x; });
+        if (!t || t.is_admin || (teacher && t.id === teacher.id)) return;
+        var typed = window.prompt(
+          'تحذير: حذف حساب «' + t.name + '» نهائي ولا يمكن التراجع عنه.\n' +
+          'سيتم حذف الحساب وكل بياناته: المجموعات والطلاب والحضور والامتحانات والدرجات والاشتراكات والحسابات.\n\n' +
+          'للتأكيد اكتب كلمة: حذف'
+        );
+        if (typed === null) return;
+        if (typed.trim() !== 'حذف') {
+          showToast('اتلغى الحذف — كلمة التأكيد مش مظبوطة');
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'جاري الحذف…';
+        try {
+          await call(function () { return DB.deleteTeacher(id); });
+          adminTeachers = (adminTeachers || []).filter(function (x) { return x.id !== id; });
+          renderMain();
+          showToast('تم حذف حساب ' + t.name + ' وكل بياناته نهائيًا ✓');
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = 'حذف نهائي';
+          showToast('حدث خطأ أثناء الحذف: ' + err.message);
+        }
+      };
+    }
   }
   function bindGroups() {
     if (editingGroupId && !ui.groupDraft) { var g0 = groupById(editingGroupId); if (g0) fillGroupForm(g0); }
