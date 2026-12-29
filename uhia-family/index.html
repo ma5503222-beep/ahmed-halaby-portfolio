@@ -370,6 +370,20 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
  <div class="card hidden" id="adminCard">
   <h2>حسابات الموظفين (المدير)</h2>
   <div id="staffAccounts"></div>
+  <div id="staffEditPanel" class="hidden" style="border:2px solid var(--teal,#0e7c86);border-radius:14px;padding:14px;margin:14px 0;background:#f4fbfb">
+   <h3 style="margin-top:0">✏️ تعديل حساب الموظف</h3>
+   <div class="row">
+    <div><label>اسم الموظف</label><input id="esName"></div>
+    <div><label>اسم المستخدم</label><input id="esUser" autocomplete="off"></div>
+    <div><label>كلمة سر جديدة (سيبها فاضية لو مش عايز تغيّرها)</label><input id="esPass" type="password" autocomplete="new-password" placeholder="••••••"></div>
+    <div><label>نوع الشغل (الدور)</label><select id="esRole"><option value="تحديث ملف">موظف التسجيل والإصدار</option><option value="خدمة عملاء">موظف خدمة عملاء</option><option value="مالية">موظف مالية</option></select></div>
+    <div><label>الوحدة / المنشأة التابع لها</label><select id="esFacility"><option value="">كل المنشآت</option></select></div>
+    <div><label>الحالة</label><select id="esActive"><option value="1">مفعّل</option><option value="0">موقوف</option></select></div>
+   </div>
+   <p class="sub" id="esAdminNote" style="display:none">ده حساب المدير: تقدر تعدّل الاسم واسم المستخدم وكلمة السر، لكن الدور والحالة ثابتين عشان ما تقفلش على نفسك.</p>
+   <button class="btn alt" onclick="saveStaffEdit()">💾 حفظ التعديل</button>
+   <button class="btn grey" onclick="cancelStaffEdit()">إلغاء</button>
+  </div>
   <div class="row"><div><label>اسم الموظف</label><input id="nsName"></div>
   <div><label>اسم المستخدم</label><input id="nsUser"></div>
   <div><label>كلمة السر</label><input id="nsPass"></div>
@@ -1374,14 +1388,17 @@ async function deleteMember(id){
  try{await api('uhia_members?id=eq.'+id,{method:'DELETE'});msg('✅ اتحذف الفرد.','ok');openFile(curFile.id);}
  catch(e){msg(friendly(e),'err')}
 }
+let staffRowsCache=[],staffFacsCache=[],editingStaffId=null;
 async function loadStaffAccounts(){
  let rows;
  try{rows=await api('uhia_staff?select=id,username,name,is_admin,active,role,facility_id,facility_name&order=created_at')}
  catch(e){try{rows=await api('uhia_staff?select=id,username,name,is_admin,active,role&order=created_at')}
   catch(e2){rows=await api('uhia_staff?select=id,username,name,is_admin,active&order=created_at')}}
  const facs=await loadFacilities(true);
+ staffRowsCache=rows;staffFacsCache=facs||[];
  if($('nsFacility'))$('nsFacility').innerHTML=facilityOptionsHTML(facs,'');
  $('staffAccounts').innerHTML=rows.map(s=>`<div class="member"><b>${esc(s.name)}</b> — ${esc(s.username)} — ${esc(roleLabel(s))} — الوحدة التابع لها: <b>${esc(staffUnitLabel(s))}</b> ${s.active?'':'— <b style="color:#c0392b">موقوف</b>'}
+ <div style="margin-top:8px"><button class="btn small alt" style="width:auto;display:inline-block" onclick="editStaff('${s.id}')">✏️ تعديل</button></div>
  ${s.is_admin?'':`<div style="margin-top:8px"><label style="display:inline">نوع الشغل:</label>
   <select onchange="updateStaffRole('${s.id}',this.value)" style="width:auto;display:inline-block;padding:8px">
    <option value="تحديث ملف" ${staffRole(s)==='تحديث ملف'?'selected':''}>موظف التسجيل والإصدار</option>
@@ -1430,6 +1447,63 @@ async function createStaff(){
 async function toggleStaff(id,active){
  try{await api('uhia_staff?id=eq.'+id,{method:'PATCH',body:JSON.stringify({active})});loadStaffAccounts();}
  catch(e){msg(friendly(e),'err')}
+}
+function editStaff(id){
+ const s=staffRowsCache.find(x=>x.id===id);
+ if(!s)return msg('مش لاقي حساب الموظف ده، حدّث الصفحة وجرّب تاني.','err');
+ editingStaffId=id;
+ $('esName').value=s.name||'';
+ $('esUser').value=s.username||'';
+ $('esPass').value='';
+ $('esRole').value=staffRole(s)==='مدير'?'تحديث ملف':staffRole(s);
+ $('esFacility').innerHTML=facilityOptionsHTML(staffFacsCache,s.facility_id||'');
+ $('esActive').value=s.active?'1':'0';
+ const adm=!!s.is_admin;
+ $('esRole').disabled=adm;$('esFacility').disabled=adm;$('esActive').disabled=adm;
+ $('esAdminNote').style.display=adm?'block':'none';
+ $('staffEditPanel').classList.remove('hidden');
+ $('staffEditPanel').scrollIntoView({behavior:'smooth',block:'center'});
+ $('esName').focus();
+}
+function cancelStaffEdit(){
+ editingStaffId=null;
+ if($('staffEditPanel'))$('staffEditPanel').classList.add('hidden');
+ if($('esPass'))$('esPass').value='';
+}
+async function saveStaffEdit(){
+ const s=staffRowsCache.find(x=>x.id===editingStaffId);
+ if(!s)return msg('اختر موظف الأول من زرار «تعديل».','err');
+ const name=$('esName').value.trim(),user=$('esUser').value.trim(),pass=$('esPass').value;
+ if(!name)return msg('اكتب اسم الموظف، الاسم مطلوب.','err');
+ if(!user)return msg('اكتب اسم المستخدم.','err');
+ if(pass&&pass.length<4)return msg('كلمة السر الجديدة لازم تكون 4 حروف على الأقل، أو سيبها فاضية عشان تفضل زي ما هي.','err');
+ try{
+  const dup=await api('uhia_staff?username=eq.'+encodeURIComponent(user)+'&id=neq.'+encodeURIComponent(s.id)+'&select=id');
+  if(dup&&dup.length)return msg('اسم المستخدم «'+user+'» مستخدم قبل كده لحساب تاني، اختر اسم مستخدم مختلف.','err');
+ }catch(e){/* لو التحقق فشل، قيد قاعدة البيانات هيمنع التكرار وقت الحفظ */}
+ const base={name,username:user};
+ if(pass){const ns=salt();base.salt=ns;base.password_hash=hashPw(pass,ns)}
+ let body={...base},warn='';
+ if(!s.is_admin){
+  const facSel=$('esFacility'),facility_id=facSel&&facSel.value?facSel.value:null;
+  const facility_name=facility_id?(facSel.options[facSel.selectedIndex].dataset.name||facSel.options[facSel.selectedIndex].textContent.trim()):'';
+  body={...base,role:$('esRole').value,facility_id,facility_name,active:$('esActive').value==='1'};
+ }
+ try{
+  try{await api('uhia_staff?id=eq.'+s.id,{method:'PATCH',body:JSON.stringify(body)})}
+  catch(e){
+   if(s.is_admin||!/role|facility|schema cache|column/i.test(String(e&&e.message||e)))throw e;
+   await api('uhia_staff?id=eq.'+s.id,{method:'PATCH',body:JSON.stringify({...base,active:body.active})});
+   warn=' بس نوع الشغل أو الوحدة ما اتحفظوش لأن أكواد setup-v3.sql / setup-v4.sql لسه ما اتشغّلتش.';
+  }
+  if(me&&me.id===s.id){me.name=name;me.username=user;applyRoleUI()}
+  cancelStaffEdit();
+  msg('✅ اتعدّل حساب «'+name+'» ('+user+')'+(pass?' واتغيّرت كلمة السر':'')+'.'+warn,warn?'err':'ok');
+  loadStaffAccounts();
+ }catch(e){
+  if(/duplicate|unique/i.test(String(e&&e.message||e)))msg('اسم المستخدم «'+user+'» مستخدم قبل كده لحساب تاني، اختر اسم مستخدم مختلف.','err');
+  else msg(friendly(e),'err');
+ }
 }
 /* ===== الحجز: تحديث ملف / خدمة عملاء / إدارة مالية ===== */
 const SLOT_STEP_MIN=15,DEFAULT_CAPACITY=1,BOOKING_DAYS=14;
