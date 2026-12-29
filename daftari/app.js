@@ -121,11 +121,13 @@
   /* --- Local mock (وضع تجريبي محلي) --- */
   var LOCAL_KEY = 'daftari_local_v1';
   function localLoad() {
+    var blank = { teachers: [], groups: [], students: [], attendance: [], exams: [], grades: [], payments: [], ledger: [],
+      onlineExams: [], examQuestions: [], examAttempts: [] };
     try {
       var raw = localStorage.getItem(LOCAL_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) { var parsed = JSON.parse(raw); for (var k in blank) if (!parsed[k]) parsed[k] = blank[k]; return parsed; }
     } catch (e) {}
-    return { teachers: [], groups: [], students: [], attendance: [], exams: [], grades: [], payments: [], ledger: [] };
+    return blank;
   }
   function localSave(data) {
     try { localStorage.setItem(LOCAL_KEY, JSON.stringify(data)); } catch (e) { memStore[LOCAL_KEY] = JSON.stringify(data); }
@@ -146,7 +148,10 @@
     updateTeacher: function (id, f) { return localUpd('teachers', id, f); },
     deleteTeacher: function (id) {
       var d = localLoad();
-      ['groups', 'students', 'attendance', 'exams', 'grades', 'payments', 'ledger'].forEach(function (coll) {
+      var oeIds = (d.onlineExams || []).filter(function (x) { return x.teacher_id === id; }).map(function (x) { return x.id; });
+      d.examQuestions = (d.examQuestions || []).filter(function (x) { return oeIds.indexOf(x.exam_id) === -1; });
+      d.examAttempts = (d.examAttempts || []).filter(function (x) { return oeIds.indexOf(x.exam_id) === -1; });
+      ['groups', 'students', 'attendance', 'exams', 'grades', 'payments', 'ledger', 'onlineExams'].forEach(function (coll) {
         d[coll] = (d[coll] || []).filter(function (x) { return x.teacher_id !== id; });
       });
       d.teachers = d.teachers.filter(function (x) { return x.id !== id; });
@@ -224,7 +229,36 @@
       if (found) { found.amount = row.amount; found.paid = row.paid; found.paid_date = row.paid_date; }
       else { row.id = newId(); row.created_at = nowIso(); d.payments.push(row); }
       localSave(d);
-    }
+    },
+    /* الامتحانات الإلكترونية (v1.12) */
+    listOnlineExams: function (tid) { return localLoad().onlineExams.filter(function (e) { return e.teacher_id === tid; }); },
+    getOnlineExam: function (id) {
+      var found = null;
+      localLoad().onlineExams.forEach(function (e) { if (e.id === id) found = e; });
+      return found;
+    },
+    createOnlineExam: function (e) { var d = localLoad(); e.id = newId(); e.created_at = nowIso(); d.onlineExams.push(e); localSave(d); return e; },
+    updateOnlineExam: function (id, f) { return localUpd('onlineExams', id, f); },
+    deleteOnlineExam: function (id) {
+      var d = localLoad();
+      d.onlineExams = d.onlineExams.filter(function (x) { return x.id !== id; });
+      d.examQuestions = d.examQuestions.filter(function (x) { return x.exam_id !== id; });
+      d.examAttempts = d.examAttempts.filter(function (x) { return x.exam_id !== id; });
+      localSave(d);
+    },
+    listExamQuestions: function (examId) {
+      return localLoad().examQuestions.filter(function (q) { return q.exam_id === examId; })
+        .sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); });
+    },
+    replaceExamQuestions: function (examId, rows) {
+      var d = localLoad();
+      d.examQuestions = d.examQuestions.filter(function (x) { return x.exam_id !== examId; });
+      rows.forEach(function (r) { r.id = newId(); r.created_at = nowIso(); d.examQuestions.push(r); });
+      localSave(d);
+    },
+    listExamAttempts: function (examId) { return localLoad().examAttempts.filter(function (a) { return a.exam_id === examId; }); },
+    createExamAttempt: function (a) { var d = localLoad(); a.id = newId(); a.created_at = nowIso(); d.examAttempts.push(a); localSave(d); return a; },
+    updateExamAttempt: function (id, f) { return localUpd('examAttempts', id, f); }
   };
   function localUpd(coll, id, f) {
     var d = localLoad();
@@ -261,6 +295,15 @@
          المرتبطة، وأخيرًا نحذف حساب المعلم نفسه. */
       var stop = await sbRow('daftari_teachers').update({ status: 'pending' }).eq('id', id);
       if (stop.error) throw new Error(stop.error.message);
+      try {
+        var oe = await sbRow('daftari_online_exams').select('id').eq('teacher_id', id);
+        if (!oe.error && oe.data && oe.data.length) {
+          var oeIds = oe.data.map(function (x) { return x.id; });
+          await sbRow('daftari_exam_attempts').delete().in('exam_id', oeIds);
+          await sbRow('daftari_exam_questions').delete().in('exam_id', oeIds);
+        }
+        await sbRow('daftari_online_exams').delete().eq('teacher_id', id);
+      } catch (e) { /* جداول الامتحانات الإلكترونية لسه متعملتش — ما توقفش حذف الحساب */ }
       var childTables = [
         'daftari_grades', 'daftari_attendance', 'daftari_payments',
         'daftari_ledger', 'daftari_exams', 'daftari_students', 'daftari_groups'
@@ -406,6 +449,55 @@
     savePayment: async function (row) {
       var r = await sbRow('daftari_payments').upsert(row, { onConflict: 'student_id,month' });
       if (r.error) throw new Error(r.error.message);
+    },
+    /* الامتحانات الإلكترونية (v1.12) — جداولها في online-exams.sql */
+    listOnlineExams: async function (tid) {
+      var r = await sbRow('daftari_online_exams').select('*').eq('teacher_id', tid).order('created_at', { ascending: false });
+      return sbErr(r);
+    },
+    getOnlineExam: async function (id) {
+      var r = await sbRow('daftari_online_exams').select('*').eq('id', id).maybeSingle();
+      return sbErr(r);
+    },
+    createOnlineExam: async function (e) {
+      var r = await sbRow('daftari_online_exams').insert(e).select().single();
+      return sbErr(r);
+    },
+    updateOnlineExam: async function (id, f) {
+      var r = await sbRow('daftari_online_exams').update(f).eq('id', id).select().single();
+      return sbErr(r);
+    },
+    deleteOnlineExam: async function (id) {
+      var a = await sbRow('daftari_exam_attempts').delete().eq('exam_id', id);
+      if (a.error) throw new Error(a.error.message);
+      var q = await sbRow('daftari_exam_questions').delete().eq('exam_id', id);
+      if (q.error) throw new Error(q.error.message);
+      var r = await sbRow('daftari_online_exams').delete().eq('id', id);
+      if (r.error) throw new Error(r.error.message);
+    },
+    listExamQuestions: async function (examId) {
+      var r = await sbRow('daftari_exam_questions').select('*').eq('exam_id', examId).order('sort', { ascending: true });
+      return sbErr(r);
+    },
+    replaceExamQuestions: async function (examId, rows) {
+      var del = await sbRow('daftari_exam_questions').delete().eq('exam_id', examId);
+      if (del.error) throw new Error(del.error.message);
+      if (rows.length) {
+        var r = await sbRow('daftari_exam_questions').insert(rows);
+        if (r.error) throw new Error(r.error.message);
+      }
+    },
+    listExamAttempts: async function (examId) {
+      var r = await sbRow('daftari_exam_attempts').select('*').eq('exam_id', examId).order('created_at', { ascending: false });
+      return sbErr(r);
+    },
+    createExamAttempt: async function (a) {
+      var r = await sbRow('daftari_exam_attempts').insert(a).select().single();
+      return sbErr(r);
+    },
+    updateExamAttempt: async function (id, f) {
+      var r = await sbRow('daftari_exam_attempts').update(f).eq('id', id).select().single();
+      return sbErr(r);
     }
   };
 
@@ -420,7 +512,7 @@
   /* ترتيب الأسبوع للعرض: السبت ← الجمعة */
   var WEEK_ORDER = [6, 0, 1, 2, 3, 4, 5];
   var ATT_STATUSES = ['حاضر', 'غائب', 'متأخر'];
-  var data = { groups: [], students: [], attendance: [], exams: [], grades: [], payments: [], ledger: [] };
+  var data = { groups: [], students: [], attendance: [], exams: [], grades: [], payments: [], ledger: [], onlineExams: [], examQuestions: [], examAttempts: [] };
   var ui = {
     groupFilter: '', studentSearch: '', studentGroup: '',
     attGroup: '', attDate: '', attMarks: {},
@@ -435,7 +527,8 @@
     groupDraft: null,
     settingsName: '', settingsPhone: '', subjectsDraft: [],
     photoCrop: null, /* حالة قصّ الصورة قبل الحفظ (v1.10.1): {src,w,h,zoom,fx,fy,img} */
-    menuSettingsOpen: false
+    menuSettingsOpen: false,
+    oeDraft: null, oePreview: false, oeAttemptsFor: '', oeAttemptId: '', oeMissing: false
   };
   var slotsDraft = null; /* مصفوفة 7 أيام أثناء تحرير مواعيد مجموعة */
   var adminTeachers = null; /* كل المعلمين — تتحمّل للأدمن بس (شاشة طلبات التفعيل) */
@@ -613,6 +706,21 @@
     data.payments = await call(function () { return DB.listPayments(tid); });
     try { data.ledger = await call(function () { return DB.listLedger(tid); }); }
     catch (e) { data.ledger = []; /* جدول الحسابات لسه متعملش — نفّذ migrate-ledger.sql */ }
+    try {
+      data.onlineExams = await call(function () { return DB.listOnlineExams(tid); });
+      data.examQuestions = []; data.examAttempts = [];
+      for (var oi = 0; oi < data.onlineExams.length; oi++) {
+        var oq = await call(function () { return DB.listExamQuestions(data.onlineExams[oi].id); });
+        var oa = await call(function () { return DB.listExamAttempts(data.onlineExams[oi].id); });
+        data.examQuestions = data.examQuestions.concat(oq);
+        data.examAttempts = data.examAttempts.concat(oa);
+      }
+      ui.oeMissing = false;
+    } catch (e) {
+      /* جداول الامتحانات الإلكترونية لسه متعملتش — نفّذ online-exams.sql */
+      data.onlineExams = []; data.examQuestions = []; data.examAttempts = [];
+      ui.oeMissing = true;
+    }
     /* الأدمن بس: قائمة كل المعلمين لشاشة «طلبات التفعيل» وعدّاد الطلبات */
     if (teacher.is_admin) {
       try { adminTeachers = await call(function () { return DB.listTeachers(); }); }
@@ -685,7 +793,7 @@
 
   /* ---------------- Desktop sidebar (v1.4, wide screens only) ---------------- */
   var SIDE_GROUPS = [
-    ['الشغل اليومي', [['home', '🏠', 'الرئيسية'], ['attendance', '✅', 'الحضور والغياب'], ['exams', '📝', 'الامتحانات'], ['payments', '💰', 'المدفوعات']]],
+    ['الشغل اليومي', [['home', '🏠', 'الرئيسية'], ['attendance', '✅', 'الحضور والغياب'], ['exams', '📝', 'الامتحانات'], ['online', '🧪', 'امتحانات إلكترونية'], ['payments', '💰', 'المدفوعات']]],
     ['الطلاب والبيانات', [['students', '🎓', 'الطلاب'], ['levels', '📚', 'المستويات والمجموعات'], ['schedule', '🗓️', 'مواعيدي'], ['sheets', '📄', 'الشيتات']]],
     ['المتابعة', [['tops', '🏆', 'الأوائل'], ['reports', '📊', 'التقارير'], ['messages', '💬', 'أولياء الأمور'], ['ledger', '🧾', 'الحسابات']]]
   ];
@@ -839,6 +947,7 @@
     ['students', 'الطلاب'],
     ['attendance', 'الحضور'],
     ['exams', 'الامتحانات'],
+    ['online', 'امتحانات إلكترونية'],
     ['schedule', 'الجدول'],
     ['reports', 'التقارير'],
     ['messages', 'رسائل أولياء الأمور'],
@@ -910,6 +1019,7 @@
     else if (tab === 'students') content += renderStudents();
     else if (tab === 'attendance') content += renderAttendance();
     else if (tab === 'exams') content += renderExams();
+    else if (tab === 'online') content += renderOnlineExams();
     else if (tab === 'schedule') content += renderSchedule();
     else if (tab === 'reports') content += renderReports();
     else if (tab === 'messages') content += renderMessages();
@@ -2078,6 +2188,7 @@
     else if (tab === 'students') bindStudents();
     else if (tab === 'attendance') bindAttendance();
     else if (tab === 'exams') bindExams();
+    else if (tab === 'online') bindOnlineExams();
     else if (tab === 'reports') bindReports();
     else if (tab === 'messages') bindMessages();
     else if (tab === 'payments') bindPayments();
@@ -2748,6 +2859,754 @@
     }
   }
 
+
+  /* ---------------- الامتحانات الإلكترونية (v1.12) ---------------- */
+  var OE_TYPES = [
+    ['mcq', 'اختر من متعدد'], ['tf', 'صح وغلط'], ['fill', 'أكمل'],
+    ['essay', 'مقالي / اشرح'], ['match', 'توصيل']
+  ];
+  function oeTypeLabel(t) {
+    for (var i = 0; i < OE_TYPES.length; i++) if (OE_TYPES[i][0] === t) return OE_TYPES[i][1];
+    return t;
+  }
+  function oeBlankQuestion(type) {
+    return { type: type || 'mcq', text: '', options: ['', '', '', ''], correct: '', marks: 1,
+      pairs: [{ l: '', r: '' }, { l: '', r: '' }, { l: '', r: '' }] };
+  }
+  function oeBlankDraft() {
+    return { id: '', title: '', group_id: '', duration_min: '', is_open: false, questions: [oeBlankQuestion('mcq')] };
+  }
+  function oeExamById(id) {
+    for (var i = 0; i < data.onlineExams.length; i++) if (data.onlineExams[i].id === id) return data.onlineExams[i];
+    return null;
+  }
+  function oeQuestionsOf(examId) {
+    return data.examQuestions.filter(function (q) { return q.exam_id === examId; })
+      .sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); });
+  }
+  function oeAttemptsOf(examId) {
+    return data.examAttempts.filter(function (a) { return a.exam_id === examId; })
+      .sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')); });
+  }
+  function oeTotalMarks(questions) {
+    return questions.reduce(function (s, q) { return s + (parseFloat(q.marks) || 0); }, 0);
+  }
+  function oeLink(id) { return location.origin + location.pathname + '?exam=' + encodeURIComponent(id); }
+  /* تطبيع عربي لتصحيح «أكمل»: همزات، ة/ه، ى/ي، تشكيل، أرقام عربية */
+  function oeNormalize(s) {
+    return String(s == null ? '' : s)
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function oeGradeQuestion(q, value) {
+    var marks = parseFloat(q.marks) || 0;
+    if (q.type === 'essay') return null; /* المقالي يصحّحه المعلم يدويًا */
+    if (q.type === 'mcq' || q.type === 'tf') {
+      return (value != null && String(value) === String(q.correct)) ? marks : 0;
+    }
+    if (q.type === 'fill') {
+      var alts = String(q.correct || '').split('|').map(oeNormalize).filter(Boolean);
+      return alts.indexOf(oeNormalize(value)) !== -1 ? marks : 0;
+    }
+    if (q.type === 'match') {
+      var pairs = (q.options && q.options.pairs) || [];
+      if (!pairs.length) return 0;
+      var right = 0;
+      pairs.forEach(function (p) { if (value && oeNormalize(value[p.l]) === oeNormalize(p.r)) right++; });
+      return Math.round(marks * right / pairs.length * 100) / 100;
+    }
+    return 0;
+  }
+  function oeAnswerText(q, value) {
+    if (value == null || value === '') return '— لم يُجب —';
+    if (q.type === 'match') {
+      return Object.keys(value).map(function (l) { return l + ' ← ' + (value[l] || '—'); }).join('، ');
+    }
+    return String(value);
+  }
+  function oeCorrectText(q) {
+    if (q.type === 'match') {
+      return (((q.options && q.options.pairs) || []).map(function (p) { return p.l + ' ← ' + p.r; }).join('، '));
+    }
+    return q.correct || '—';
+  }
+
+  function renderOnlineExams() {
+    if (ui.oeMissing) {
+      return '<div class="card"><h3>🧪 الامتحانات الإلكترونية</h3>' +
+        '<div class="banner warn">خاصية الامتحانات الإلكترونية محتاجة تفعيل مرة واحدة: جداولها لسه ما اتعملتش في قاعدة البيانات. ' +
+        'ابعت لصاحب النظام (أحمد) ينفّذ ملف <b>online-exams.sql</b> في Supabase SQL Editor، وبعدها ارجع هنا هتلاقيها شغالة.</div>' +
+        '<div class="field"><label>كود التفعيل (انسخه وابعهته)</label>' +
+        '<textarea id="oe-sql" readonly rows="6">-- نفّذ ملف online-exams.sql كاملًا من مجلد دفتري في Supabase SQL Editor</textarea></div>' +
+        '<button class="btn btn-ghost" id="btn-oe-copy-sql">نسخ التنبيه</button></div>';
+    }
+    if (!ui.oeDraft) ui.oeDraft = oeBlankDraft();
+    var d = ui.oeDraft;
+    var h = '<div class="card"><h3>' + (d.id ? '✏️ تعديل امتحان إلكتروني' : '🧪 امتحان إلكتروني جديد') + '</h3>' +
+      '<p class="note">اعمل الامتحان هنا، واختار نوع كل سؤال براحتك: اختر من متعدد، صح وغلط، أكمل، مقالي، أو توصيل. ' +
+      'الطالب بيحل من لينك تبعتهوله، والتصحيح تلقائي ما عدا المقالي بتصحّحه انت.</p>' +
+      '<div class="form-grid">' +
+      '<div class="field"><label>عنوان الامتحان *</label><input id="oe-title" value="' + esc(d.title) + '" placeholder="مثال: امتحان الوحدة الأولى"></div>' +
+      '<div class="field"><label>المجموعة</label><select id="oe-group"><option value="">— بدون مجموعة (أي طالب باللينك) —</option>' +
+      data.groups.map(function (g) {
+        return '<option value="' + g.id + '"' + (d.group_id === g.id ? ' selected' : '') + '>' + esc(g.name) + '</option>';
+      }).join('') + '</select></div>' +
+      '<div class="field"><label>مدة الامتحان بالدقائق (اختياري)</label><input id="oe-duration" type="number" min="1" step="1" value="' + esc(d.duration_min) + '" placeholder="مثال: 30"></div>' +
+      '<div class="field"><label>حالة الامتحان</label><select id="oe-open">' +
+      '<option value="0"' + (!d.is_open ? ' selected' : '') + '>مقفل (الطلاب ما يقدروش يحلوا)</option>' +
+      '<option value="1"' + (d.is_open ? ' selected' : '') + '>مفتوح (الطلاب يقدروا يحلوا)</option></select></div>' +
+      '</div>';
+    d.questions.forEach(function (q, i) { h += oeQuestionEditorHtml(q, i, d.questions.length); });
+    h += '<div class="row" style="margin:10px 0">' +
+      OE_TYPES.map(function (t) {
+        return '<button class="btn btn-ghost btn-sm" data-oe-add="' + t[0] + '">+ سؤال ' + t[1] + '</button>';
+      }).join('') + '</div>' +
+      '<p class="note">الدرجة الكلية: <b>' + oeTotalMarks(d.questions) + '</b> • عدد الأسئلة: <b>' + d.questions.length + '</b></p>' +
+      '<div class="form-error" id="oe-error"></div>' +
+      '<div class="row"><button class="btn btn-primary" id="btn-oe-save">' + (d.id ? 'حفظ التعديلات' : 'حفظ الامتحان') + '</button>' +
+      '<button class="btn btn-ghost" id="btn-oe-preview">' + (ui.oePreview ? 'إخفاء المعاينة' : 'معاينة كطالب') + '</button>' +
+      (d.id ? '<button class="btn btn-ghost" id="btn-oe-new">امتحان جديد</button>' : '') + '</div></div>';
+    if (ui.oePreview) h += '<div class="card" style="background:#eef7fd"><h3>👁️ معاينة — كده الطالب هيشوف الامتحان</h3>' +
+      oeStudentQuestionsHtml(d.questions.map(function (q, i) {
+        return { id: 'preview-' + i, type: q.type, text: q.text, options: q.type === 'match' ? { pairs: q.pairs } : q.options, marks: q.marks };
+      }), true) + '</div>';
+    h += '<div class="card"><h3>امتحاناتي الإلكترونية</h3>';
+    if (!data.onlineExams.length) h += '<div class="empty">لسه مفيش امتحانات إلكترونية — اعمل أول امتحان من فوق.</div>';
+    data.onlineExams.forEach(function (e) {
+      var g = groupById(e.group_id);
+      var qs = oeQuestionsOf(e.id);
+      var atts = oeAttemptsOf(e.id);
+      var pending = atts.filter(function (a) { return a.status === 'pending_essay'; }).length;
+      h += '<div class="list-item"><div><div class="t">' + esc(e.title) + ' ' +
+        '<span class="badge ' + (e.is_open ? 'paid' : 'unpaid') + '">' + (e.is_open ? 'مفتوح' : 'مقفل') + '</span></div>' +
+        '<div class="s">' + (g ? esc(g.name) + ' • ' : '') + qs.length + ' سؤال • من ' + oeTotalMarks(qs) +
+        (e.duration_min ? ' • ' + e.duration_min + ' دقيقة' : '') + ' • ' + atts.length + ' محاولة' +
+        (pending ? ' • <b>' + pending + ' مستنية تصحيح مقالي</b>' : '') + '</div></div>' +
+        '<div class="row">' +
+        '<button class="btn btn-primary btn-sm" data-oe-attempts="' + e.id + '">' + (ui.oeAttemptsFor === e.id ? 'إخفاء النتائج' : 'النتائج (' + atts.length + ')') + '</button>' +
+        '<button class="btn btn-ghost btn-sm" data-oe-copy="' + e.id + '">نسخ لينك الطالب</button>' +
+        '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('امتحان إلكتروني: ' + e.title + '\nحل من اللينك ده:\n' + oeLink(e.id)) + '">واتساب</a>' +
+        '<button class="btn btn-ghost btn-sm" data-oe-toggle="' + e.id + '">' + (e.is_open ? 'اقفل' : 'افتح') + '</button>' +
+        '<button class="btn btn-ghost btn-sm" data-oe-edit="' + e.id + '">تعديل</button>' +
+        '<button class="btn btn-danger btn-sm" data-oe-del="' + e.id + '">حذف</button></div></div>';
+      if (ui.oeAttemptsFor === e.id) h += oeAttemptsHtml(e);
+    });
+    h += '</div>';
+    return h;
+  }
+
+  function oeQuestionEditorHtml(q, i, total) {
+    var h = '<div class="oe-q" data-oe-q="' + i + '">' +
+      '<div class="oe-q-head"><b>سؤال ' + (i + 1) + '</b>' +
+      '<select class="oe-q-type">' + OE_TYPES.map(function (t) {
+        return '<option value="' + t[0] + '"' + (q.type === t[0] ? ' selected' : '') + '>' + t[1] + '</option>';
+      }).join('') + '</select>' +
+      '<label class="oe-marks">الدرجة <input class="oe-q-marks" type="number" min="0.5" step="0.5" value="' + esc(q.marks) + '"></label>' +
+      '<span class="row">' +
+      '<button class="btn btn-ghost btn-sm" data-oe-up="' + i + '"' + (i === 0 ? ' disabled' : '') + '>⬆️</button>' +
+      '<button class="btn btn-ghost btn-sm" data-oe-down="' + i + '"' + (i === total - 1 ? ' disabled' : '') + '>⬇️</button>' +
+      '<button class="btn btn-danger btn-sm" data-oe-remove="' + i + '">حذف السؤال</button></span></div>' +
+      '<div class="field"><label>نص السؤال *</label><textarea class="oe-q-text" rows="2" placeholder="اكتب السؤال هنا">' + esc(q.text) + '</textarea></div>';
+    if (q.type === 'mcq') {
+      h += '<div class="field"><label>الاختيارات — وعلّم على الإجابة الصحيحة</label>';
+      q.options.forEach(function (opt, oi) {
+        h += '<div class="oe-opt-row"><input type="radio" name="oe-correct-' + i + '" class="oe-opt-correct" value="' + oi + '"' +
+          (q.correct && q.correct === opt ? ' checked' : '') + '>' +
+          '<input class="oe-opt" value="' + esc(opt) + '" placeholder="اختيار ' + (oi + 1) + '">' +
+          '<button class="btn btn-ghost btn-sm" data-oe-del-opt="' + i + ':' + oi + '">✕</button></div>';
+      });
+      h += '<button class="btn btn-ghost btn-sm" data-oe-add-opt="' + i + '">+ اختيار</button></div>';
+    } else if (q.type === 'tf') {
+      h += '<div class="field"><label>الإجابة الصحيحة</label><select class="oe-q-correct">' +
+        '<option value="صح"' + (q.correct === 'صح' ? ' selected' : '') + '>صح ✓</option>' +
+        '<option value="غلط"' + (q.correct === 'غلط' ? ' selected' : '') + '>غلط ✗</option></select></div>';
+    } else if (q.type === 'fill') {
+      h += '<div class="field"><label>الإجابة الصحيحة * (لو فيه أكتر من إجابة مقبولة افصل بينهم بـ | )</label>' +
+        '<input class="oe-q-correct" value="' + esc(q.correct) + '" placeholder="مثال: القاهرة | مدينة القاهرة"></div>';
+    } else if (q.type === 'essay') {
+      h += '<div class="field"><label>إجابة نموذجية (اختياري — تظهر لك وقت التصحيح بس)</label>' +
+        '<textarea class="oe-q-correct" rows="2">' + esc(q.correct) + '</textarea></div>';
+    } else if (q.type === 'match') {
+      h += '<div class="field"><label>أزواج التوصيل — كل عنصر والتوصيلة الصحيحة بتاعته</label>';
+      q.pairs.forEach(function (p, pi) {
+        h += '<div class="oe-opt-row"><input class="oe-pair-l" value="' + esc(p.l) + '" placeholder="العنصر">' +
+          '<span>←</span><input class="oe-pair-r" value="' + esc(p.r) + '" placeholder="التوصيلة الصحيحة">' +
+          '<button class="btn btn-ghost btn-sm" data-oe-del-pair="' + i + ':' + pi + '">✕</button></div>';
+      });
+      h += '<button class="btn btn-ghost btn-sm" data-oe-add-pair="' + i + '">+ زوج توصيل</button></div>';
+    }
+    return h + '</div>';
+  }
+
+  /* قراءة مسودة الامتحان من الشاشة قبل أي إعادة رسم */
+  function oeCollectDraft() {
+    var d = ui.oeDraft || oeBlankDraft();
+    if (el('oe-title')) {
+      d.title = el('oe-title').value;
+      d.group_id = el('oe-group').value;
+      d.duration_min = el('oe-duration').value;
+      d.is_open = el('oe-open').value === '1';
+    }
+    var boxes = document.querySelectorAll('[data-oe-q]');
+    if (boxes.length) {
+      d.questions = Array.prototype.map.call(boxes, function (box) {
+        var type = box.querySelector('.oe-q-type').value;
+        var q = oeBlankQuestion(type);
+        q.text = box.querySelector('.oe-q-text').value;
+        q.marks = parseFloat(box.querySelector('.oe-q-marks').value) || 1;
+        if (type === 'mcq') {
+          q.options = Array.prototype.map.call(box.querySelectorAll('.oe-opt'), function (x) { return x.value; });
+          var sel = box.querySelector('.oe-opt-correct:checked');
+          q.correct = sel ? (q.options[parseInt(sel.value, 10)] || '') : '';
+        } else if (type === 'match') {
+          var ls = box.querySelectorAll('.oe-pair-l'), rs = box.querySelectorAll('.oe-pair-r');
+          q.pairs = Array.prototype.map.call(ls, function (x, pi) { return { l: x.value, r: rs[pi].value }; });
+        } else {
+          var c = box.querySelector('.oe-q-correct');
+          q.correct = c ? c.value : '';
+        }
+        return q;
+      });
+    }
+    ui.oeDraft = d;
+    return d;
+  }
+
+  function oeValidateDraft(d) {
+    if (!d.title.trim()) return 'اكتب عنوان الامتحان';
+    if (!d.questions.length) return 'ضيف سؤال واحد على الأقل';
+    for (var i = 0; i < d.questions.length; i++) {
+      var q = d.questions[i], n = i + 1;
+      if (!q.text.trim()) return 'سؤال ' + n + ': اكتب نص السؤال';
+      if (!(parseFloat(q.marks) > 0)) return 'سؤال ' + n + ': الدرجة لازم تكون أكبر من صفر';
+      if (q.type === 'mcq') {
+        var opts = q.options.map(function (o) { return o.trim(); }).filter(Boolean);
+        if (opts.length < 2) return 'سؤال ' + n + ': محتاج اختيارين على الأقل';
+        if (!q.correct || opts.indexOf(q.correct.trim()) === -1) return 'سؤال ' + n + ': علّم على الإجابة الصحيحة';
+      }
+      if (q.type === 'fill' && !q.correct.trim()) return 'سؤال ' + n + ': اكتب الإجابة الصحيحة';
+      if (q.type === 'match') {
+        var pairs = q.pairs.filter(function (p) { return p.l.trim() && p.r.trim(); });
+        if (pairs.length < 2) return 'سؤال ' + n + ': محتاج زوجين توصيل كاملين على الأقل';
+      }
+    }
+    return '';
+  }
+
+  function oeAttemptsHtml(e) {
+    var atts = oeAttemptsOf(e.id);
+    var qs = oeQuestionsOf(e.id);
+    var h = '<div class="card" style="background:#eef7fd"><h4>نتائج — ' + esc(e.title) + '</h4>';
+    if (!atts.length) h += '<div class="empty">لسه مفيش طالب حل الامتحان — ابعت لينك الطالب لمجموعتك.</div>';
+    atts.forEach(function (a) {
+      var pct = a.total > 0 ? Math.round(a.score / a.total * 100) : 0;
+      h += '<div class="list-item"><div><div class="t">' + esc(a.student_name) + '</div>' +
+        '<div class="s">' + fmtDate(String(a.created_at || '').slice(0, 10)) + ' • ' +
+        (a.status === 'pending_essay' ? '<b>مستني تصحيح المقالي</b>' : 'مصحّح') + '</div></div>' +
+        '<div class="row"><b>' + a.score + ' / ' + a.total + ' (' + pct + '٪)</b>' +
+        '<button class="btn btn-ghost btn-sm" data-oe-attempt="' + a.id + '">' + (ui.oeAttemptId === a.id ? 'إخفاء' : 'مراجعة الإجابات') + '</button></div></div>';
+      if (ui.oeAttemptId === a.id) {
+        qs.forEach(function (q, qi) {
+          var ans = (a.answers || {})[q.id] || {};
+          h += '<div class="oe-q"><b>سؤال ' + (qi + 1) + ' (' + oeTypeLabel(q.type) + ' — ' + q.marks + ' درجة):</b> ' + esc(q.text) +
+            '<div class="s">إجابة الطالب: <b>' + esc(oeAnswerText(q, ans.value)) + '</b></div>' +
+            '<div class="s">الإجابة الصحيحة: ' + esc(oeCorrectText(q)) + '</div>';
+          if (q.type === 'essay') {
+            h += '<div class="row"><label>درجة السؤال <input type="number" min="0" max="' + q.marks + '" step="0.5" ' +
+              'style="width:80px;padding:6px;border:1px solid var(--line);border-radius:8px;font-family:inherit" ' +
+              'data-oe-essay-mark="' + q.id + '" value="' + esc(ans.awarded == null ? '' : ans.awarded) + '"></label>' +
+              '<span class="note">من ' + q.marks + '</span></div>';
+          } else {
+            h += '<div class="s">الدرجة: <b>' + (ans.awarded == null ? 0 : ans.awarded) + ' / ' + q.marks + '</b></div>';
+          }
+          h += '</div>';
+        });
+        h += '<div class="row"><button class="btn btn-primary btn-sm" data-oe-save-essay="' + a.id + '">حفظ تصحيح المقالي</button>' +
+          '<button class="btn btn-ghost btn-sm" data-oe-save-grade="' + a.id + '">تسجيل الدرجة في درجات الامتحانات</button></div>';
+      }
+    });
+    if (atts.length) {
+      h += '<div style="margin-top:10px"><button class="btn btn-primary btn-sm" data-oe-save-all-grades="' + e.id + '">' +
+        'تسجيل درجات الكل في «الامتحانات والدرجات»</button></div>';
+    }
+    return h + '</div>';
+  }
+
+  async function oeSaveAttemptToGrades(e, a) {
+    var sid = a.student_id;
+    if (!sid) {
+      var match = data.students.filter(function (s) {
+        return oeNormalize(s.name) === oeNormalize(a.student_name) && (!e.group_id || s.group_id === e.group_id);
+      });
+      if (match.length === 1) sid = match[0].id;
+    }
+    if (!sid) return false;
+    var total = oeTotalMarks(oeQuestionsOf(e.id)) || a.total;
+    var linked = null;
+    data.exams.forEach(function (x) {
+      if (x.title === e.title && x.group_id === (e.group_id || x.group_id)) linked = x;
+    });
+    if (!linked) {
+      var gid = e.group_id || (data.groups[0] && data.groups[0].id);
+      if (!gid) return false;
+      linked = await call(function () {
+        return DB.createExam({ teacher_id: teacher.id, group_id: gid, title: e.title, exam_date: todayStr(), total_mark: total });
+      });
+      data.exams.unshift(linked);
+    }
+    await call(function () {
+      return DB.saveGrades([{ teacher_id: teacher.id, exam_id: linked.id, student_id: sid, mark: a.score }]);
+    });
+    return true;
+  }
+
+  function bindOnlineExams() {
+    if (ui.oeMissing) {
+      var cs = el('btn-oe-copy-sql');
+      if (cs) cs.onclick = function () {
+        copyText('من فضلك نفّذ ملف online-exams.sql في Supabase SQL Editor لتفعيل الامتحانات الإلكترونية في دفتري.', function () {
+          showToast('تم نسخ التنبيه ✓');
+        });
+      };
+      return;
+    }
+    function rerender() { oeCollectDraft(); renderMain(); }
+    var addBtns = document.querySelectorAll('[data-oe-add]');
+    for (var i = 0; i < addBtns.length; i++) addBtns[i].onclick = function () {
+      var d = oeCollectDraft();
+      d.questions.push(oeBlankQuestion(this.getAttribute('data-oe-add')));
+      renderMain(); window.scrollTo(0, document.body.scrollHeight);
+    };
+    var typeSels = document.querySelectorAll('.oe-q-type');
+    for (var j = 0; j < typeSels.length; j++) typeSels[j].onchange = function () {
+      var box = this.closest('[data-oe-q]');
+      var idx = parseInt(box.getAttribute('data-oe-q'), 10);
+      var d = oeCollectDraft();
+      var old = d.questions[idx];
+      var fresh = oeBlankQuestion(this.value);
+      fresh.text = old.text; fresh.marks = old.marks;
+      d.questions[idx] = fresh;
+      renderMain();
+    };
+    function bindIdx(attr, fn) {
+      var btns = document.querySelectorAll('[' + attr + ']');
+      for (var k = 0; k < btns.length; k++) btns[k].onclick = function () { fn(this.getAttribute(attr)); };
+    }
+    bindIdx('data-oe-remove', function (v) {
+      var d = oeCollectDraft();
+      d.questions.splice(parseInt(v, 10), 1);
+      if (!d.questions.length) d.questions.push(oeBlankQuestion('mcq'));
+      renderMain();
+    });
+    bindIdx('data-oe-up', function (v) {
+      var d = oeCollectDraft(), idx = parseInt(v, 10);
+      var tmp = d.questions[idx - 1]; d.questions[idx - 1] = d.questions[idx]; d.questions[idx] = tmp;
+      renderMain();
+    });
+    bindIdx('data-oe-down', function (v) {
+      var d = oeCollectDraft(), idx = parseInt(v, 10);
+      var tmp = d.questions[idx + 1]; d.questions[idx + 1] = d.questions[idx]; d.questions[idx] = tmp;
+      renderMain();
+    });
+    bindIdx('data-oe-add-opt', function (v) {
+      var d = oeCollectDraft();
+      d.questions[parseInt(v, 10)].options.push('');
+      renderMain();
+    });
+    bindIdx('data-oe-del-opt', function (v) {
+      var parts = v.split(':'), d = oeCollectDraft();
+      var q = d.questions[parseInt(parts[0], 10)];
+      q.options.splice(parseInt(parts[1], 10), 1);
+      renderMain();
+    });
+    bindIdx('data-oe-add-pair', function (v) {
+      var d = oeCollectDraft();
+      d.questions[parseInt(v, 10)].pairs.push({ l: '', r: '' });
+      renderMain();
+    });
+    bindIdx('data-oe-del-pair', function (v) {
+      var parts = v.split(':'), d = oeCollectDraft();
+      d.questions[parseInt(parts[0], 10)].pairs.splice(parseInt(parts[1], 10), 1);
+      renderMain();
+    });
+    var pv = el('btn-oe-preview');
+    if (pv) pv.onclick = function () { oeCollectDraft(); ui.oePreview = !ui.oePreview; renderMain(); };
+    var nw = el('btn-oe-new');
+    if (nw) nw.onclick = function () { ui.oeDraft = oeBlankDraft(); ui.oePreview = false; renderMain(); window.scrollTo(0, 0); };
+    var sv = el('btn-oe-save');
+    if (sv) sv.onclick = async function () {
+      var d = oeCollectDraft();
+      var err = oeValidateDraft(d);
+      if (err) { el('oe-error').textContent = err; return; }
+      sv.disabled = true;
+      try {
+        var rec = {
+          teacher_id: teacher.id, title: d.title.trim(), group_id: d.group_id || null,
+          duration_min: d.duration_min ? parseInt(d.duration_min, 10) : null, is_open: !!d.is_open
+        };
+        var exam = d.id
+          ? await call(function () { return DB.updateOnlineExam(d.id, rec); })
+          : await call(function () { return DB.createOnlineExam(rec); });
+        var rows = d.questions.map(function (q, qi) {
+          return {
+            exam_id: exam.id, type: q.type, text: q.text.trim(), marks: parseFloat(q.marks) || 1, sort: qi,
+            options: q.type === 'mcq' ? q.options.map(function (o) { return o.trim(); }).filter(Boolean)
+              : q.type === 'match' ? { pairs: q.pairs.filter(function (p) { return p.l.trim() && p.r.trim(); })
+                  .map(function (p) { return { l: p.l.trim(), r: p.r.trim() }; }) }
+              : null,
+            correct: q.type === 'match' ? null : String(q.correct || '').trim()
+          };
+        });
+        await call(function () { return DB.replaceExamQuestions(exam.id, rows); });
+        ui.oeDraft = oeBlankDraft(); ui.oePreview = false;
+        await loadAll(); renderMain();
+        showToast('تم حفظ الامتحان ✓ انسخ لينك الطالب وابعهته لمجموعتك');
+      } catch (e2) {
+        el('oe-error').textContent = 'حدث خطأ: ' + e2.message;
+        sv.disabled = false;
+      }
+    };
+    bindIdx('data-oe-copy', function (id) {
+      copyText(oeLink(id), function (ok) { showToast(ok ? 'تم نسخ لينك الطالب ✓' : oeLink(id)); });
+    });
+    bindIdx('data-oe-toggle', async function (id) {
+      var e = oeExamById(id);
+      try {
+        await call(function () { return DB.updateOnlineExam(id, { is_open: !e.is_open }); });
+        await loadAll(); renderMain();
+        showToast(e.is_open ? 'اتقفل الامتحان' : 'اتفتح الامتحان — الطلاب يقدروا يحلوا دلوقتي ✓');
+      } catch (err) { alert('حدث خطأ: ' + err.message); }
+    });
+    bindIdx('data-oe-edit', function (id) {
+      var e = oeExamById(id);
+      ui.oeDraft = {
+        id: e.id, title: e.title, group_id: e.group_id || '',
+        duration_min: e.duration_min || '', is_open: !!e.is_open,
+        questions: oeQuestionsOf(id).map(function (q) {
+          var d = oeBlankQuestion(q.type);
+          d.text = q.text; d.marks = q.marks; d.correct = q.correct || '';
+          if (q.type === 'mcq') d.options = (q.options || []).slice();
+          if (q.type === 'match') d.pairs = ((q.options && q.options.pairs) || []).map(function (p) { return { l: p.l, r: p.r }; });
+          return d;
+        })
+      };
+      if (!ui.oeDraft.questions.length) ui.oeDraft.questions.push(oeBlankQuestion('mcq'));
+      ui.oePreview = false;
+      renderMain(); window.scrollTo(0, 0);
+    });
+    bindIdx('data-oe-del', async function (id) {
+      if (!window.confirm('حذف هذا الامتحان الإلكتروني وكل محاولات الطلاب فيه؟')) return;
+      try {
+        await call(function () { return DB.deleteOnlineExam(id); });
+        if (ui.oeDraft && ui.oeDraft.id === id) ui.oeDraft = oeBlankDraft();
+        await loadAll(); renderMain();
+      } catch (err) { alert('حدث خطأ: ' + err.message); }
+    });
+    bindIdx('data-oe-attempts', function (id) {
+      ui.oeAttemptsFor = ui.oeAttemptsFor === id ? '' : id;
+      ui.oeAttemptId = '';
+      renderMain();
+    });
+    bindIdx('data-oe-attempt', function (id) {
+      ui.oeAttemptId = ui.oeAttemptId === id ? '' : id;
+      renderMain();
+    });
+    bindIdx('data-oe-save-essay', async function (attemptId) {
+      var a = null;
+      data.examAttempts.forEach(function (x) { if (x.id === attemptId) a = x; });
+      if (!a) return;
+      var qs = oeQuestionsOf(a.exam_id);
+      var answers = JSON.parse(JSON.stringify(a.answers || {}));
+      var inputs = document.querySelectorAll('[data-oe-essay-mark]');
+      for (var k = 0; k < inputs.length; k++) {
+        var qid = inputs[k].getAttribute('data-oe-essay-mark');
+        var q = null;
+        qs.forEach(function (x) { if (x.id === qid) q = x; });
+        var v = inputs[k].value === '' ? null : parseFloat(inputs[k].value);
+        if (v !== null && (isNaN(v) || v < 0 || v > parseFloat(q.marks))) {
+          alert('درجة السؤال المقالي لازم تكون بين 0 و ' + q.marks); return;
+        }
+        answers[qid] = answers[qid] || { value: '' };
+        answers[qid].awarded = v;
+      }
+      var score = 0, pending = false;
+      qs.forEach(function (q) {
+        var aw = answers[q.id] ? answers[q.id].awarded : null;
+        if (aw == null) { if (q.type === 'essay') pending = true; }
+        else score += parseFloat(aw) || 0;
+      });
+      try {
+        await call(function () {
+          return DB.updateExamAttempt(attemptId, {
+            answers: answers, score: Math.round(score * 100) / 100,
+            status: pending ? 'pending_essay' : 'graded'
+          });
+        });
+        await loadAll(); renderMain();
+        showToast(pending ? 'اتحفظ — لسه فيه مقالي من غير درجة' : 'تم تصحيح المقالي ✓');
+      } catch (err) { alert('حدث خطأ: ' + err.message); }
+    });
+    bindIdx('data-oe-save-grade', async function (attemptId) {
+      var a = null;
+      data.examAttempts.forEach(function (x) { if (x.id === attemptId) a = x; });
+      if (!a) return;
+      try {
+        var ok = await oeSaveAttemptToGrades(oeExamById(a.exam_id), a);
+        await loadAll(); renderMain();
+        showToast(ok ? 'اتسجلت الدرجة في «الامتحانات والدرجات» ✓'
+          : 'مش لاقي الطالب في طلابك بنفس الاسم — سجّل درجته يدويًا من تبويب الامتحانات');
+      } catch (err) { alert('حدث خطأ: ' + err.message); }
+    });
+    bindIdx('data-oe-save-all-grades', async function (examId) {
+      var e = oeExamById(examId), atts = oeAttemptsOf(examId), done = 0;
+      try {
+        for (var k = 0; k < atts.length; k++) {
+          if (await oeSaveAttemptToGrades(e, atts[k])) done++;
+        }
+        await loadAll(); renderMain();
+        showToast('اتسجلت درجات ' + done + ' من ' + atts.length + ' طالب في «الامتحانات والدرجات» ✓');
+      } catch (err) { alert('حدث خطأ: ' + err.message); }
+    });
+  }
+
+  /* ---------- صفحة حل الامتحان للطالب (?exam=<id>) ---------- */
+  function oeStudentQuestionsHtml(questions, preview) {
+    var h = '';
+    questions.forEach(function (q, i) {
+      h += '<div class="oe-q"><b>سؤال ' + (i + 1) + '</b> <span class="badge group">' + oeTypeLabel(q.type) + '</span> ' +
+        '<span class="note">(' + q.marks + ' درجة)</span>' +
+        '<p style="margin:8px 0;font-weight:600">' + esc(q.text) + '</p>';
+      if (q.type === 'mcq') {
+        (q.options || []).forEach(function (opt) {
+          h += '<label class="oe-choice"><input type="radio" name="oe-ans-' + q.id + '" value="' + esc(opt) + '"' +
+            (preview ? ' disabled' : '') + '> ' + esc(opt) + '</label>';
+        });
+      } else if (q.type === 'tf') {
+        ['صح', 'غلط'].forEach(function (opt) {
+          h += '<label class="oe-choice"><input type="radio" name="oe-ans-' + q.id + '" value="' + opt + '"' +
+            (preview ? ' disabled' : '') + '> ' + opt + '</label>';
+        });
+      } else if (q.type === 'fill') {
+        h += '<div class="field"><input data-oe-fill="' + q.id + '" placeholder="اكتب إجابتك هنا"' + (preview ? ' disabled' : '') + '></div>';
+      } else if (q.type === 'essay') {
+        h += '<div class="field"><textarea data-oe-essay="' + q.id + '" rows="4" placeholder="اكتب إجابتك بالتفصيل"' +
+          (preview ? ' disabled' : '') + '></textarea></div>';
+      } else if (q.type === 'match') {
+        var pairs = (q.options && q.options.pairs) || [];
+        var rights = pairs.map(function (p) { return p.r; });
+        /* خلط ثابت حسب ترتيب الأسئلة حتى ما يبقاش التوصيل جاهز */
+        rights = rights.slice().reverse();
+        if (rights.length > 2) rights.push(rights.shift());
+        pairs.forEach(function (p) {
+          h += '<div class="oe-opt-row"><span style="flex:1;font-weight:600">' + esc(p.l) + '</span><span>←</span>' +
+            '<select data-oe-match="' + q.id + '" data-oe-match-left="' + esc(p.l) + '"' + (preview ? ' disabled' : '') + '>' +
+            '<option value="">— اختر التوصيلة —</option>' +
+            rights.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('') +
+            '</select></div>';
+        });
+      }
+      h += '</div>';
+    });
+    return h;
+  }
+
+  var oeTake = null; /* حالة حل الطالب: {exam, questions, studentId, studentName, timer} */
+  async function oeFetchExamPage(examId) {
+    if (useSupabase) {
+      var re = await sb.from('daftari_online_exams').select('*').eq('id', examId).maybeSingle();
+      if (re.error) throw new Error(re.error.message);
+      if (!re.data) return null;
+      var out = { exam: re.data, questions: [], students: [], teacherName: '', groupName: '', myAttempt: null };
+      var rq = await sb.from('daftari_exam_questions').select('*').eq('exam_id', examId).order('sort', { ascending: true });
+      if (rq.error) throw new Error(rq.error.message);
+      out.questions = rq.data || [];
+      var jobs = [];
+      jobs.push(sb.from('daftari_teachers').select('name').eq('id', re.data.teacher_id).maybeSingle()
+        .then(function (r) { if (r.data) out.teacherName = r.data.name; }));
+      if (re.data.group_id) {
+        jobs.push(sb.from('daftari_groups').select('name').eq('id', re.data.group_id).maybeSingle()
+          .then(function (r) { if (r.data) out.groupName = r.data.name; }));
+        jobs.push(sb.from('daftari_students').select('id,name').eq('group_id', re.data.group_id).order('name')
+          .then(function (r) { out.students = r.data || []; }));
+      }
+      await Promise.all(jobs);
+      return out;
+    }
+    var exam = await call(function () { return DB.getOnlineExam(examId); });
+    if (!exam) return null;
+    var d = localLoad();
+    var out2 = { exam: exam, students: [], teacherName: '', groupName: '' };
+    out2.questions = await call(function () { return DB.listExamQuestions(examId); });
+    d.teachers.forEach(function (t) { if (t.id === exam.teacher_id) out2.teacherName = t.name; });
+    d.groups.forEach(function (g) { if (g.id === exam.group_id) out2.groupName = g.name; });
+    out2.students = d.students.filter(function (s) { return s.group_id === exam.group_id; });
+    return out2;
+  }
+
+  async function renderOnlineExamPage(examId, studentParam) {
+    app.innerHTML = studentPageShell('<div class="loading">جاري تحميل الامتحان…</div>');
+    var page = null;
+    try { page = await oeFetchExamPage(examId); } catch (e) { page = null; }
+    if (!page) {
+      app.innerHTML = studentPageShell('<div class="card stu-card"><div class="stu-ic">🔍</div>' +
+        '<h3 class="stu-title">الامتحان مش موجود</h3>' +
+        '<p class="note">اتأكد من اللينك اللي بعتهولك مدرسك، أو اسأله يبعت لينك الامتحان من تاني.</p></div>');
+      return;
+    }
+    var e = page.exam;
+    var head = '<div class="stu-hero"><div class="brand-mark">' + LOGO_SVG + '</div>' +
+      '<h1>' + esc(e.title) + '</h1><p>' +
+      [page.groupName, page.teacherName ? 'مع ' + page.teacherName : '',
+       page.questions.length + ' سؤال', 'من ' + oeTotalMarks(page.questions) + ' درجة',
+       e.duration_min ? 'المدة ' + e.duration_min + ' دقيقة' : ''].filter(Boolean).map(esc).join(' • ') +
+      '</p></div>';
+    if (!e.is_open) {
+      app.innerHTML = studentPageShell(head + '<div class="card stu-card"><div class="stu-ic">🔒</div>' +
+        '<h3 class="stu-title">الامتحان مقفل دلوقتي</h3>' +
+        '<p class="note">مدرسك لسه ما فتحش الامتحان أو قفله خلاص. استنى لما يقولك إنه فتح.</p></div>');
+      return;
+    }
+    /* الطالب جاي من كارته: نعرفه على طول */
+    var knownStudent = null;
+    if (studentParam) {
+      page.students.forEach(function (s) { if (s.id === studentParam) knownStudent = s; });
+      if (!knownStudent && useSupabase) {
+        try {
+          var rs = await sb.from('daftari_students').select('id,name').eq('id', studentParam).maybeSingle();
+          if (rs.data) knownStudent = rs.data;
+        } catch (err) { /* نكمل من غيره */ }
+      }
+    }
+    var h = head + '<div class="card"><h3>قبل ما تبدأ</h3>';
+    if (knownStudent) {
+      h += '<p class="note">أهلاً <b>' + esc(knownStudent.name) + '</b> 👋 الامتحان ده باسمك.</p>' +
+        '<input type="hidden" id="oe-student-id" value="' + esc(knownStudent.id) + '">' +
+        '<input type="hidden" id="oe-student-name" value="' + esc(knownStudent.name) + '">';
+    } else {
+      if (page.students.length) {
+        h += '<div class="field"><label>اختر اسمك من المجموعة</label><select id="oe-student-id">' +
+          '<option value="">— اختر اسمك —</option>' +
+          page.students.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + '</option>'; }).join('') +
+          '</select></div>';
+      }
+      h += '<div class="field"><label>' + (page.students.length ? 'أو اكتب اسمك لو مش لاقيه' : 'اكتب اسمك بالكامل') + '</label>' +
+        '<input id="oe-student-name" placeholder="اسمك ثلاثي"></div>';
+    }
+    h += '<p class="note">جاوب على كل الأسئلة وبعدين دوس «تسليم الامتحان».' +
+      (e.duration_min ? ' الوقت هيتحسب من أول ما تبدأ، والامتحان هيتسلم تلقائيًا لما الوقت يخلص.' : '') + '</p>' +
+      '<div class="form-error" id="oe-start-error"></div>' +
+      '<button class="btn btn-primary btn-block" id="btn-oe-start">ابدأ الامتحان ✏️</button></div>';
+    app.innerHTML = studentPageShell(h);
+    window.scrollTo(0, 0);
+    el('btn-oe-start').onclick = async function () {
+      var sid = el('oe-student-id') ? el('oe-student-id').value : '';
+      var name = '';
+      if (sid && page.students.length) {
+        page.students.forEach(function (s) { if (s.id === sid) name = s.name; });
+      }
+      if (!name && el('oe-student-name')) name = el('oe-student-name').value.trim();
+      if (!name) { el('oe-start-error').textContent = 'اختر اسمك أو اكتبه الأول'; return; }
+      /* منع الحل مرتين لنفس الطالب المسجل */
+      if (sid) {
+        try {
+          var atts = await call(function () { return DB.listExamAttempts(e.id); });
+          var done = atts.filter(function (a) { return a.student_id === sid; });
+          if (done.length) {
+            app.innerHTML = studentPageShell(head + '<div class="card stu-card"><div class="stu-ic">✅</div>' +
+              '<h3 class="stu-title">انت حلّيت الامتحان ده قبل كده يا ' + esc(name) + '</h3>' +
+              '<p class="note">درجتك: <b>' + done[0].score + ' / ' + done[0].total + '</b>' +
+              (done[0].status === 'pending_essay' ? ' — ولسه فيه سؤال مقالي مستني تصحيح مدرسك.' : '') + '</p></div>');
+            return;
+          }
+        } catch (err) { /* لو الفحص فشل نكمل الحل عادي */ }
+      }
+      oeTake = { exam: e, questions: page.questions, studentId: sid || null, studentName: name, timer: null, submitted: false };
+      var qh = head +
+        (e.duration_min ? '<div class="banner info" id="oe-timer">⏱️ الوقت المتبقي: ' + e.duration_min + ':00</div>' : '') +
+        '<div class="card"><h3>الأسئلة</h3>' + oeStudentQuestionsHtml(page.questions, false) +
+        '<div class="form-error" id="oe-submit-error"></div>' +
+        '<button class="btn btn-primary btn-block" id="btn-oe-submit">تسليم الامتحان ✅</button></div>';
+      app.innerHTML = studentPageShell(qh);
+      window.scrollTo(0, 0);
+      el('btn-oe-submit').onclick = function () { oeSubmitAttempt(false); };
+      if (e.duration_min) {
+        var endsAt = Date.now() + e.duration_min * 60 * 1000;
+        oeTake.timer = setInterval(function () {
+          var left = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
+          var t = el('oe-timer');
+          if (t) t.textContent = '⏱️ الوقت المتبقي: ' + Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
+          if (left <= 0) { clearInterval(oeTake.timer); oeSubmitAttempt(true); }
+        }, 1000);
+      }
+    };
+  }
+
+  async function oeSubmitAttempt(auto) {
+    if (!oeTake || oeTake.submitted) return;
+    var answers = {}, unanswered = 0;
+    oeTake.questions.forEach(function (q) {
+      var value = '';
+      if (q.type === 'mcq' || q.type === 'tf') {
+        var sel = document.querySelector('input[name="oe-ans-' + q.id + '"]:checked');
+        value = sel ? sel.value : '';
+      } else if (q.type === 'fill') {
+        var f = document.querySelector('[data-oe-fill="' + q.id + '"]');
+        value = f ? f.value.trim() : '';
+      } else if (q.type === 'essay') {
+        var t = document.querySelector('[data-oe-essay="' + q.id + '"]');
+        value = t ? t.value.trim() : '';
+      } else if (q.type === 'match') {
+        value = {};
+        var sels = document.querySelectorAll('[data-oe-match="' + q.id + '"]');
+        Array.prototype.forEach.call(sels, function (s) {
+          value[s.getAttribute('data-oe-match-left')] = s.value;
+        });
+        if (!Object.keys(value).some(function (k) { return value[k]; })) value = {};
+      }
+      var empty = (q.type === 'match') ? !Object.keys(value).length : !String(value).trim();
+      if (empty) unanswered++;
+      answers[q.id] = { value: value, awarded: oeGradeQuestion(q, value) };
+    });
+    if (!auto && unanswered && !window.confirm('لسه فيه ' + unanswered + ' سؤال من غير إجابة. تسلّم كده؟')) return;
+    oeTake.submitted = true;
+    if (oeTake.timer) clearInterval(oeTake.timer);
+    var total = oeTotalMarks(oeTake.questions);
+    var score = 0, pending = false;
+    oeTake.questions.forEach(function (q) {
+      var aw = answers[q.id].awarded;
+      if (aw == null) pending = true; else score += aw;
+    });
+    score = Math.round(score * 100) / 100;
+    var btn = el('btn-oe-submit');
+    if (btn) { btn.disabled = true; btn.textContent = 'جاري التسليم…'; }
+    try {
+      await call(function () {
+        return DB.createExamAttempt({
+          exam_id: oeTake.exam.id, student_id: oeTake.studentId,
+          student_name: oeTake.studentName, answers: answers,
+          score: score, total: total, status: pending ? 'pending_essay' : 'graded'
+        });
+      });
+      var pct = total > 0 ? Math.round(score / total * 100) : 0;
+      app.innerHTML = studentPageShell(
+        '<div class="card stu-card"><div class="stu-ic">🎉</div>' +
+        '<h3 class="stu-title">تم تسليم الامتحان يا ' + esc(oeTake.studentName) + '</h3>' +
+        '<p class="note">' + esc(oeTake.exam.title) + '</p>' +
+        '<div class="stat" style="margin:14px auto;max-width:240px"><b>' + score + ' / ' + total + '</b><span>درجتك (' + pct + '٪)</span></div>' +
+        (pending ? '<p class="note">فيه سؤال مقالي لسه مدرسك هيصحّحه، ودرجتك النهائية ممكن تزيد بعد تصحيحه.</p>' : '') +
+        '<p class="note">نتيجتك وصلت لمدرسك خلاص. بالتوفيق 💪</p></div>');
+      window.scrollTo(0, 0);
+    } catch (err) {
+      oeTake.submitted = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'تسليم الامتحان ✅'; }
+      var er = el('oe-submit-error');
+      if (er) er.textContent = 'حصلت مشكلة في التسليم، جرّب تاني: ' + err.message;
+    }
+  }
+
   /* ---------------- صفحة الطالب العامة (v1.7 — الطالب يفتحها بكود QR بتاعه) ---------------- */
   function studentPageShell(inner) {
     return '<div class="stu-wrap">' +
@@ -2772,7 +3631,7 @@
     var y = parseInt(parts[0], 10), mo = parseInt(parts[1], 10);
     var monthStart = m + '-01';
     var nextStart = mo === 12 ? (y + 1) + '-01-01' : y + '-' + ('0' + (mo + 1)).slice(-2) + '-01';
-    var out = { student: null, group: null, teacherName: '', teacherPhoto: '', results: [], att: { present: 0, absent: 0, late: 0 }, paid: null };
+    var out = { student: null, group: null, teacherName: '', teacherPhoto: '', results: [], att: { present: 0, absent: 0, late: 0 }, paid: null, openExams: [] };
     if (useSupabase) {
       var rs = await sb.from('daftari_students').select('id,name,group_id,teacher_id').eq('id', sid).maybeSingle();
       if (rs.error || !rs.data) return null;
@@ -2796,6 +3655,9 @@
         .then(function (r) { (r.data || []).forEach(function (a) { countAtt(out.att, a.status); }); }));
       jobs.push(sb.from('daftari_payments').select('paid').eq('student_id', sid).eq('month', m).maybeSingle()
         .then(function (r) { out.paid = r.data ? !!r.data.paid : null; }));
+      if (rs.data.group_id) jobs.push(sb.from('daftari_online_exams').select('id,title,duration_min')
+        .eq('group_id', rs.data.group_id).eq('is_open', true)
+        .then(function (r) { out.openExams = r.data || []; }, function () { out.openExams = []; }));
       await Promise.all(jobs);
       if (grades.length) {
         var ids = grades.map(function (g) { return g.exam_id; });
@@ -2825,6 +3687,7 @@
         if (a.student_id === sid && a.att_date >= monthStart && a.att_date < nextStart) countAtt(out.att, a.status);
       });
       d.payments.forEach(function (p) { if (p.student_id === sid && p.month === m) out.paid = !!p.paid; });
+      out.openExams = (d.onlineExams || []).filter(function (e) { return e.group_id === st.group_id && e.is_open; });
     }
     out.results.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
     return out;
@@ -2858,6 +3721,15 @@
         '<span class="badge ' + (pct >= 50 ? 'paid' : 'unpaid') + '">' + pct + '٪</span></div></div>';
     });
     h += '</div>';
+    if (d.openExams && d.openExams.length) {
+      h += '<div class="card"><h3>🧪 امتحانات إلكترونية مفتوحة</h3>';
+      d.openExams.forEach(function (e) {
+        h += '<div class="list-item"><div><div class="t">' + esc(e.title) + '</div>' +
+          '<div class="s">' + (e.duration_min ? 'المدة ' + e.duration_min + ' دقيقة' : 'من غير مدة محددة') + '</div></div>' +
+          '<a class="btn btn-primary btn-sm" href="?exam=' + encodeURIComponent(e.id) + '&student=' + encodeURIComponent(s.id) + '">حل الامتحان ✏️</a></div>';
+      });
+      h += '</div>';
+    }
     h += '<div class="card"><h3>✅ حضور ' + fmtMonth(monthStr()) + '</h3>' +
       '<div class="stats stu-stats">' +
       '<div class="stat"><b>' + d.att.present + '</b><span>حاضر</span></div>' +
@@ -2879,8 +3751,13 @@
     return /relation|does not exist|PGRST|schema cache|Could not find|permission denied/i.test(msg || '');
   }
   async function init() {
-    var studentParam = '';
-    try { studentParam = new URLSearchParams(location.search).get('student') || ''; } catch (e) { studentParam = ''; }
+    var studentParam = '', examParam = '';
+    try {
+      var qs = new URLSearchParams(location.search);
+      studentParam = qs.get('student') || '';
+      examParam = qs.get('exam') || '';
+    } catch (e) { studentParam = ''; examParam = ''; }
+    if (examParam) { renderOnlineExamPage(examParam, studentParam); return; }
     if (studentParam) { renderStudentPage(studentParam); return; }
     var raw = storeGet(SESSION_KEY);
     if (raw) {
