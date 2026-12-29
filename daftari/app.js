@@ -2943,13 +2943,10 @@
   }
 
   function oeAddQuestionHtml() {
-    return '<div style="background:#eef7fd;border:2px dashed #38b6e3;border-radius:14px;padding:14px;margin:14px 0;text-align:center">' +
-      '<div style="font-weight:800;font-size:17px;margin-bottom:6px">➕ إضافة سؤال</div>' +
-      '<p class="note" style="margin:0 0 10px">دوس على نوع السؤال اللي عايزه وهيتضاف تحت على طول:</p>' +
-      '<div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px">' +
+    return '<div class="row" style="flex-wrap:wrap;gap:6px;margin:10px 0">' +
       OE_TYPES.map(function (t) {
-        return '<button class="btn btn-primary" style="font-size:16px;padding:12px 18px" data-oe-add="' + t[0] + '">➕ سؤال ' + t[1] + '</button>';
-      }).join('') + '</div></div>';
+        return '<button class="btn btn-ghost btn-sm" data-oe-add="' + t[0] + '">+ سؤال ' + t[1] + '</button>';
+      }).join('') + '</div>';
   }
   function renderOnlineExams() {
     if (ui.oeMissing) {
@@ -2976,8 +2973,8 @@
       '<option value="0"' + (!d.is_open ? ' selected' : '') + '>مقفل (الطلاب ما يقدروش يحلوا)</option>' +
       '<option value="1"' + (d.is_open ? ' selected' : '') + '>مفتوح (الطلاب يقدروا يحلوا)</option></select></div>' +
       '</div>';
-    h += '<h4 style="margin:16px 0 4px">📝 أسئلة الامتحان (' + d.questions.length + ')</h4>' + oeAddQuestionHtml();
-    if (!d.questions.length) h += '<div class="empty">لسه مفيش أسئلة — دوس «إضافة سؤال» فوق واختار نوعه.</div>';
+    h += '<h4 style="margin:16px 0 4px">📝 أسئلة الامتحان (' + d.questions.length + ')</h4>';
+    if (!d.questions.length) h += '<div class="empty">لسه مفيش أسئلة — ضيف سؤال من الأزرار تحت واختار نوعه.</div>';
     d.questions.forEach(function (q, i) { h += oeQuestionEditorHtml(q, i, d.questions.length); });
     h += oeAddQuestionHtml() +
       '<p class="note">الدرجة الكلية: <b>' + oeTotalMarks(d.questions) + '</b> • عدد الأسئلة: <b>' + d.questions.length + '</b></p>' +
