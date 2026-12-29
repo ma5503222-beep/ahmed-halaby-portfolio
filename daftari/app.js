@@ -1879,7 +1879,9 @@
 
   /* ---------------- Exams & grades ---------------- */
   function renderExams() {
-    var h = '<div class="card"><h3>امتحان جديد</h3>' +
+    var h = '<div class="card"><h3>امتحان جديد (درجات فقط)</h3>' +
+      '<p class="note">دي الامتحانات الورقية: بتسجل هنا عنوان الامتحان ودرجات الطلاب بعد ما يمتحنوا. ' +
+      'لو عايز الطالب يحل أونلاين من موبايله ويتصحح تلقائيًا، روح تبويب «امتحانات إلكترونية» ودوس «➕ إضافة سؤال».</p>' +
       '<div class="form-grid">' +
       '<div class="field"><label>المجموعة</label><select id="e-group">' +
       data.groups.map(function (g) { return '<option value="' + g.id + '"' + (ui.examGroup === g.id ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</select></div>' +
@@ -2940,6 +2942,15 @@
     return q.correct || '—';
   }
 
+  function oeAddQuestionHtml() {
+    return '<div style="background:#eef7fd;border:2px dashed #38b6e3;border-radius:14px;padding:14px;margin:14px 0;text-align:center">' +
+      '<div style="font-weight:800;font-size:17px;margin-bottom:6px">➕ إضافة سؤال</div>' +
+      '<p class="note" style="margin:0 0 10px">دوس على نوع السؤال اللي عايزه وهيتضاف تحت على طول:</p>' +
+      '<div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px">' +
+      OE_TYPES.map(function (t) {
+        return '<button class="btn btn-primary" style="font-size:16px;padding:12px 18px" data-oe-add="' + t[0] + '">➕ سؤال ' + t[1] + '</button>';
+      }).join('') + '</div></div>';
+  }
   function renderOnlineExams() {
     if (ui.oeMissing) {
       return '<div class="card"><h3>🧪 الامتحانات الإلكترونية</h3>' +
@@ -2965,11 +2976,10 @@
       '<option value="0"' + (!d.is_open ? ' selected' : '') + '>مقفل (الطلاب ما يقدروش يحلوا)</option>' +
       '<option value="1"' + (d.is_open ? ' selected' : '') + '>مفتوح (الطلاب يقدروا يحلوا)</option></select></div>' +
       '</div>';
+    h += '<h4 style="margin:16px 0 4px">📝 أسئلة الامتحان (' + d.questions.length + ')</h4>' + oeAddQuestionHtml();
+    if (!d.questions.length) h += '<div class="empty">لسه مفيش أسئلة — دوس «إضافة سؤال» فوق واختار نوعه.</div>';
     d.questions.forEach(function (q, i) { h += oeQuestionEditorHtml(q, i, d.questions.length); });
-    h += '<div class="row" style="margin:10px 0">' +
-      OE_TYPES.map(function (t) {
-        return '<button class="btn btn-ghost btn-sm" data-oe-add="' + t[0] + '">+ سؤال ' + t[1] + '</button>';
-      }).join('') + '</div>' +
+    h += oeAddQuestionHtml() +
       '<p class="note">الدرجة الكلية: <b>' + oeTotalMarks(d.questions) + '</b> • عدد الأسئلة: <b>' + d.questions.length + '</b></p>' +
       '<div class="form-error" id="oe-error"></div>' +
       '<div class="row"><button class="btn btn-primary" id="btn-oe-save">' + (d.id ? 'حفظ التعديلات' : 'حفظ الامتحان') + '</button>' +
