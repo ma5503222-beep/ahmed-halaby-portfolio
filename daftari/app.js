@@ -2714,7 +2714,7 @@
     var se = el('btn-save-exam');
     if (se) se.onclick = async function () {
       var title = el('e-title').value.trim();
-      if (!title) { el('e-error').textContent = 'اكتب عنوان الامتحان'; return; }
+      if (!title) { el('e-error').textContent = '⚠️ اكتب عنوان الامتحان أولًا (مثال: امتحان الوحدة الأولى) — من غير عنوان مش هيتضاف'; el('e-title').focus(); showToast('اكتب عنوان الامتحان أولًا ⚠️'); return; }
       if (!data.groups.length) { el('e-error').textContent = 'أضف مجموعة أولًا من تبويب «المجموعات»'; return; }
       var f = {
         teacher_id: teacher.id,
@@ -2724,7 +2724,13 @@
         total_mark: parseFloat(el('e-total').value) || 100
       };
       se.disabled = true;
-      try { await call(function () { return DB.createExam(f); }); await loadAll(); renderMain(); showToast('تمت إضافة الامتحان ✓'); }
+      try {
+        var created = await call(function () { return DB.createExam(f); });
+        if (!created || !created.id) throw new Error('لم يتم حفظ الامتحان، حاول مرة أخرى');
+        await loadAll();
+        if (!data.exams.some(function (x) { return x.id === created.id; })) data.exams.unshift(created);
+        renderMain(); showToast('تمت إضافة الامتحان «' + title + '» ✓');
+      }
       catch (err) { el('e-error').textContent = 'حدث خطأ: ' + err.message; se.disabled = false; }
     };
     var ob = document.querySelectorAll('[data-open-exam]');
