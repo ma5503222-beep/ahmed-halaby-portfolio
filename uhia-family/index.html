@@ -213,7 +213,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <!-- خطوة 2 -->
   <div class="stepPane" id="pane2">
    <h3>الخطوة 2: الحالة الاجتماعية والمستند الخاص بيها</h3>
-   <p class="sub">راجع الحالة الاجتماعية وعدّلها لو محتاجة، وبعدين ارفع المستند المطلوب.</p>
+   <p class="sub">الحالة الاجتماعية لازم تكون مطابقة لبطاقة رب الأسرة، وبعدين ارفع المستند المطلوب. وسيتم مراجعة البيانات من الموظف.</p>
    <label>الحالة الاجتماعية <span class="req">*</span></label>
    <select id="rStatus" onchange="renderStatusSlots()"></select>
    <div id="statusSlots"></div>
@@ -243,7 +243,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <!-- خطوة 4 -->
   <div class="stepPane" id="pane4">
    <h3>الخطوة 4: حالة الدخل والمستندات المالية</h3>
-   <p class="sub">دي آخر خانة قبل المستند الإضافي. راجع حالة دخل كل فرد وعدّلها لو محتاجة، والمستند المطلوب هيتحدد حسب اختيارك.</p>
+   <p class="sub">دي آخر خانة قبل المستند الإضافي. حالة دخل كل فرد لازم تكون مطابقة لمستنداته الأصلية، والمستند المطلوب هيتحدد حسب اختيارك، وسيتم مراجعته من الموظف.</p>
    <div id="incomeSlots"></div>
   </div>
 
@@ -581,12 +581,12 @@ function getOcrWorker(){
  return ocrWorkerP;
 }
 function preloadOcr(){
- if(ocrReady)return setOcrStatus('✅ قراءة ضهر البطاقة جاهزة. ارفع صورة الضهر والسيستم هيحاول يملأ البيانات، وانت تراجعها وتعدّلها لو محتاجة.','ok');
- if(ocrFailed)return setOcrStatus('القراءة التلقائية مش متاحة على الجهاز ده دلوقتي، بس تقدر تكمّل عادي: اختار البيانات من الأزرار اللي تحت صورة الضهر واكتب تاريخ الانتهاء بنفسك.');
+ if(ocrReady)return setOcrStatus('✅ قراءة ضهر البطاقة جاهزة. ارفع صورة الضهر الأصلية والسيستم هيحاول يملأ البيانات، والبيانات لازم تكون مطابقة للبطاقة وسيتم مراجعتها من الموظف.','ok');
+ if(ocrFailed)return setOcrStatus('القراءة التلقائية مش متاحة على الجهاز ده دلوقتي، بس تقدر تكمّل: اختار البيانات كما هي مكتوبة في ضهر البطاقة الأصلية واكتب تاريخ الانتهاء كما هو مكتوب عليها، وسيتم مراجعتها ومطابقتها من الموظف.');
  setOcrStatus('⏳ جاري تجهيز القراءة...');
  getOcrWorker()
-  .then(()=>setOcrStatus('✅ قراءة ضهر البطاقة جاهزة. ارفع صورة الضهر والسيستم هيحاول يملأ البيانات، وانت تراجعها وتعدّلها لو محتاجة.','ok'))
-  .catch(()=>setOcrStatus('القراءة التلقائية مش متاحة على الجهاز ده دلوقتي، بس تقدر تكمّل عادي: اختار البيانات من الأزرار اللي تحت صورة الضهر واكتب تاريخ الانتهاء بنفسك.'));
+  .then(()=>setOcrStatus('✅ قراءة ضهر البطاقة جاهزة. ارفع صورة الضهر الأصلية والسيستم هيحاول يملأ البيانات، والبيانات لازم تكون مطابقة للبطاقة وسيتم مراجعتها من الموظف.','ok'))
+  .catch(()=>setOcrStatus('القراءة التلقائية مش متاحة على الجهاز ده دلوقتي، بس تقدر تكمّل: اختار البيانات كما هي مكتوبة في ضهر البطاقة الأصلية واكتب تاريخ الانتهاء كما هو مكتوب عليها، وسيتم مراجعتها ومطابقتها من الموظف.'));
 }
 async function ocrRun(img,psm,timeoutMs){
  const w=await getOcrWorker();
@@ -703,13 +703,13 @@ function renderExpiryField(personKey){
  const person=personKey==='head'?head:draftMembers.find(m=>m.temp===personKey);
  holder.innerHTML=`<div class="expiryBox"><label>تاريخ انتهاء البطاقة (مكتوب في ضهر البطاقة) <span class="req">*</span></label>
  <input type="date" dir="ltr" value="${esc(person.expiry||'')}" onchange="manualExpiry('${personKey}',this.value)">
- <div class="hint">راجع التاريخ ده على المكتوب في ضهر البطاقة بعد «البطاقة سارية حتى»، وعدّله لو محتاج.</div></div>`;
+ <div class="hint">التاريخ ده لازم يكون مطابقًا للمكتوب في ضهر البطاقة بعد «البطاقة سارية حتى»، وسيتم مراجعته من الموظف.</div></div>`;
 }
 function renderConfirm(personKey){
  const holder=$('confirm_'+personKey);if(!holder)return;
  const person=personKey==='head'?head:draftMembers.find(m=>m.temp===personKey);
  if(!person)return;
- let html='<div class="confirmBox"><b>راجع البيانات دي وعدّلها لو محتاجة</b><div class="hint">السيستم بيحاول يقرأ ضهر البطاقة ويختار لك، بس اختيارك هنا هو المعتمد. دوس على الاختيار الصح.</div>';
+ let html='<div class="confirmBox"><b>البيانات دي لازم تكون مطابقة للبطاقة</b><div class="hint">السيستم بيحاول يقرأ ضهر البطاقة، وسيتم مراجعة البيانات ومطابقتها مع صورة البطاقة الأصلية من الموظف.</div>';
  if(personKey==='head'){
   const g=$('rGender').value,cur=$('rStatus').value;
   html+='<label>الحالة الاجتماعية <span class="req">*</span></label><div class="chipRow">'
@@ -773,22 +773,22 @@ async function idBackFile(personKey,input,label,memberTemp){
    const past=new Date(manualExpiryKept)<new Date(new Date().toDateString());
    person.expiryState=past?'expired':'manual-ok';
    setNote(key,(past?'❌ البطاقة دي مش سارية، تاريخ انتهائها '+manualExpiryKept+'. لو التاريخ غلط صحّحه في الخانة اللي تحت، ولو صح لازم بطاقة سارية.'
-    :'✅ راجع البيانات دي وعدّلها لو محتاجة'+(found.length?': '+found.join(' — '):'')+' — تاريخ الانتهاء المسجل '+manualExpiryKept+'.'),past);
+    :'✅ البيانات دي لازم تكون مطابقة للبطاقة وسيتم مراجعتها من الموظف'+(found.length?': '+found.join(' — '):'')+' — تاريخ الانتهاء المسجل '+manualExpiryKept+'.'),past);
   }else if(exp&&exp<new Date(new Date().toDateString())){
    person.expiry=fmtDate(exp);person.expiryState='expired';
    setNote(key,'❌ البطاقة دي مش سارية، تاريخ انتهائها '+person.expiry+'. لو التاريخ غلط صحّحه في الخانة اللي تحت، ولو صح لازم بطاقة سارية.',true);
   }else if(exp){
    person.expiry=fmtDate(exp);person.expiryState='ocr-ok';
-   setNote(key,'✅ راجع البيانات دي وعدّلها لو محتاجة: '+found.concat('البطاقة سارية حتى '+person.expiry).join(' — ')+'.',false);
+   setNote(key,'✅ البيانات دي لازم تكون مطابقة للبطاقة وسيتم مراجعتها من الموظف: '+found.concat('البطاقة سارية حتى '+person.expiry).join(' — ')+'.',false);
   }else{
    person.expiryState='manual';
-   setNote(key,'راجع البيانات دي وعدّلها لو محتاجة'+(found.length?': '+found.join(' — '):'')+'. واكتب تاريخ انتهاء البطاقة في الخانة اللي تحت صورة الضهر.',false);
+   setNote(key,'البيانات دي لازم تكون مطابقة للبطاقة وسيتم مراجعتها من الموظف'+(found.length?': '+found.join(' — '):'')+'. واكتب تاريخ انتهاء البطاقة كما هو مكتوب عليها في الخانة اللي تحت صورة الضهر.',false);
   }
  }catch(e){
   if(!manualExpiryKept)person.expiryState='manual';
   const past=manualExpiryKept&&new Date(manualExpiryKept)<new Date(new Date().toDateString());
   setNote(key,past?'❌ البطاقة دي مش سارية، تاريخ انتهائها '+manualExpiryKept+'. لو التاريخ غلط صحّحه في الخانة اللي تحت، ولو صح لازم بطاقة سارية.'
-   :'راجع البيانات دي وعدّلها لو محتاجة: اختار من الأزرار اللي تحت صورة الضهر واكتب تاريخ انتهاء البطاقة بنفسك.',!!past);
+   :'البيانات دي لازم تكون مطابقة للبطاقة وسيتم مراجعتها من الموظف: اختار البيانات كما هي مكتوبة في ضهر البطاقة الأصلية واكتب تاريخ الانتهاء كما هو مكتوب عليها.',!!past);
  }
  renderConfirm(personKey);renderExpiryField(personKey);
  if(personKey!=='head')renderDraftMembers();
@@ -796,7 +796,7 @@ async function idBackFile(personKey,input,label,memberTemp){
 /* ===== خطوة 1 و2 ===== */
 function renderHeadSlots(){
  $('headFrontSlot').innerHTML=slotHTML('head_id_front','صورة بطاقة رب الأسرة (الوش)',true,'صورة واضحة لوش البطاقة.',`idFrontFile('head',this,'بطاقة رب الأسرة (الوش)')`);
- $('headBackSlot').innerHTML=slotHTML('head_id_back','صورة بطاقة رب الأسرة (الضهر)',true,'لازم تكون البطاقة سارية. السيستم هيحاول يقرأ من الضهر تاريخ الانتهاء والحالة الاجتماعية والمهنة، وانت تراجع البيانات وتعدّلها لو محتاجة. البطاقة المنتهية بتترفض.',`idBackFile('head',this,'بطاقة رب الأسرة (الضهر)')`)+'<div id="confirm_head"></div><div id="expiry_head"></div>';
+ $('headBackSlot').innerHTML=slotHTML('head_id_back','صورة بطاقة رب الأسرة (الضهر)',true,'لازم تكون البطاقة سارية. السيستم هيحاول يقرأ من الضهر تاريخ الانتهاء والحالة الاجتماعية والمهنة، والبيانات لازم تكون مطابقة للبطاقة وسيتم مراجعتها من الموظف. البطاقة المنتهية بتترفض.',`idBackFile('head',this,'بطاقة رب الأسرة (الضهر)')`)+'<div id="confirm_head"></div><div id="expiry_head"></div>';
  renderConfirm('head');renderExpiryField('head');
  $('insCardFrontSlot').innerHTML=slotHTML('ins_card_front','كارت التأمين الصحي (الوش)',true,'صورة واضحة لوش كارت التأمين الصحي.',`docFile('ins_card_front',this,'كارت التأمين الصحي (الوش)','insurance_card_front')`);
  $('insCardBackSlot').innerHTML=slotHTML('ins_card_back','كارت التأمين الصحي (الضهر)',true,'صورة واضحة لضهر كارت التأمين الصحي.',`docFile('ins_card_back',this,'كارت التأمين الصحي (الضهر)','insurance_card_back')`);
@@ -866,7 +866,7 @@ function renderDraftMembers(){
    <button class="btn small red" onclick="removeMember('${m.temp}')">حذف الفرد</button></div>
    ${adult
     ?slotHTML(m.temp+'_id_front','بطاقة '+esc(m.name)+' (الوش)',true,'صورة واضحة لوش البطاقة.',`idFrontFile('${m.temp}',this,'بطاقة {name} (الوش)','${m.temp}')`)
-     +slotHTML(m.temp+'_id_back','بطاقة '+m.name+' (الضهر)',true,'لازم تكون سارية. السيستم هيحاول يقرأ من الضهر تاريخ الانتهاء والمهنة، وانت تراجع البيانات وتعدّلها لو محتاجة. البطاقة المنتهية بتترفض.',`idBackFile('${m.temp}',this,'بطاقة {name} (الضهر)','${m.temp}')`)+`<div id="confirm_${m.temp}"></div><div id="expiry_${m.temp}"></div>`
+     +slotHTML(m.temp+'_id_back','بطاقة '+m.name+' (الضهر)',true,'لازم تكون سارية. السيستم هيحاول يقرأ من الضهر تاريخ الانتهاء والمهنة، والبيانات لازم تكون مطابقة للبطاقة وسيتم مراجعتها من الموظف. البطاقة المنتهية بتترفض.',`idBackFile('${m.temp}',this,'بطاقة {name} (الضهر)','${m.temp}')`)+`<div id="confirm_${m.temp}"></div><div id="expiry_${m.temp}"></div>`
     :slotHTML(m.temp+'_birth','شهادة ميلاد '+m.name,true,'للأطفال أقل من 15 سنة.',`docFile('${m.temp}_birth',this,'شهادة ميلاد {name}','birth_cert','${m.temp}')`)}
   </div>`}).join('')||'<p class="sub">لسه مضفتش أفراد. لو الأسرة رب الأسرة بس، دوس «التالي».</p>';
  draftMembers.forEach(m=>{if(m.age>=15){renderConfirm(m.temp);renderExpiryField(m.temp)}});
@@ -891,7 +891,7 @@ function renderIncome(){
  let html=persons.map(({key,name,person})=>{
   const doc=incomeDocFor(person);
   return `<div class="member"><b>${esc(name)}</b>
-   <label>حالة الدخل / المهنة ${person.profDetected?'(راجعها وعدّلها لو محتاجة)':'(اختارها من هنا)'} <span class="req">*</span></label>
+   <label>حالة الدخل / المهنة ${person.profDetected?'(لازم تكون مطابقة للبطاقة)':'(اختارها من هنا)'} <span class="req">*</span></label>
    <select onchange="setProf('${key}',this.value)">
     <option value="" ${!person.prof?'selected':''}>— اختر —</option>
     <option value="gov" ${person.prof==='gov'?'selected':''}>وظيفة حكومية</option>
