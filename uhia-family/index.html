@@ -54,6 +54,8 @@ input[type=file]{padding:11px;background:#f4f9fa}
 .docgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:13px}
 .docgrid figure{margin:0}.docgrid img{width:100%;height:155px;object-fit:cover;border-radius:13px;cursor:zoom-in}
 .docgrid figcaption{font-size:13px;font-weight:700;text-align:center;margin-top:5px;line-height:1.7}
+.docDl{display:block;width:100%;margin-top:7px;padding:9px 10px;border:2px solid var(--teal);border-radius:11px;background:#fff;color:var(--teal);font-family:Cairo;font-weight:900;font-size:14px;cursor:pointer;transition:.2s}.docDl:hover{background:var(--teal);color:#fff}
+.docsHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.docsHead h2{margin:0}.docsHead .btn{margin-top:0}
 #lightbox{display:none;position:fixed;inset:0;background:rgba(3,25,32,.94);z-index:99;align-items:center;justify-content:center;padding:14px}
 #lightbox img{max-width:100%;max-height:94vh;border-radius:12px}
 .fam{border:1px solid var(--line);border-radius:16px;padding:15px;margin:11px 0;cursor:pointer;background:#fff;transition:.2s}
@@ -396,7 +398,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <div><label>كلمة السر</label><input id="nsPass"></div>
   <div><label>نوع الشغل (الدور)</label><select id="nsRole"><option value="تحديث ملف">موظف التسجيل والإصدار</option><option value="خدمة عملاء">موظف خدمة عملاء</option><option value="مالية">موظف مالية</option></select></div>
   <div><label>الوحدة / المنشأة التابع لها</label><select id="nsFacility"><option value="">كل المنشآت</option></select></div></div>
-  <p class="sub">كل موظف يشوف حجوزات خدمته بس: التسجيل والإصدار حجوزات تحديث الملف، وخدمة العملاء حجوزات خدمة العملاء، والمالية حجوزات الإدارة المالية. ولو اخترت للموظف وحدة أو منشأة، حجوزاته وعداداته هتبقى على منشأته بس. وملف الأسرة كامل مفتوح للكل، بس التعديل والموافقة لموظف التسجيل والإصدار بتاع وحدة الأسرة، وخدمة العملاء والمالية مشاهدة بس.</p>
+  <p class="sub">كل موظف يشوف حجوزات خدمته بس: التسجيل والإصدار حجوزات تحديث الملف، وخدمة العملاء حجوزات خدمة العملاء، والمالية حجوزات الإدارة المالية. ولو اخترت للموظف وحدة أو منشأة، حجوزاته وعداداته هتبقى على منشأته بس. وملف الأسرة كامل مفتوح للكل، بس التعديل والموافقة لموظف التسجيل والإصدار بتاع وحدة الأسرة، وخدمة العملاء والمالية مشاهدة وتنزيل مستندات بس، من غير تعديل أو موافقة أو حذف.</p>
   <button class="btn alt" onclick="createStaff()">➕ إنشاء حساب موظف</button>
  </div>
  <button class="btn grey" onclick="logout()">تسجيل خروج</button>
@@ -406,7 +408,8 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
  <button class="btn alt" onclick="show('viewStaff');loadStaff()">⬅ رجوع للقائمة</button>
  <div class="card" id="fileInfo" style="margin-top:14px"></div>
  <div class="card"><h2>الأفراد</h2><div id="fileMembers"></div></div>
- <div class="card"><h2>المستندات</h2><div class="docgrid" id="fileDocs"></div>
+ <div class="card"><div class="docsHead"><h2>المستندات</h2><button type="button" class="btn small gold" id="downloadAllDocsBtn" onclick="downloadAllDocs()">⬇️ تنزيل كل المستندات</button></div>
+  <p class="sub" id="docsPermNote" style="margin-top:8px"></p><div class="docgrid" id="fileDocs"></div>
   <div id="staffAddDocWrap"><h3>إضافة مستند للملف</h3>
   <label>نوع المستند</label><select id="sdType"></select>
   <label>الصورة</label><input type="file" accept="image/*" id="sdFile">
@@ -1039,6 +1042,9 @@ function unitMatch(f){if(isAdmin()||!me||!me.facility_name)return true;if(!f||!n
 function canDecideFile(f){return (isAdmin()||isReg())&&unitMatch(f)}
 function canEditFile(f){return (isAdmin()||isReg())&&unitMatch(f)}
 function canSeeFiles(){return !!me} /* كل موظف يفتح ملف الأسرة كامل */
+/* تنزيل المستندات متاح لكل الموظفين اللي يقدروا يفتحوا الملف: المدير والتسجيل والإصدار وخدمة العملاء والمالية.
+   خدمة العملاء والمالية: مشاهدة وتنزيل بس — التعديل والموافقة والحذف ممنوعين عليهم (canEditFile/canDecideFile). */
+function canDownloadDocs(f){if(!me)return false;if(isReg()&&me.facility_name&&!unitMatch(f))return false;return true}
 function myService(){if(isAdmin())return null;const r=staffRole();return r==='مالية'?'إدارة مالية':r}
 function myFacilityId(){return (!isAdmin()&&me&&me.facility_id)?me.facility_id:null}
 function staffUnitLabel(s){s=s||me;return s&&s.facility_name?s.facility_name:'كل المنشآت'}
@@ -1094,8 +1100,8 @@ function applyRoleUI(){
  const r=staffRole();
  $('staffRoleHeader').textContent='أهلًا '+me.name+' — '+roleLabel()+(me.facility_name?' — '+me.facility_name:'');
  $('staffRoleSub').textContent=r==='مدير'?'حساب المدير: ملفات الأسر وحجوزات تحديث الملف وخدمة العملاء والإدارة المالية والمنشآت وحسابات الموظفين.'
-  :r==='خدمة عملاء'?'شغلك: حجوزات خدمة العملاء بس (المستشفيات والفرع الرئيسي)، وتسجيل حضور المنتفعين. وملفات الأسر تقدر تفتحها كاملة للمشاهدة بس.'
-  :r==='مالية'?'شغلك: حجوزات الإدارة المالية بس (الفرع الرئيسي ومنفذ أرمنت الرئيسي والمراكز التكنولوجية)، وتسجيل حضور المنتفعين. وملفات الأسر تقدر تفتحها كاملة للمشاهدة بس، من غير تعديل.'
+  :r==='خدمة عملاء'?'شغلك: حجوزات خدمة العملاء بس (المستشفيات والفرع الرئيسي)، وتسجيل حضور المنتفعين. وملفات الأسر تقدر تفتحها كاملة للمشاهدة وتنزيل المستندات بس، من غير تعديل.'
+  :r==='مالية'?'شغلك: حجوزات الإدارة المالية بس (الفرع الرئيسي ومنفذ أرمنت الرئيسي والمراكز التكنولوجية)، وتسجيل حضور المنتفعين. وملفات الأسر تقدر تفتحها كاملة للمشاهدة وتنزيل المستندات بس، من غير تعديل.'
   :'شغلك: ملفات أسر وحدتك وحجوزات تحديث الملف (وحدات طب الأسرة والمراكز التكنولوجية والفرع الرئيسي)، والموافقة على الملف أو التحديث مرة واحدة بعد التحقق من ضهر البطاقة.';
  $('tabFiles').classList.toggle('hidden',!canSeeFiles());
  $('tabFacilities').classList.toggle('hidden',!isAdmin());
@@ -1269,7 +1275,9 @@ async function openFile(id){
     ${m.separated?'':`<button class="btn small amber" onclick="separateMember('${m.id}')">فصل فرد</button>`}
     <button class="btn small red" onclick="deleteMember('${m.id}')">حذف</button>
    </div>`:''}</div>`).join('')||'<p>مفيش أفراد.</p>';
-  $('fileDocs').innerHTML=docsRows.map(d=>`<figure><img src="${d.image_data}" onclick="openLB(this.src)"><figcaption>${esc(d.label)}<br><small>${esc(d.uploaded_by||'')}</small></figcaption></figure>`).join('')||'<p>مفيش مستندات.</p>';
+  $('fileDocs').innerHTML=docsRows.map((d,i)=>`<figure><img src="${d.image_data}" onclick="openLB(this.src)"><figcaption>${esc(d.label)}<br><small>${esc(d.uploaded_by||'')}</small></figcaption>${canDownloadDocs(curFile)?`<button type="button" class="docDl" onclick="downloadDoc(${i})">⬇️ تنزيل المستند</button>`:''}</figure>`).join('')||'<p>مفيش مستندات.</p>';
+  $('downloadAllDocsBtn').disabled=!docsRows.length||!canDownloadDocs(curFile);
+  $('docsPermNote').textContent=(isCS()||isFinance())?'صلاحيتك في الملف ده: مشاهدة وتنزيل المستندات بس، من غير تعديل أو موافقة أو حذف. دوس «تنزيل المستند» تحت أي مستند، أو «تنزيل كل المستندات» فوق.':'تقدر تنزّل أي مستند من الزرار اللي تحته، أو كل المستندات مرة واحدة من الزرار اللي فوق.';
   $('sdType').innerHTML=Object.keys(DOC_LABELS).map(k=>`<option value="${k}">${esc(DOC_LABELS[k])}</option>`).join('');
   $('reviewNote').value=curFile.staff_note||'';
   $('staffAddDocWrap').classList.toggle('hidden',!canEditFile(curFile));
@@ -1365,6 +1373,37 @@ async function review(status){
   msg('✅ اتسجل القرار: '+status,'ok');openFile(curFile.id);
  }catch(e){msg(friendly(e),'err')}
 }
+/* ===== تنزيل المستندات (كل الموظفين، وخدمة العملاء والمالية مشاهدة وتنزيل بس) ===== */
+function docExt(data){const m=String(data||'').match(/^data:image\/([a-zA-Z0-9.+-]+);/);let e=m?m[1].toLowerCase():'jpg';if(e==='jpeg')e='jpg';if(e==='svg+xml')e='svg';return e}
+function docFileName(d,i){const base=String((d&&d.label)||'مستند').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||'مستند';return String(i+1).padStart(2,'0')+' - '+base+'.'+docExt(d&&d.image_data)}
+function triggerDownload(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function dataUriToBytes(data){const str=String(data||'');const comma=str.indexOf(',');const head=comma>=0?str.slice(0,comma):'';const body=comma>=0?str.slice(comma+1):str;
+ if(/;base64/i.test(head)){const bin=atob(body.replace(/\s/g,''));const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return bytes}
+ return new TextEncoder().encode(decodeURIComponent(body))}
+function downloadDoc(i){if(!canDownloadDocs(curFile))return msg('تنزيل المستندات مش متاح للحساب ده.','err');
+ const d=curDocs[i];if(!d||!d.image_data)return msg('المستند ده مش موجود.','err');
+ try{const mime=(String(d.image_data).match(/^data:([^;,]+)/)||[])[1]||'image/jpeg';
+  triggerDownload(new Blob([dataUriToBytes(d.image_data)],{type:mime}),docFileName(d,i));
+  msg('⬇️ بدأ تنزيل المستند.','ok')}catch(e){msg('معرفناش ننزّل المستند، جرّب تاني.','err')}}
+const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0}return t})();
+function crc32(bytes){let c=0xFFFFFFFF;for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function makeZip(files){/* ZIP من غير ضغط (store) عشان تنزيل الكل يبقى ملف واحد */
+ const enc=new TextEncoder(),chunks=[],central=[];let offset=0;
+ const u16=v=>[v&255,(v>>8)&255],u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];
+ files.forEach(f=>{const name=enc.encode(f.name),crc=crc32(f.bytes),size=f.bytes.length;
+  const local=new Uint8Array([0x50,0x4B,0x03,0x04,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(size),...u32(size),...u16(name.length),...u16(0)]);
+  chunks.push(local,name,f.bytes);
+  central.push(new Uint8Array([0x50,0x4B,0x01,0x02,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(size),...u32(size),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset)]),name);
+  offset+=local.length+name.length+size});
+ const centralSize=central.reduce((a,c)=>a+c.length,0);
+ const end=new Uint8Array([0x50,0x4B,0x05,0x06,...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(centralSize),...u32(offset),...u16(0)]);
+ return new Blob([...chunks,...central,end],{type:'application/zip'})}
+function downloadAllDocs(){if(!canDownloadDocs(curFile))return msg('تنزيل المستندات مش متاح للحساب ده.','err');
+ const docs=(curDocs||[]).filter(d=>d&&d.image_data);if(!docs.length)return msg('مفيش مستندات في الملف ده.','err');
+ try{const files=docs.map((d,i)=>({name:docFileName(d,i),bytes:dataUriToBytes(d.image_data)}));
+  const head=String((curFile&&curFile.head_name)||'الأسرة').replace(/[\\/:*?"<>|]+/g,' ').trim();
+  triggerDownload(makeZip(files),'مستندات ملف أسرة '+head+'.zip');
+  msg('⬇️ بدأ تنزيل كل المستندات ('+docs.length+') في ملف مضغوط واحد.','ok')}catch(e){msg('معرفناش ننزّل كل المستندات، جرّب تنزّل كل مستند لوحده.','err')}}
 async function staffAddDoc(){
  if(!canEditFile(curFile))return msg('إضافة المستندات لموظف التسجيل والإصدار بتاع وحدة الأسرة بس. موظف خدمة العملاء والمالية يشوفوا الملف بس.','err');
  if(!$('sdFile').files[0])return msg('اختار صورة المستند','err');
