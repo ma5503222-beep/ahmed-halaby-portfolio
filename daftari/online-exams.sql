@@ -71,3 +71,8 @@ grant select, insert, update, delete on public.daftari_exam_attempts to anon, au
 create index if not exists idx_daftari_online_exams_teacher on public.daftari_online_exams(teacher_id);
 create index if not exists idx_daftari_exam_questions_exam on public.daftari_exam_questions(exam_id, sort);
 create index if not exists idx_daftari_exam_attempts_exam on public.daftari_exam_attempts(exam_id);
+
+-- منع الحل مرتين لنفس الطالب المسجل في نفس الامتحان (حماية على مستوى قاعدة البيانات)
+create unique index if not exists uniq_daftari_exam_attempt_student
+  on public.daftari_exam_attempts(exam_id, student_id)
+  where student_id is not null;

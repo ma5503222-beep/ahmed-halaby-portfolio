@@ -2897,33 +2897,50 @@
       .sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')); });
   }
   function oeTotalMarks(questions) {
-    return questions.reduce(function (s, q) { return s + (parseFloat(q.marks) || 0); }, 0);
+    var total = questions.reduce(function (s, q) { return s + (parseFloat(q.marks) || 0); }, 0);
+    return Math.round(total * 100) / 100;
   }
   function oeLink(id) { return location.origin + location.pathname + '?exam=' + encodeURIComponent(id); }
-  /* تطبيع عربي لتصحيح «أكمل»: همزات، ة/ه، ى/ي، تشكيل، أرقام عربية */
+  /* تطبيع عربي لتصحيح «أكمل»: همزات، ة/ه، ى/ي، تشكيل، أرقام عربية وفارسية،
+     علامات ترقيم، وفواصل عشرية/آلاف — عشان اختلاف الكتابة ما يظلمش الطالب */
   function oeNormalize(s) {
-    return String(s == null ? '' : s)
+    var out = String(s == null ? '' : s)
       .replace(/[ً-ٰٟـ]/g, '')
-      .replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
-      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/[إأآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '')
       .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+      .replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
+      .replace(/٫/g, '.').replace(/٬/g, '').replace(/٪/g, '%')
+      .replace(/(\d),(?=\d{3}(\D|$))/g, '$1')
+      .replace(/(\d)\.(\d)/g, '$1\u0001$2')
+      .replace(/[.,،؛;:!?؟"'«»()\[\]{}]/g, ' ')
+      .replace(/\u0001/g, '.')
       .replace(/\s+/g, ' ').trim().toLowerCase();
+    /* إجابة رقمية صِرفة: 1.50 = 1.5 و ٠٥٠ = 50 و +5 = 5 */
+    var num = out.match(/^\+?(-?\d+(?:\.\d+)?)(%)?$/);
+    if (num) out = String(parseFloat(num[1])) + (num[2] || '');
+    return out;
   }
   function oeGradeQuestion(q, value) {
     var marks = parseFloat(q.marks) || 0;
     if (q.type === 'essay') return null; /* المقالي يصحّحه المعلم يدويًا */
     if (q.type === 'mcq' || q.type === 'tf') {
-      return (value != null && String(value) === String(q.correct)) ? marks : 0;
+      return (value != null && String(value).trim() !== '' &&
+        String(value).trim() === String(q.correct == null ? '' : q.correct).trim()) ? marks : 0;
     }
     if (q.type === 'fill') {
       var alts = String(q.correct || '').split('|').map(oeNormalize).filter(Boolean);
-      return alts.indexOf(oeNormalize(value)) !== -1 ? marks : 0;
+      var ans = oeNormalize(value);
+      return (ans && alts.indexOf(ans) !== -1) ? marks : 0;
     }
     if (q.type === 'match') {
       var pairs = (q.options && q.options.pairs) || [];
       if (!pairs.length) return 0;
       var right = 0;
-      pairs.forEach(function (p) { if (value && oeNormalize(value[p.l]) === oeNormalize(p.r)) right++; });
+      pairs.forEach(function (p) {
+        var want = oeNormalize(p.r);
+        if (value && want && oeNormalize(value[p.l]) === want) right++;
+      });
       return Math.round(marks * right / pairs.length * 100) / 100;
     }
     return 0;
@@ -3069,7 +3086,8 @@
         var type = box.querySelector('.oe-q-type').value;
         var q = oeBlankQuestion(type);
         q.text = box.querySelector('.oe-q-text').value;
-        q.marks = parseFloat(box.querySelector('.oe-q-marks').value) || 1;
+        var marksVal = box.querySelector('.oe-q-marks').value;
+        q.marks = marksVal === '' ? '' : parseFloat(marksVal);
         if (type === 'mcq') {
           q.options = Array.prototype.map.call(box.querySelectorAll('.oe-opt'), function (x) { return x.value; });
           var sel = box.querySelector('.oe-opt-correct:checked');
@@ -3098,12 +3116,28 @@
       if (q.type === 'mcq') {
         var opts = q.options.map(function (o) { return o.trim(); }).filter(Boolean);
         if (opts.length < 2) return 'سؤال ' + n + ': محتاج اختيارين على الأقل';
+        var normOpts = opts.map(oeNormalize);
+        if (normOpts.some(function (o, oi) { return normOpts.indexOf(o) !== oi; })) {
+          return 'سؤال ' + n + ': فيه اختيار مكرر — كل اختيار لازم يكون مختلف عشان التصحيح يبقى دقيق';
+        }
         if (!q.correct || opts.indexOf(q.correct.trim()) === -1) return 'سؤال ' + n + ': علّم على الإجابة الصحيحة';
       }
-      if (q.type === 'fill' && !q.correct.trim()) return 'سؤال ' + n + ': اكتب الإجابة الصحيحة';
+      if (q.type === 'tf' && ['صح', 'غلط'].indexOf(q.correct) === -1) {
+        return 'سؤال ' + n + ': اختر الإجابة الصحيحة (صح أو غلط)';
+      }
+      if (q.type === 'fill' &&
+          !String(q.correct || '').split('|').map(oeNormalize).filter(Boolean).length) {
+        return 'سؤال ' + n + ': اكتب الإجابة الصحيحة';
+      }
       if (q.type === 'match') {
         var pairs = q.pairs.filter(function (p) { return p.l.trim() && p.r.trim(); });
         if (pairs.length < 2) return 'سؤال ' + n + ': محتاج زوجين توصيل كاملين على الأقل';
+        var lefts = pairs.map(function (p) { return oeNormalize(p.l); });
+        var rights = pairs.map(function (p) { return oeNormalize(p.r); });
+        if (lefts.some(function (x, xi) { return lefts.indexOf(x) !== xi; }) ||
+            rights.some(function (x, xi) { return rights.indexOf(x) !== xi; })) {
+          return 'سؤال ' + n + ': فيه عنصر أو توصيلة مكررة — التكرار بيبوّظ دقة تصحيح التوصيل';
+        }
       }
     }
     return '';
@@ -3254,6 +3288,36 @@
       var d = oeCollectDraft();
       var err = oeValidateDraft(d);
       if (err) { el('oe-error').textContent = err; return; }
+      var rows = d.questions.map(function (q, qi) {
+        return {
+          exam_id: d.id, type: q.type, text: q.text.trim(), marks: parseFloat(q.marks), sort: qi,
+          options: q.type === 'mcq' ? q.options.map(function (o) { return o.trim(); }).filter(Boolean)
+            : q.type === 'match' ? { pairs: q.pairs.filter(function (p) { return p.l.trim() && p.r.trim(); })
+                .map(function (p) { return { l: p.l.trim(), r: p.r.trim() }; }) }
+            : null,
+          correct: q.type === 'match' ? null : String(q.correct || '').trim()
+        };
+      });
+      /* حماية الدرجات: تعديل الأسئلة بعد ما طلاب حلّوا بيغيّر معرّفات الأسئلة
+         وبيبوّظ إجاباتهم ودرجاتهم — نمنعه، ونسمح بتعديل العنوان/الحالة بس */
+      var questionsUnchanged = false;
+      if (d.id) {
+        function qSig(q) {
+          var opts = '';
+          if (Array.isArray(q.options)) opts = q.options.join('\u0001');
+          else if (q.options && q.options.pairs) {
+            opts = q.options.pairs.map(function (p) { return p.l + '\u0002' + p.r; }).join('\u0001');
+          }
+          return [q.type, q.text, parseFloat(q.marks), opts, q.correct || ''].join('\u0003');
+        }
+        questionsUnchanged =
+          oeQuestionsOf(d.id).map(qSig).join('\u0004') === rows.map(qSig).join('\u0004');
+        if (!questionsUnchanged && oeAttemptsOf(d.id).length) {
+          el('oe-error').textContent = 'فيه طلاب حلّوا الامتحان ده خلاص، وتعديل الأسئلة أو الدرجات دلوقتي هيبوّظ نتائجهم. ' +
+            'تقدر تعدّل العنوان أو تفتح/تقفل الامتحان، ولو عايز أسئلة مختلفة اعمل امتحان جديد.';
+          return;
+        }
+      }
       sv.disabled = true;
       try {
         var rec = {
@@ -3263,17 +3327,11 @@
         var exam = d.id
           ? await call(function () { return DB.updateOnlineExam(d.id, rec); })
           : await call(function () { return DB.createOnlineExam(rec); });
-        var rows = d.questions.map(function (q, qi) {
-          return {
-            exam_id: exam.id, type: q.type, text: q.text.trim(), marks: parseFloat(q.marks) || 1, sort: qi,
-            options: q.type === 'mcq' ? q.options.map(function (o) { return o.trim(); }).filter(Boolean)
-              : q.type === 'match' ? { pairs: q.pairs.filter(function (p) { return p.l.trim() && p.r.trim(); })
-                  .map(function (p) { return { l: p.l.trim(), r: p.r.trim() }; }) }
-              : null,
-            correct: q.type === 'match' ? null : String(q.correct || '').trim()
-          };
-        });
-        await call(function () { return DB.replaceExamQuestions(exam.id, rows); });
+        rows.forEach(function (r) { r.exam_id = exam.id; });
+        /* لو الأسئلة زي ما هي ما نستبدلهاش — عشان معرّفاتها وإجابات الطلاب تفضل سليمة */
+        if (!questionsUnchanged) {
+          await call(function () { return DB.replaceExamQuestions(exam.id, rows); });
+        }
         ui.oeDraft = oeBlankDraft(); ui.oePreview = false;
         await loadAll(); renderMain();
         showToast('تم حفظ الامتحان ✓ انسخ لينك الطالب وابعهته لمجموعتك');
@@ -3343,12 +3401,16 @@
           alert('درجة السؤال المقالي لازم تكون بين 0 و ' + q.marks); return;
         }
         answers[qid] = answers[qid] || { value: '' };
-        answers[qid].awarded = v;
+        answers[qid].awarded = v === null ? null : Math.round(v * 100) / 100;
       }
       var score = 0, pending = false;
       qs.forEach(function (q) {
-        var aw = answers[q.id] ? answers[q.id].awarded : null;
-        if (aw == null) { if (q.type === 'essay') pending = true; }
+        answers[q.id] = answers[q.id] || { value: '' };
+        /* الأسئلة التلقائية تتصحّح من جديد من إجابة الطالب نفسها —
+           عشان أي درجة قديمة/ناقصة ما تفضلش محسوبة غلط */
+        if (q.type !== 'essay') answers[q.id].awarded = oeGradeQuestion(q, answers[q.id].value);
+        var aw = answers[q.id].awarded;
+        if (aw == null) pending = true;
         else score += parseFloat(aw) || 0;
       });
       try {
@@ -3580,7 +3642,9 @@
       }
       var empty = (q.type === 'match') ? !Object.keys(value).length : !String(value).trim();
       if (empty) unanswered++;
-      answers[q.id] = { value: value, awarded: oeGradeQuestion(q, value) };
+      /* مقالي فاضي = صفر على طول، ما يستناش تصحيح المعلم ويعلّق النتيجة */
+      answers[q.id] = { value: value,
+        awarded: (q.type === 'essay' && empty) ? 0 : oeGradeQuestion(q, value) };
     });
     if (!auto && unanswered && !window.confirm('لسه فيه ' + unanswered + ' سؤال من غير إجابة. تسلّم كده؟')) return;
     oeTake.submitted = true;
@@ -3595,6 +3659,19 @@
     var btn = el('btn-oe-submit');
     if (btn) { btn.disabled = true; btn.textContent = 'جاري التسليم…'; }
     try {
+      /* فحص أخير قبل التسليم: الطالب المسجل ما يحلّش مرتين
+         (تاب تاني، أو رجوع بالخلف، أو تسليم من جهازين) */
+      if (oeTake.studentId) {
+        var existing = await call(function () { return DB.listExamAttempts(oeTake.exam.id); });
+        if (existing.some(function (a) { return a.student_id === oeTake.studentId; })) {
+          app.innerHTML = studentPageShell(
+            '<div class="card stu-card"><div class="stu-ic">✅</div>' +
+            '<h3 class="stu-title">انت حلّيت الامتحان ده قبل كده يا ' + esc(oeTake.studentName) + '</h3>' +
+            '<p class="note">نتيجتك هتلاقيها في كارتك — امسح كود الـQR بتاعك وشوفها هناك 📷</p></div>');
+          window.scrollTo(0, 0);
+          return;
+        }
+      }
       await call(function () {
         return DB.createExamAttempt({
           exam_id: oeTake.exam.id, student_id: oeTake.studentId,
@@ -3610,6 +3687,15 @@
         '<p class="note">بالتوفيق يا ' + esc(oeTake.studentName) + ' 💪</p></div>');
       window.scrollTo(0, 0);
     } catch (err) {
+      if (/duplicate|unique/i.test(err.message || '')) {
+        /* قاعدة البيانات رفضت محاولة مكررة لنفس الطالب */
+        app.innerHTML = studentPageShell(
+          '<div class="card stu-card"><div class="stu-ic">✅</div>' +
+          '<h3 class="stu-title">انت حلّيت الامتحان ده قبل كده يا ' + esc(oeTake.studentName) + '</h3>' +
+          '<p class="note">نتيجتك هتلاقيها في كارتك — امسح كود الـQR بتاعك وشوفها هناك 📷</p></div>');
+        window.scrollTo(0, 0);
+        return;
+      }
       oeTake.submitted = false;
       if (btn) { btn.disabled = false; btn.textContent = 'تسليم الامتحان ✅'; }
       var er = el('oe-submit-error');
