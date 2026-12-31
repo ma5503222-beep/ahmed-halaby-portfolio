@@ -2961,7 +2961,7 @@
     var d = ui.oeDraft;
     var h = '<div class="card"><h3>' + (d.id ? '✏️ تعديل امتحان إلكتروني' : '🧪 امتحان إلكتروني جديد') + '</h3>' +
       '<p class="note">اعمل الامتحان هنا، واختار نوع كل سؤال براحتك: اختر من متعدد، صح وغلط، أكمل، مقالي، أو توصيل. ' +
-      'الطالب بيحل من لينك تبعتهوله، والتصحيح تلقائي ما عدا المقالي بتصحّحه انت.</p>' +
+      'الطالب بيحل من لينك تبعتهوله، والتصحيح تلقائي ما عدا المقالي بتصحّحه انت. الطالب مش بيشوف نتيجته وقت التسليم، النتيجة بتظهرله في كارته لما يمسح كود الـQR.</p>' +
       '<div class="form-grid">' +
       '<div class="field"><label>عنوان الامتحان *</label><input id="oe-title" value="' + esc(d.title) + '" placeholder="مثال: امتحان الوحدة الأولى"></div>' +
       '<div class="field"><label>المجموعة</label><select id="oe-group"><option value="">— بدون مجموعة (أي طالب باللينك) —</option>' +
@@ -3530,8 +3530,7 @@
           if (done.length) {
             app.innerHTML = studentPageShell(head + '<div class="card stu-card"><div class="stu-ic">✅</div>' +
               '<h3 class="stu-title">انت حلّيت الامتحان ده قبل كده يا ' + esc(name) + '</h3>' +
-              '<p class="note">درجتك: <b>' + done[0].score + ' / ' + done[0].total + '</b>' +
-              (done[0].status === 'pending_essay' ? ' — ولسه فيه سؤال مقالي مستني تصحيح مدرسك.' : '') + '</p></div>');
+              '<p class="note">نتيجتك هتلاقيها في كارتك — امسح كود الـQR بتاعك وشوفها هناك 📷</p></div>');
             return;
           }
         } catch (err) { /* لو الفحص فشل نكمل الحل عادي */ }
@@ -3603,14 +3602,12 @@
           score: score, total: total, status: pending ? 'pending_essay' : 'graded'
         });
       });
-      var pct = total > 0 ? Math.round(score / total * 100) : 0;
       app.innerHTML = studentPageShell(
-        '<div class="card stu-card"><div class="stu-ic">🎉</div>' +
-        '<h3 class="stu-title">تم تسليم الامتحان يا ' + esc(oeTake.studentName) + '</h3>' +
+        '<div class="card stu-card"><div class="stu-ic">✅</div>' +
+        '<h3 class="stu-title">تم تسليم الامتحان بنجاح ✅</h3>' +
         '<p class="note">' + esc(oeTake.exam.title) + '</p>' +
-        '<div class="stat" style="margin:14px auto;max-width:240px"><b>' + score + ' / ' + total + '</b><span>درجتك (' + pct + '٪)</span></div>' +
-        (pending ? '<p class="note">فيه سؤال مقالي لسه مدرسك هيصحّحه، ودرجتك النهائية ممكن تزيد بعد تصحيحه.</p>' : '') +
-        '<p class="note">نتيجتك وصلت لمدرسك خلاص. بالتوفيق 💪</p></div>');
+        '<p class="note">نتيجتك هتظهر في كارتك — امسح كود الـQR بتاعك وشوف نتيجتك هناك 📷</p>' +
+        '<p class="note">بالتوفيق يا ' + esc(oeTake.studentName) + ' 💪</p></div>');
       window.scrollTo(0, 0);
     } catch (err) {
       oeTake.submitted = false;
@@ -3644,7 +3641,7 @@
     var y = parseInt(parts[0], 10), mo = parseInt(parts[1], 10);
     var monthStart = m + '-01';
     var nextStart = mo === 12 ? (y + 1) + '-01-01' : y + '-' + ('0' + (mo + 1)).slice(-2) + '-01';
-    var out = { student: null, group: null, teacherName: '', teacherPhoto: '', results: [], att: { present: 0, absent: 0, late: 0 }, paid: null, openExams: [] };
+    var out = { student: null, group: null, teacherName: '', teacherPhoto: '', results: [], att: { present: 0, absent: 0, late: 0 }, paid: null, openExams: [], oeResults: [] };
     if (useSupabase) {
       var rs = await sb.from('daftari_students').select('id,name,group_id,teacher_id').eq('id', sid).maybeSingle();
       if (rs.error || !rs.data) return null;
@@ -3671,6 +3668,10 @@
       if (rs.data.group_id) jobs.push(sb.from('daftari_online_exams').select('id,title,duration_min')
         .eq('group_id', rs.data.group_id).eq('is_open', true)
         .then(function (r) { out.openExams = r.data || []; }, function () { out.openExams = []; }));
+      var oeAtts = [];
+      jobs.push(sb.from('daftari_exam_attempts').select('exam_id,score,total,status,created_at')
+        .eq('student_id', sid).order('created_at', { ascending: false })
+        .then(function (r) { oeAtts = r.data || []; }, function () { oeAtts = []; }));
       await Promise.all(jobs);
       if (grades.length) {
         var ids = grades.map(function (g) { return g.exam_id; });
@@ -3680,6 +3681,15 @@
         out.results = grades.filter(function (g) { return byId[g.exam_id]; }).map(function (g) {
           var e = byId[g.exam_id];
           return { title: e.title, date: e.exam_date, mark: g.mark, total: e.total_mark };
+        });
+      }
+      if (oeAtts.length) {
+        var oeIds = oeAtts.map(function (a) { return a.exam_id; });
+        var roe = await sb.from('daftari_online_exams').select('id,title').in('id', oeIds);
+        var oeById = {};
+        (roe.data || []).forEach(function (e) { oeById[e.id] = e; });
+        out.oeResults = oeAtts.filter(function (a) { return oeById[a.exam_id]; }).map(function (a) {
+          return { title: oeById[a.exam_id].title, date: a.created_at, score: a.score, total: a.total, status: a.status };
         });
       }
     } else {
@@ -3701,6 +3711,11 @@
       });
       d.payments.forEach(function (p) { if (p.student_id === sid && p.month === m) out.paid = !!p.paid; });
       out.openExams = (d.onlineExams || []).filter(function (e) { return e.group_id === st.group_id && e.is_open; });
+      var oeExById = {};
+      (d.onlineExams || []).forEach(function (e) { oeExById[e.id] = e; });
+      out.oeResults = (d.examAttempts || []).filter(function (a) { return a.student_id === sid && oeExById[a.exam_id]; })
+        .map(function (a) { return { title: oeExById[a.exam_id].title, date: a.created_at, score: a.score, total: a.total, status: a.status }; })
+        .sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
     }
     out.results.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
     return out;
@@ -3732,6 +3747,21 @@
         '<div class="s">' + (r.date ? fmtDate(r.date) : '') + '</div></div>' +
         '<div class="stu-mark"><b>' + mark + ' / ' + total + '</b>' +
         '<span class="badge ' + (pct >= 50 ? 'paid' : 'unpaid') + '">' + pct + '٪</span></div></div>';
+    });
+    h += '</div>';
+    h += '<div class="card"><h3>🧪 نتائج الامتحانات الإلكترونية</h3>';
+    if (!d.oeResults || !d.oeResults.length) h += '<div class="empty">لسه مفيش نتائج امتحانات إلكترونية — أول ما تحل امتحان نتيجته هتظهر هنا في كارتك.</div>';
+    (d.oeResults || []).forEach(function (r) {
+      var pendingEssay = r.status === 'pending_essay';
+      var tot = parseFloat(r.total) || 0, sc = parseFloat(r.score) || 0;
+      var pc = tot > 0 ? Math.round(sc / tot * 100) : 0;
+      h += '<div class="list-item"><div><div class="t">' + esc(r.title) + '</div>' +
+        '<div class="s">' + (r.date ? fmtDate(String(r.date).slice(0, 10)) : '') + '</div></div>' +
+        (pendingEssay
+          ? '<span class="badge unpaid">قيد التصحيح ⏳</span>'
+          : '<div class="stu-mark"><b>' + sc + ' / ' + tot + '</b>' +
+            '<span class="badge ' + (pc >= 50 ? 'paid' : 'unpaid') + '">' + pc + '٪</span></div>') +
+        '</div>';
     });
     h += '</div>';
     if (d.openExams && d.openExams.length) {
