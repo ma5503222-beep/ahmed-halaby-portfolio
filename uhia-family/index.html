@@ -150,6 +150,16 @@ table.reportTable{width:100%;border-collapse:collapse;min-width:760px;font-size:
 table.reportTable th{background:var(--teal);color:#fff;padding:11px 9px;font-weight:900;text-align:center;white-space:nowrap}
 table.reportTable td{padding:10px 9px;border-top:1px solid var(--line);text-align:center;font-weight:700;white-space:nowrap}
 table.reportTable tr:nth-child(even) td{background:#f7fbfb}
+
+/* علامة العين لإظهار/إخفاء كلمة السر */
+.pwWrap{position:relative}
+.pwWrap input{padding-left:54px}
+.pwEye{position:absolute;left:7px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:none;border-radius:11px;background:transparent;color:var(--teal);cursor:pointer;padding:0;transition:.15s}
+.pwEye:hover,.pwEye:focus-visible{background:#e9f4f7;color:var(--navy);outline:2px solid rgba(14,147,165,.35);outline-offset:1px}
+.pwEye svg{width:24px;height:24px;pointer-events:none}
+.pwEye .eyeOff{display:none}
+.pwEye.shown .eyeOn{display:none}
+.pwEye.shown .eyeOff{display:block}
 @media(max-width:700px){.verifyGrid{grid-template-columns:1fr}}
 @media(max-width:560px){.entry{grid-template-columns:1fr}.radioCards{grid-template-columns:1fr}.stepDot{font-size:10.5px}.card{padding:17px}}
 </style></head><body>
@@ -439,7 +449,7 @@ table.reportTable tr:nth-child(even) td{background:#f7fbfb}
   </div>
   <div class="row"><div><label>اسم الموظف</label><input id="nsName"></div>
   <div><label>اسم المستخدم</label><input id="nsUser"></div>
-  <div><label>كلمة السر</label><input id="nsPass"></div>
+  <div><label>كلمة السر</label><input id="nsPass" type="password" autocomplete="new-password"></div>
   <div><label>نوع الشغل (الدور)</label><select id="nsRole"><option value="تحديث ملف">موظف التسجيل والإصدار</option><option value="خدمة عملاء">موظف خدمة عملاء</option><option value="مالية">موظف مالية</option></select></div>
   <div><label>الوحدة / المنشأة التابع لها</label><select id="nsFacility"><option value="">كل المنشآت</option></select></div></div>
   <p class="sub">كل موظف يشوف حجوزات خدمته بس: التسجيل والإصدار حجوزات تحديث الملف، وخدمة العملاء حجوزات خدمة العملاء، والمالية حجوزات الإدارة المالية. ولو اخترت للموظف وحدة أو منشأة، حجوزاته وعداداته هتبقى على منشأته بس. وملف الأسرة كامل مفتوح للكل، بس التعديل والموافقة لموظف التسجيل والإصدار بتاع وحدة الأسرة، وخدمة العملاء والمالية مشاهدة وتنزيل مستندات بس، من غير تعديل أو موافقة أو حذف.</p>
@@ -497,6 +507,33 @@ table.reportTable tr:nth-child(even) td{background:#f7fbfb}
 <div id="lightbox" onclick="this.style.display='none'"><img id="lbImg"></div>
 <footer>Made by MindSketch Agency</footer>
 <script>
+
+/* علامة عين على كل خانة كلمة سر: إظهار/إخفاء */
+(function(){
+ const eyeOn='<svg class="eyeOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+ const eyeOff='<svg class="eyeOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.6 10.6 0 0 1 12 19c-7 0-11-7-11-7a17.6 17.6 0 0 1 4.06-4.94M9.9 4.24A9.5 9.5 0 0 1 12 5c7 0 11 7 11 7a17.7 17.7 0 0 1-2.16 3.19M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+ function addEye(input){
+  if(!input||input.dataset.pwEye)return;
+  input.dataset.pwEye='1';
+  const wrap=document.createElement('div');wrap.className='pwWrap';
+  input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='pwEye';btn.innerHTML=eyeOn+eyeOff;
+  btn.setAttribute('aria-label','إظهار كلمة السر');btn.title='إظهار كلمة السر';btn.setAttribute('aria-pressed','false');
+  btn.addEventListener('click',function(){
+   const show=input.type==='password';
+   input.type=show?'text':'password';
+   btn.classList.toggle('shown',show);
+   btn.setAttribute('aria-pressed',show?'true':'false');
+   const lbl=show?'إخفاء كلمة السر':'إظهار كلمة السر';
+   btn.setAttribute('aria-label',lbl);btn.title=lbl;
+   input.focus();
+  });
+  wrap.appendChild(btn);
+ }
+ function init(){document.querySelectorAll('input[type="password"]').forEach(addEye)}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
 const SB='https://higknojbelfdiahtbywg.supabase.co';
 const KEY='sb_publishable_v7OQ0tLm4Ey_6VJfilQspw_MvqquJ6C';
 const $=id=>document.getElementById(id);
