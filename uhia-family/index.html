@@ -1247,12 +1247,19 @@ async function archiveBookings(rows){
  for(let i=0;i<list.length;i+=8)await Promise.all(list.slice(i,i+8).map(b=>archiveBooking(b)));
 }
 async function fetchArchivedBookings(){
+ /* بنقرأ جدول الأرشيف والأرشيف البديل معًا وبندمجهم، عشان أي حجز اتأرشف
+    قبل تشغيل setup-v5.sql ما يضيعش من التقرير بعد تشغيله */
+ const byId=new Map();
  if(archiveTableOk!==false){
-  try{const rows=await api('uhia_booking_archive?select=*&order=booking_date.desc,booking_time.desc');archiveTableOk=true;return rows}
+  try{const rows=await api('uhia_booking_archive?select=*&order=booking_date.desc,booking_time.desc');archiveTableOk=true;
+   rows.forEach(b=>{if(b&&b.booking_id)byId.set(b.booking_id,b)})}
   catch(e){if(/uhia_booking_archive|schema cache|does not exist|404/i.test(String(e&&e.message||e)))archiveTableOk=false;else throw e}
  }
- const docs=await api('uhia_documents?doc_type=eq.booking_archive&select=image_data');
- return docs.map(d=>{try{return JSON.parse(d.image_data)}catch(e){return null}}).filter(Boolean);
+ try{
+  const docs=await api('uhia_documents?doc_type=eq.booking_archive&select=image_data');
+  docs.forEach(d=>{try{const b=JSON.parse(d.image_data);if(b&&b.booking_id&&!byId.has(b.booking_id))byId.set(b.booking_id,b)}catch(e){}});
+ }catch(e){if(!byId.size)throw e}
+ return [...byId.values()];
 }
 function reportScopeRows(rows){
  return rows.filter(b=>{
