@@ -393,7 +393,7 @@ table.reportTable tr:nth-child(even) td{background:#f7fbfb}
   <div class="staffBarText"><div class="staffBarName">الموظف</div><div class="staffBarRole"></div></div>
   <div class="staffBarHint">بياناتي</div>
  </div>
- <div class="card" style="padding:16px 20px"><h2 id="staffRoleHeader" style="margin:0">الموظف</h2><p class="sub" id="staffRoleSub" style="margin:4px 0 0"></p></div>
+ <div class="card" style="padding:16px 20px"><h2 id="staffRoleHeader" style="margin:0">الموظف</h2></div>
  <div class="counterGrid" id="staffHomeCounters"></div>
  <div class="tabs">
   <button id="tabFiles" class="on" onclick="staffTab('files')">📁 ملفات الأسر</button>
@@ -1498,13 +1498,8 @@ function facilityOptionsHTML(facs,selectedId){
 }
 function applyRoleUI(){
  if(!me)return;
- const r=staffRole();
  renderStaffBars();
  $('staffRoleHeader').textContent='أهلًا '+me.name+' — '+roleLabel()+(me.facility_name?' — '+me.facility_name:'');
- $('staffRoleSub').textContent=r==='مدير'?'حساب المدير: ملفات الأسر وحجوزات تحديث الملف وخدمة العملاء والإدارة المالية والمنشآت وحسابات الموظفين.'
-  :r==='خدمة عملاء'?'شغلك: حجوزات خدمة العملاء بس (المستشفيات والفرع الرئيسي)، وتسجيل حضور المنتفعين. وملفات الأسر تقدر تفتحها كاملة للمشاهدة وتنزيل المستندات بس، من غير تعديل.'
-  :r==='مالية'?'شغلك: حجوزات الإدارة المالية بس (الفرع الرئيسي ومنفذ أرمنت الرئيسي والمراكز التكنولوجية)، وتسجيل حضور المنتفعين. وملفات الأسر تقدر تفتحها كاملة للمشاهدة وتنزيل المستندات بس، من غير تعديل.'
-  :'شغلك: ملفات أسر وحدتك وحجوزات تحديث الملف (وحدات طب الأسرة والمراكز التكنولوجية والفرع الرئيسي)، والموافقة على الملف أو التحديث مرة واحدة بعد التحقق من ضهر البطاقة.';
  $('tabFiles').classList.toggle('hidden',!canSeeFiles());
  $('tabFacilities').classList.toggle('hidden',!isAdmin());
   $('tabReport').classList.toggle('hidden',!(isAdmin()||isReg()));
