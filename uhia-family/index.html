@@ -135,6 +135,21 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
 .origAlert{border:2.5px solid var(--gold);border-right:8px solid #b42318;border-radius:16px;padding:16px 18px;margin:14px 0;background:linear-gradient(180deg,#fff8e8,#fffdf5);color:var(--navy);line-height:2;font-weight:700;box-shadow:0 8px 22px rgba(201,162,75,.18)}
 .origAlert b{color:#b42318;font-size:18px}
 .origAlert .docs{font-weight:900;color:var(--teal)}
+.pwBadge{display:inline-block;padding:5px 12px;border-radius:999px;font-weight:900;font-size:14px;margin-top:6px}
+.pwBadge.ok{background:#e6f6ee;color:var(--ok);border:1.5px solid #bfe6d2}
+.pwBadge.wait{background:#fff4e0;color:var(--amber);border:1.5px solid #f0d9ae}
+.drawerOverlay{position:fixed;inset:0;background:rgba(7,47,63,.55);z-index:60;display:none}
+.drawerOverlay.open{display:block}
+.sidePanel{position:fixed;top:0;right:0;height:100dvh;width:min(400px,92vw);background:#fff;z-index:61;box-shadow:-12px 0 40px rgba(7,47,63,.3);padding:22px 20px 40px;overflow-y:auto;transform:translateX(105%);transition:transform .3s ease}
+.sidePanel.open{transform:none}
+.sidePanel .closeX{position:absolute;top:14px;left:14px;width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:#fff;font-size:18px;font-weight:900;color:var(--navy);cursor:pointer}
+.profileRow{display:flex;justify-content:space-between;gap:12px;padding:11px 4px;border-bottom:1px dashed var(--line);font-weight:800}
+.profileRow span{color:var(--mut)} .profileRow b{color:var(--navy);text-align:left}
+.reportTableWrap{overflow-x:auto;border:1.5px solid var(--line);border-radius:14px;margin-top:12px}
+table.reportTable{width:100%;border-collapse:collapse;min-width:760px;font-size:15px}
+table.reportTable th{background:var(--teal);color:#fff;padding:11px 9px;font-weight:900;text-align:center;white-space:nowrap}
+table.reportTable td{padding:10px 9px;border-top:1px solid var(--line);text-align:center;font-weight:700;white-space:nowrap}
+table.reportTable tr:nth-child(even) td{background:#f7fbfb}
 @media(max-width:700px){.verifyGrid{grid-template-columns:1fr}}
 @media(max-width:560px){.entry{grid-template-columns:1fr}.radioCards{grid-template-columns:1fr}.stepDot{font-size:10.5px}.card{padding:17px}}
 </style></head><body>
@@ -165,6 +180,22 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <label>كلمة السر</label><input id="slPass" type="password" autocomplete="current-password">
   <button class="btn" onclick="staffLogin()">دخول</button>
   <button class="btn alt" onclick="show('viewAuth')">رجوع</button>
+ </div>
+</section>
+
+<section id="viewForcePassword" class="hidden">
+ <div class="card">
+  <h2>🔐 غيّر <span class="gold">كلمة السر الخاصة بيك</span></h2>
+  <p class="sub" id="fpHello"></p>
+  <div class="origAlert" role="alert">⚠️ <b>ده أول دخول ليك بالحساب ده.</b><br>كلمة السر الحالية عملها المدير، ولازم تغيّرها لكلمة سر خاصة بيك قبل ما تدخل السيستم. محدش هيعرف كلمة سرك الجديدة، والمدير هيشوف بس إنك غيّرتها وتاريخ التغيير.</div>
+  <label>كلمة السر الحالية (اللي استلمتها من المدير) <span class="req">*</span></label>
+  <input id="fpCurrent" type="password" autocomplete="current-password">
+  <label>كلمة السر الجديدة (6 حروف على الأقل) <span class="req">*</span></label>
+  <input id="fpNew" type="password" autocomplete="new-password">
+  <label>تأكيد كلمة السر الجديدة <span class="req">*</span></label>
+  <input id="fpConfirm" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')changeMyPassword(true)">
+  <button class="btn gold" onclick="changeMyPassword(true)">✅ حفظ كلمة السر الجديدة والدخول</button>
+  <button class="btn grey" onclick="logout()">تسجيل خروج</button>
  </div>
 </section>
 
@@ -321,11 +352,13 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
 </section>
 
 <section id="viewStaff" class="hidden">
- <div class="card" style="padding:16px 20px"><h2 id="staffRoleHeader" style="margin:0">الموظف</h2><p class="sub" id="staffRoleSub" style="margin:4px 0 0"></p></div>
+ <div class="card" style="padding:16px 20px"><h2 id="staffRoleHeader" style="margin:0">الموظف</h2><p class="sub" id="staffRoleSub" style="margin:4px 0 0"></p>
+  <button class="btn small gold" style="margin-top:12px" onclick="openProfilePanel()">👤 بياناتي وتغيير كلمة السر</button></div>
  <div class="counterGrid" id="staffHomeCounters"></div>
  <div class="tabs">
   <button id="tabFiles" class="on" onclick="staffTab('files')">📁 ملفات الأسر</button>
   <button id="tabBookings" onclick="staffTab('bookings')">📅 حجوزات المنتفعين</button>
+  <button id="tabReport" onclick="staffTab('report')">📊 تقرير الحجوزات الشهري</button>
   <button id="tabFacilities" onclick="staffTab('facilities')">🏥 المنشآت</button>
  </div>
  <div class="card" id="staffFilesCard">
@@ -353,6 +386,17 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <input id="bfSearch" oninput="renderStaffBookings()">
   <div class="filteredCount" id="filteredBookingCount"></div>
   <div id="staffBookingsList" style="margin-top:14px"></div>
+ </div>
+ <div class="card hidden" id="staffReportCard">
+  <h2>📊 تقرير <span class="gold">الحجوزات الشهري</span></h2>
+  <p class="sub" id="reportScopeNote">الحجوزات بتتسجل في أرشيف دائم أول ما المنتفع يحجز، وبتتحدث لما يحضر أو ما يحضرش — فالتقرير موجود حتى بعد ما الحجز يختفي من قائمة الحجوزات اليومية.</p>
+  <div class="row">
+   <div><label>الشهر</label><input type="month" id="reportMonth" onchange="renderReport()"></div>
+   <div id="reportFacilityWrap"><label>المنشأة</label><select id="reportFacility" onchange="renderReport()"><option value="">كل المنشآت</option></select></div>
+  </div>
+  <div class="counterGrid" id="reportCounters"></div>
+  <button class="btn gold" onclick="downloadReportExcel()">⬇️ تنزيل التقرير Excel (.xlsx)</button>
+  <div id="reportList"></div>
  </div>
  <div class="card hidden" id="staffFacilitiesCard">
   <h2>إدارة <span class="gold">المنشآت</span></h2>
@@ -399,6 +443,7 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
   <div><label>نوع الشغل (الدور)</label><select id="nsRole"><option value="تحديث ملف">موظف التسجيل والإصدار</option><option value="خدمة عملاء">موظف خدمة عملاء</option><option value="مالية">موظف مالية</option></select></div>
   <div><label>الوحدة / المنشأة التابع لها</label><select id="nsFacility"><option value="">كل المنشآت</option></select></div></div>
   <p class="sub">كل موظف يشوف حجوزات خدمته بس: التسجيل والإصدار حجوزات تحديث الملف، وخدمة العملاء حجوزات خدمة العملاء، والمالية حجوزات الإدارة المالية. ولو اخترت للموظف وحدة أو منشأة، حجوزاته وعداداته هتبقى على منشأته بس. وملف الأسرة كامل مفتوح للكل، بس التعديل والموافقة لموظف التسجيل والإصدار بتاع وحدة الأسرة، وخدمة العملاء والمالية مشاهدة وتنزيل مستندات بس، من غير تعديل أو موافقة أو حذف.</p>
+  <p class="sub">🔐 كلمة السر اللي هتكتبها هنا مؤقتة: أول ما الموظف يدخل بيها هيتطلب منه يغيّرها لكلمة سر خاصة بيه قبل ما يدخل السيستم، وهتشوف في قائمة الموظفين «تم تغيير كلمة السر» وتاريخ التغيير — من غير ما تعرف كلمة سره الجديدة. ولو غيّرت كلمة سر موظف من «تعديل»، هيتطلب منه يغيّرها تاني أول دخول.</p>
   <button class="btn alt" onclick="createStaff()">➕ إنشاء حساب موظف</button>
  </div>
  <button class="btn grey" onclick="logout()">تسجيل خروج</button>
@@ -434,6 +479,21 @@ footer{text-align:center;padding:24px;color:var(--mut);font-weight:700}
  </div>
 </section>
 </div>
+<div class="drawerOverlay" id="drawerOverlay" onclick="closeProfilePanel()"></div>
+<aside class="sidePanel" id="profilePanel" aria-label="بياناتي">
+ <button class="closeX" onclick="closeProfilePanel()" aria-label="إغلاق">✕</button>
+ <h2>👤 بياناتي</h2>
+ <div id="profileInfo"></div>
+ <h3>🔐 تغيير كلمة السر</h3>
+ <p class="sub">تقدر تغيّر كلمة سرك في أي وقت. المدير هيشوف بس إنك غيّرتها وتاريخ التغيير، مش كلمة السر نفسها.</p>
+ <label>كلمة السر الحالية <span class="req">*</span></label>
+ <input id="cpCurrent" type="password" autocomplete="current-password">
+ <label>كلمة السر الجديدة (6 حروف على الأقل) <span class="req">*</span></label>
+ <input id="cpNew" type="password" autocomplete="new-password">
+ <label>تأكيد كلمة السر الجديدة <span class="req">*</span></label>
+ <input id="cpConfirm" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')changeMyPassword(false)">
+ <button class="btn gold" onclick="changeMyPassword(false)">✅ حفظ كلمة السر الجديدة</button>
+</aside>
 <div id="lightbox" onclick="this.style.display='none'"><img id="lbImg"></div>
 <footer>Made by MindSketch Agency</footer>
 <script>
@@ -443,7 +503,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function msg(t,kind='info'){const m=$('topMsg');m.textContent=t;m.className='msg '+kind;m.style.display=t?'block':'none';if(t)window.scrollTo({top:0,behavior:'smooth'})}
 function stepMsg(t,kind='err'){const m=$('stepMsg');m.textContent=t;m.className='msg '+kind;m.style.display=t?'block':'none';if(t)m.scrollIntoView({behavior:'smooth',block:'center'})}
-function show(id){['viewAuth','viewStaffLogin','viewLookup','viewRegister','viewBooking','viewFamily','viewStaff','viewFile'].forEach(v=>$(v).classList.toggle('hidden',v!==id));window.scrollTo({top:0,behavior:'smooth'})}
+function show(id){['viewAuth','viewStaffLogin','viewForcePassword','viewLookup','viewRegister','viewBooking','viewFamily','viewStaff','viewFile'].forEach(v=>$(v).classList.toggle('hidden',v!==id));window.scrollTo({top:0,behavior:'smooth'})}
 async function api(path,opts={}){
  const r=await fetch(SB+'/rest/v1/'+path,{...opts,headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',Prefer:'return=representation',...(opts.headers||{})}});
  const txt=await r.text();let data=null;try{data=JSON.parse(txt)}catch(e){}
@@ -452,13 +512,84 @@ async function api(path,opts={}){
 }
 function friendly(e){
  const s=String(e.message||e);
- if(/does not exist|relation|schema cache|404/.test(s))return 'السيستم لسه بيجهّز: جداول قاعدة البيانات مش موجودة. المدير لازم يشغّل كود الإعداد (setup.sql، وكود الحجز setup-v2.sql، وكود فصل الموظفين setup-v3.sql، وكود وحدة الموظف setup-v4.sql) مرة واحدة في Supabase وبعدين الموقع يشتغل.';
+ if(/does not exist|relation|schema cache|404/.test(s))return 'السيستم لسه بيجهّز: جداول قاعدة البيانات مش موجودة. المدير لازم يشغّل كود الإعداد (setup.sql، وكود الحجز setup-v2.sql، وكود فصل الموظفين setup-v3.sql، وكود وحدة الموظف setup-v4.sql، وكود كلمة السر والتقرير setup-v5.sql) مرة واحدة في Supabase وبعدين الموقع يشتغل.';
  if(/duplicate|unique/.test(s))return 'الرقم القومي ده متسجل قبل كده. لو سجلت أسرتك قبل كده استخدم «متابعة ملفي» بالرقم القومي ورقم التليفون.';
  return 'حصلت مشكلة: '+s;
 }
 function sha256Hex(ascii){function rr(v,a){return(v>>>a)|(v<<(32-a))}const mp=Math.pow,mw=mp(2,32);let result='';const words=[];const bitLen=ascii.length*8;let hash=sha256Hex.h=sha256Hex.h||[];const k=sha256Hex.k=sha256Hex.k||[];let primeCounter=k.length;const isComposite={};for(let candidate=2;primeCounter<64;candidate++){if(!isComposite[candidate]){for(let i=0;i<313;i+=candidate)isComposite[i]=candidate;hash[primeCounter]=(mp(candidate,.5)*mw)|0;k[primeCounter++]=(mp(candidate,1/3)*mw)|0}}ascii+='\x80';while(ascii.length%64-56)ascii+='\x00';for(let i=0;i<ascii.length;i++){const j=ascii.charCodeAt(i);if(j>>8)return sha256Hex(unescape(encodeURIComponent(arguments[0])));words[i>>2]|=j<<((3-i)%4)*8}words[words.length]=(bitLen/mw)|0;words[words.length]=bitLen;for(let j=0;j<words.length;){const w=words.slice(j,j+=16);const oldHash=hash;hash=hash.slice(0,8);for(let i=0;i<64;i++){const w15=w[i-15],w2=w[i-2];const a=hash[0],e=hash[4];const temp1=hash[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&hash[5])^((~e)&hash[6]))+k[i]+(w[i]=(i<16)?w[i]:(w[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+w[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);const temp2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));hash=[(temp1+temp2)|0].concat(hash);hash[4]=(hash[4]+temp1)|0}for(let i=0;i<8;i++)hash[i]=(hash[i]+oldHash[i])|0}for(let i=0;i<8;i++){for(let j=3;j+1;j--){const b=(hash[i]>>(j*8))&255;result+=((b<16)?0:'')+b.toString(16)}}return result}
 const salt=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
 const hashPw=(p,s)=>sha256Hex(s+':'+p);
+/* حالة كلمة السر: الحساب اللي المدير عمله بيبدأ بكلمة سر مؤقتة (salt بيبدأ بـ init_)،
+   وأول ما الموظف يغيّرها بنفسه الـ salt بيبدأ بـ chg_ ووراه تاريخ التغيير.
+   كده الحالة بتتسجل وتظهر عند المدير حتى قبل تشغيل setup-v5.sql،
+   وبعد تشغيله بتتسجل كمان في must_change_password / password_changed_at.
+   كلمة سر الموظف الجديدة نفسها مش بتظهر للمدير أبدًا — الحالة والتاريخ بس. */
+const initialSalt=()=>'init_'+salt();
+const changedSalt=()=>'chg_'+new Date().toISOString()+'_'+salt();
+function pwStatus(s){
+ if(!s)return{changed:false,at:null};
+ if(s.password_changed_at)return{changed:true,at:s.password_changed_at};
+ const m=String(s.salt||'').match(/^chg_(\d{4}-\d{2}-\d{2}T[0-9:.]+Z)_/);
+ if(m)return{changed:true,at:m[1]};
+ return{changed:false,at:null};
+}
+function mustChangePw(s){
+ if(!s||s.is_admin)return false;
+ if(s.must_change_password===true)return true;
+ return !pwStatus(s).changed;
+}
+function pwStatusHTML(s){
+ const st=pwStatus(s);
+ if(st.changed){const d=st.at?new Date(st.at):null;
+  return `<span class="pwBadge ok">✅ تم تغيير كلمة السر${d&&!isNaN(d)?' — '+d.toLocaleDateString('ar-EG')+' '+d.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):''}</span>`}
+ return `<span class="pwBadge wait">⏳ لم يتم التغيير بعد — أول دخول هيطلب منه يغيّرها</span>`;
+}
+async function patchStaffRow(id,body){
+ try{return await api('uhia_staff?id=eq.'+id,{method:'PATCH',body:JSON.stringify(body)})}
+ catch(e){
+  if(!/must_change_password|password_changed_at|schema cache|column/i.test(String(e&&e.message||e)))throw e;
+  const fallback={...body};delete fallback.must_change_password;delete fallback.password_changed_at;
+  return await api('uhia_staff?id=eq.'+id,{method:'PATCH',body:JSON.stringify(fallback)});
+ }
+}
+function showForcePassword(){
+ $('fpHello').textContent='أهلًا '+me.name+' — '+roleLabel()+(me.facility_name?' — '+me.facility_name:'');
+ ['fpCurrent','fpNew','fpConfirm'].forEach(id=>{if($(id))$(id).value=''});
+ show('viewForcePassword');
+}
+async function changeMyPassword(forced){
+ if(!me)return msg('سجّل دخولك الأول','err');
+ const cur=$(forced?'fpCurrent':'cpCurrent').value;
+ const nw=$(forced?'fpNew':'cpNew').value;
+ const cf=$(forced?'fpConfirm':'cpConfirm').value;
+ if(!cur)return msg('اكتب كلمة السر الحالية','err');
+ if(hashPw(cur,me.salt)!==me.password_hash)return msg('كلمة السر الحالية غلط، اتأكد منها وجرّب تاني','err');
+ if(nw.length<6)return msg('كلمة السر الجديدة لازم تكون 6 حروف على الأقل','err');
+ if(nw!==cf)return msg('كلمة السر الجديدة وتأكيدها مش زي بعض، اكتبهم تاني','err');
+ if(nw===cur)return msg('كلمة السر الجديدة لازم تكون مختلفة عن الحالية','err');
+ const ns=changedSalt(),nowIso=new Date().toISOString();
+ try{
+  await patchStaffRow(me.id,{salt:ns,password_hash:hashPw(nw,ns),must_change_password:false,password_changed_at:nowIso});
+  me.salt=ns;me.password_hash=hashPw(nw,ns);me.must_change_password=false;me.password_changed_at=nowIso;
+  localStorage.setItem('uhia_staff',me.id);
+  ['fpCurrent','fpNew','fpConfirm','cpCurrent','cpNew','cpConfirm'].forEach(id=>{if($(id))$(id).value=''});
+  closeProfilePanel();
+  msg('✅ اتغيّرت كلمة السر بنجاح. من دلوقتي دخولك بكلمة السر الجديدة بس، والقديمة مش هتشتغل.','ok');
+  if(forced)loadStaff();else renderProfilePanel();
+ }catch(e){msg(friendly(e),'err')}
+}
+function renderProfilePanel(){
+ if(!me)return;
+ $('profileInfo').innerHTML=
+  `<div class="profileRow"><span>اسم الموظف</span><b>${esc(me.name)}</b></div>
+   <div class="profileRow"><span>اسم المستخدم</span><b dir="ltr">${esc(me.username)}</b></div>
+   <div class="profileRow"><span>الدور</span><b>${esc(roleLabel())}</b></div>
+   <div class="profileRow"><span>الوحدة / المنشأة</span><b>${esc(staffUnitLabel())}</b></div>
+   <div class="profileRow"><span>حالة كلمة السر</span><b>${pwStatus(me).changed?'تم تغييرها بواسطتك':'لسه مؤقتة من المدير'}</b></div>
+   <div style="margin-top:8px">${pwStatusHTML(me)}</div>`;
+}
+function openProfilePanel(){if(!me)return;renderProfilePanel();$('drawerOverlay').classList.add('open');$('profilePanel').classList.add('open')}
+function closeProfilePanel(){const o=$('drawerOverlay'),pn=$('profilePanel');if(o)o.classList.remove('open');if(pn)pn.classList.remove('open')}
 function compress(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,1100/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};img.onerror=rej;img.src=URL.createObjectURL(file)})}
 function openLB(src){$('lbImg').src=src;$('lightbox').style.display='flex'}
 
@@ -1075,10 +1206,175 @@ function isBookingExpired(b,now){
  const dt=bookingDateTime(b);
  return !!dt&&n>=dt.getTime()+BOOKING_EXPIRY_MS;
 }
+/* ===== أرشيف الحجوزات الدائم (للتقرير الشهري) =====
+   الحجز بيختفي من القائمة اليومية بعد 6/12 ساعة، بس نسخته بتفضل في الأرشيف:
+   بتتسجل أول ما المنتفع يحجز وبتتحدث مع كل تغيير حالة (حضر/لم يحضر/ملغي).
+   الأرشيف الأساسي جدول uhia_booking_archive (setup-v5.sql)، ولو لسه ما اتشغّلش
+   بيتحفظ بديلًا في uhia_documents بنوع booking_archive (ومش بيظهر في مستندات الأسرة). */
+let archiveTableOk=null,reportRows=[],reportLoaded=false;
+function archivePayload(b){
+ return{booking_id:b.id,family_id:b.family_id||null,facility_id:b.facility_id||null,
+  facility_name:b.facility_name||'',service:b.service||'',booking_date:b.booking_date,
+  booking_time:b.booking_time||'',status:b.status||'محجوز',reference:b.reference||'',
+  head_name:b.head_name||'',national_id:b.national_id||'',phone:b.phone||'',
+  handled_by:b.handled_by||'',booked_at:b.created_at||null,
+  status_at:b.updated_at||new Date().toISOString(),archived_at:new Date().toISOString()};
+}
+async function archiveBooking(b){
+ if(!b||!b.id)return;
+ const payload=archivePayload(b);
+ if(archiveTableOk!==false){
+  try{
+   await api('uhia_booking_archive?on_conflict=booking_id',{method:'POST',
+    headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(payload)});
+   archiveTableOk=true;return;
+  }catch(e){
+   if(/uhia_booking_archive|schema cache|does not exist|404/i.test(String(e&&e.message||e)))archiveTableOk=false;
+   else return;
+  }
+ }
+ if(!payload.family_id)return;
+ try{
+  const label='أرشيف حجز '+payload.booking_id;
+  const found=await api('uhia_documents?doc_type=eq.booking_archive&label=eq.'+encodeURIComponent(label)+'&select=id');
+  const body={family_id:payload.family_id,doc_type:'booking_archive',label,image_data:JSON.stringify(payload),uploaded_by:'أرشيف الحجوزات'};
+  if(found.length)await api('uhia_documents?id=eq.'+found[0].id,{method:'PATCH',body:JSON.stringify(body)});
+  else await api('uhia_documents',{method:'POST',body:JSON.stringify(body)});
+ }catch(e){/* الأرشيف البديل لو فشل، الحجز نفسه شغال عادي */}
+}
+async function archiveBookings(rows){
+ const list=(rows||[]).filter(b=>b&&b.id);
+ for(let i=0;i<list.length;i+=8)await Promise.all(list.slice(i,i+8).map(b=>archiveBooking(b)));
+}
+async function fetchArchivedBookings(){
+ if(archiveTableOk!==false){
+  try{const rows=await api('uhia_booking_archive?select=*&order=booking_date.desc,booking_time.desc');archiveTableOk=true;return rows}
+  catch(e){if(/uhia_booking_archive|schema cache|does not exist|404/i.test(String(e&&e.message||e)))archiveTableOk=false;else throw e}
+ }
+ const docs=await api('uhia_documents?doc_type=eq.booking_archive&select=image_data');
+ return docs.map(d=>{try{return JSON.parse(d.image_data)}catch(e){return null}}).filter(Boolean);
+}
+function reportScopeRows(rows){
+ return rows.filter(b=>{
+  if(isAdmin())return true;
+  if(!isReg())return false;
+  if(b.service!=='تحديث ملف')return false;
+  const fid=myFacilityId();
+  if(fid&&b.facility_id!==fid)return false;
+  return true;
+ });
+}
+async function loadReport(){
+ if(!(isAdmin()||isReg()))return msg('التقرير الشهري لموظف التسجيل والإصدار والمدير بس.','err');
+ const mEl=$('reportMonth');
+ if(mEl&&!mEl.value){const d=new Date();mEl.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+ $('reportScopeNote').textContent=isAdmin()
+  ?'تقرير كل المنشآت والخدمات من الأرشيف الدائم للحجوزات. الحجوزات بتتسجل في الأرشيف أول ما المنتفع يحجز وبتتحدث لما يحضر أو ما يحضرش، فبتفضل موجودة حتى بعد ما تختفي من القائمة اليومية.'
+  :'تقرير حجوزات تحديث الملف '+(myFacilityId()?'في وحدتك ('+staffUnitLabel()+') بس':'في كل المنشآت')+' من الأرشيف الدائم. الحجوزات بتتسجل أول ما المنتفع يحجز وبتتحدث لما يحضر أو ما يحضرش، فبتفضل موجودة لآخر الشهر حتى بعد ما تختفي من القائمة اليومية.';
+ $('reportFacilityWrap').classList.toggle('hidden',!isAdmin());
+ $('reportList').innerHTML='<p class="sub">جاري تحميل التقرير…</p>';
+ try{
+  const current=await api('uhia_bookings?select=*&order=booking_date.desc,booking_time.desc');
+  await archiveBookings(reportScopeRows(current));
+  const archived=await fetchArchivedBookings();
+  const byId=new Map();
+  archived.forEach(b=>{if(b&&b.booking_id)byId.set(b.booking_id,b)});
+  current.forEach(b=>{byId.set(b.id,archivePayload(b))});
+  reportRows=reportScopeRows([...byId.values()]);
+  reportLoaded=true;
+  if(isAdmin()){
+   const facs=[...new Map(reportRows.filter(b=>b.facility_id).map(b=>[b.facility_id,b.facility_name||'منشأة'])).entries()];
+   const cur=$('reportFacility').value;
+   $('reportFacility').innerHTML='<option value="">كل المنشآت</option>'+facs.map(([id,name])=>`<option value="${id}" ${cur===id?'selected':''}>${esc(name)}</option>`).join('');
+  }
+  renderReport();
+ }catch(e){$('reportList').innerHTML='<p class="sub">'+esc(friendly(e))+'</p>'}
+}
+function reportFilteredRows(){
+ const month=$('reportMonth')?$('reportMonth').value:'';
+ const fac=isAdmin()&&$('reportFacility')?$('reportFacility').value:'';
+ return reportRows
+  .filter(b=>(!month||String(b.booking_date||'').startsWith(month))&&(!fac||b.facility_id===fac))
+  .sort((a,b)=>String(a.booking_date).localeCompare(String(b.booking_date))||String(a.booking_time).localeCompare(String(b.booking_time)));
+}
+const reportStatusLabel=s=>s==='محجوز'?'حجز':(s||'');
+function renderReport(){
+ if(!reportLoaded)return;
+ const rows=reportFilteredRows();
+ const c=st=>rows.filter(b=>b.status===st).length;
+ $('reportCounters').innerHTML=
+  counterCard(rows.length,'إجمالي الحجوزات في الشهر',true)+
+  counterCard(c('حضر'),'✅ حضر')+
+  counterCard(c('لم يحضر'),'لم يحضر')+
+  counterCard(c('محجوز'),'حجز (لسه ما حضرش)')+
+  counterCard(c('ملغي'),'ملغي');
+ $('reportList').innerHTML=rows.length?`<div class="reportTableWrap"><table class="reportTable">
+  <thead><tr><th>#</th><th>الاسم</th><th>رقم التليفون</th><th>الرقم القومي</th><th>الخدمة</th><th>المنشأة</th><th>التاريخ</th><th>الميعاد</th><th>الحالة</th></tr></thead>
+  <tbody>${rows.map((b,i)=>`<tr><td>${i+1}</td><td>${esc(b.head_name||'')}</td><td dir="ltr">${esc(b.phone||'')}</td><td dir="ltr">${esc(b.national_id||'')}</td><td>${esc(b.service||'')}</td><td>${esc(b.facility_name||'')}</td><td>${esc(b.booking_date||'')}</td><td>${esc(b.booking_time||'')}</td><td>${bkBadge(b.status)}</td></tr>`).join('')}</tbody></table></div>`
+  :'<p class="sub">مفيش حجوزات مسجلة في الشهر ده'+(isReg()&&myFacilityId()?' في وحدتك':'')+'.</p>';
+}
+/* ملف Excel حقيقي (.xlsx) بيتعمل في المتصفح: عنوان وملخص وجدول عربي من اليمين لليسار */
+function xlsxCell(ref,val,style){
+ if(typeof val==='number')return `<c r="${ref}"${style!=null?` s="${style}"`:''}><v>${val}</v></c>`;
+ return `<c r="${ref}" t="inlineStr"${style!=null?` s="${style}"`:''}><is><t xml:space="preserve">${esc(val??'')}</t></is></c>`;
+}
+function buildReportXlsx(rows,monthLabel,scopeLabel){
+ const c=st=>rows.filter(b=>b.status===st).length;
+ const cols=['#','الاسم','رقم التليفون','الرقم القومي','الخدمة','المنشأة','التاريخ','الميعاد','الحالة','رقم الحجز'];
+ const letters=['A','B','C','D','E','F','G','H','I','J'];
+ const widths=[6,30,16,18,16,26,14,10,13,20];
+ let sheetRows='';
+ sheetRows+=`<row r="1" ht="30" customHeight="1">${xlsxCell('A1','تقرير حجوزات التأمين الصحي الشامل بالأقصر — '+monthLabel,1)}</row>`;
+ sheetRows+=`<row r="2" ht="24" customHeight="1">${xlsxCell('A2',scopeLabel+' | إجمالي الحجوزات: '+rows.length+' | حضر: '+c('حضر')+' | لم يحضر: '+c('لم يحضر')+' | حجز: '+c('محجوز')+' | ملغي: '+c('ملغي'),2)}</row>`;
+ sheetRows+='<row r="3"></row>';
+ sheetRows+=`<row r="4" ht="26" customHeight="1">${cols.map((h,i)=>xlsxCell(letters[i]+'4',h,3)).join('')}</row>`;
+ rows.forEach((b,i)=>{
+  const r=i+5;
+  const vals=[i+1,b.head_name||'',String(b.phone||''),String(b.national_id||''),b.service||'',b.facility_name||'',b.booking_date||'',b.booking_time||'',reportStatusLabel(b.status),b.reference||''];
+  sheetRows+=`<row r="${r}">${vals.map((v,j)=>xlsxCell(letters[j]+r,v,j===0?5:4)).join('')}</row>`;
+ });
+ const lastRow=rows.length+4;
+ const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A5" sqref="A5"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A4:J${Math.max(lastRow,4)}"/><mergeCells count="2"><mergeCell ref="A1:J1"/><mergeCell ref="A2:J2"/></mergeCells></worksheet>`;
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4"><font><sz val="12"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF072F3F"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FF0A6B7A"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0A6B7A"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD8E5E8"/></left><right style="thin"><color rgb="FFD8E5E8"/></right><top style="thin"><color rgb="FFD8E5E8"/></top><bottom style="thin"><color rgb="FFD8E5E8"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+ const workbook=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr/><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="18000" windowHeight="9000"/></bookViews><sheets><sheet name="تقرير الحجوزات" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+ const contentTypes=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+ const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+ const wbRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+ const enc=new TextEncoder();
+ const zip=makeZip([
+  {name:'[Content_Types].xml',bytes:enc.encode(contentTypes)},
+  {name:'_rels/.rels',bytes:enc.encode(rels)},
+  {name:'xl/workbook.xml',bytes:enc.encode(workbook)},
+  {name:'xl/_rels/workbook.xml.rels',bytes:enc.encode(wbRels)},
+  {name:'xl/styles.xml',bytes:enc.encode(styles)},
+  {name:'xl/worksheets/sheet1.xml',bytes:enc.encode(sheet)}
+ ]);
+ return new Blob([zip],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+async function downloadReportExcel(){
+ if(!(isAdmin()||isReg()))return msg('التقرير الشهري لموظف التسجيل والإصدار والمدير بس.','err');
+ if(!reportLoaded)await loadReport();
+ const rows=reportFilteredRows();
+ const month=$('reportMonth').value||'';
+ const monthLabel=month?new Date(month+'-02T00:00:00').toLocaleDateString('ar-EG',{month:'long',year:'numeric'}):'كل الشهور';
+ const facName=isAdmin()&&$('reportFacility').value?($('reportFacility').options[$('reportFacility').selectedIndex].textContent||'كل المنشآت'):'';
+ const scopeLabel=isAdmin()?('كل المنشآت'+(facName?' — '+facName:'')):('موظف التسجيل والإصدار'+(myFacilityId()?' — '+staffUnitLabel():' — كل المنشآت'));
+ try{
+  triggerDownload(buildReportXlsx(rows,monthLabel,scopeLabel),'تقرير-حجوزات-'+(month||'الكل')+'.xlsx');
+  msg('⬇️ بدأ تنزيل تقرير '+monthLabel+' ('+rows.length+' حجز) في ملف Excel.','ok');
+ }catch(e){msg('معرفناش نعمل ملف الإكسيل، جرّب تاني.','err')}
+}
 async function pruneExpiredBookings(rows){
  const list=Array.isArray(rows)?rows:[],now=Date.now();
  const expired=list.filter(b=>isBookingExpired(b,now));
  const kept=list.filter(b=>!isBookingExpired(b,now));
+ if(expired.length)await archiveBookings(expired);
  const ids=expired.map(b=>b.id).filter(Boolean);
  for(let i=0;i<ids.length;i+=100){
   try{await api('uhia_bookings?id=in.('+ids.slice(i,i+100).join(',')+')',{method:'DELETE'})}catch(e){/* حتى لو الحذف فشل، المنتهي مش بيظهر */}
@@ -1105,6 +1401,7 @@ function applyRoleUI(){
   :'شغلك: ملفات أسر وحدتك وحجوزات تحديث الملف (وحدات طب الأسرة والمراكز التكنولوجية والفرع الرئيسي)، والموافقة على الملف أو التحديث مرة واحدة بعد التحقق من ضهر البطاقة.';
  $('tabFiles').classList.toggle('hidden',!canSeeFiles());
  $('tabFacilities').classList.toggle('hidden',!isAdmin());
+  $('tabReport').classList.toggle('hidden',!(isAdmin()||isReg()));
  const sv=myService();
  if($('bfServiceWrap'))$('bfServiceWrap').classList.toggle('hidden',!!sv);
  if(sv&&$('bfService'))$('bfService').value=sv;
@@ -1124,16 +1421,16 @@ async function staffLogin(){
   const rows=await api('uhia_staff?username=eq.'+encodeURIComponent($('slUser').value.trim())+'&select=*');
   if(!rows.length||hashPw($('slPass').value,rows[0].salt)!==rows[0].password_hash)return msg('اسم المستخدم أو كلمة السر غلط','err');
   if(!rows[0].active)return msg('الحساب ده موقوف، كلّم المدير','err');
-  me=rows[0];localStorage.setItem('uhia_staff',me.id);msg('');loadStaff();
+  me=rows[0];msg('');if(mustChangePw(me)){showForcePassword();return}localStorage.setItem('uhia_staff',me.id);loadStaff();
  }catch(e){msg(friendly(e),'err')}
 }
-function logout(){localStorage.removeItem('uhia_staff');me=null;curStaffTab='files';allBookings=[];allFamilies=[];searchedFamilies=[];fileSearchNid='';fileSearchDone=false;showAllFiles=false;pendingFamilies=0;if($('searchBox'))$('searchBox').value='';myFamily=null;resetWizard();resetBooking();['lkNid','lkPhone','fmName','fmAge'].forEach(id=>{if($(id))$(id).value=''});if($('fdFile'))$('fdFile').value='';show('viewAuth');msg('')}
+function logout(){closeProfilePanel();localStorage.removeItem('uhia_staff');me=null;curStaffTab='files';allBookings=[];allFamilies=[];searchedFamilies=[];fileSearchNid='';fileSearchDone=false;showAllFiles=false;pendingFamilies=0;if($('searchBox'))$('searchBox').value='';myFamily=null;resetWizard();resetBooking();['lkNid','lkPhone','fmName','fmAge'].forEach(id=>{if($(id))$(id).value=''});if($('fdFile'))$('fdFile').value='';show('viewAuth');msg('')}
 async function loadFamily(id){
  try{
   myFamily=(await api('uhia_families?id=eq.'+id+'&select=*'))[0];
   if(!myFamily)return logout();
   const members=await api('uhia_members?family_id=eq.'+id+'&select=*&order=created_at');
-  const docsRows=await api('uhia_documents?family_id=eq.'+id+'&select=*&order=created_at');
+  const docsRows=(await api('uhia_documents?family_id=eq.'+id+'&select=*&order=created_at')).filter(d=>d.doc_type!=='booking_archive');
   $('familyInfo').innerHTML=`<h2>ملف أسرة ${esc(myFamily.head_name)}</h2>
    <p>الحالة: ${stBadge(myFamily.status)}</p>
    <p>الحالة الاجتماعية: ${esc(myFamily.marital_status)}${myFamily.unit_name?' — الوحدة التابع ليها: '+esc(myFamily.unit_name):''} — الرقم القومي: ${esc(myFamily.national_id)} — الموبايل: ${esc(myFamily.phone)}</p>
@@ -1160,6 +1457,7 @@ async function familyAddDoc(){
  }catch(e){msg(friendly(e),'err')}
 }
 async function loadStaff(){
+ if(me&&mustChangePw(me)){showForcePassword();return}
  try{
   applyRoleUI();
   if(canSeeFiles()){
@@ -1174,10 +1472,11 @@ async function loadStaff(){
    renderStaffList();
   }else{allFamilies=[];searchedFamilies=[];$('staffList').innerHTML=''}
   renderStaffHomeCounters();loadBookingCounters();
-  const allowed=canSeeFiles()?['files','bookings',...(isAdmin()?['facilities']:[])]:['bookings'];
+  const allowed=canSeeFiles()?['files','bookings',...((isAdmin()||isReg())?['report']:[]),...(isAdmin()?['facilities']:[])]:['bookings'];
   staffTab(allowed.includes(curStaffTab)?curStaffTab:allowed[0],true);
   if(curStaffTab==='bookings')loadStaffBookings();
   if(curStaffTab==='facilities')loadFacilitiesAdmin();
+   if(curStaffTab==='report')loadReport();
   $('adminCard').classList.toggle('hidden',!isAdmin()||curStaffTab!=='files');
   if(isAdmin())loadStaffAccounts();
   show('viewStaff');
@@ -1257,7 +1556,7 @@ async function openFile(id){
   curFile=(await api('uhia_families?id=eq.'+id+'&select=*'))[0];
   if(isReg()&&me.facility_name&&!unitMatch(curFile))return msg('الملف ده تابع لوحدة «'+(curFile.unit_name||'وحدة تانية')+'»، مش وحدتك ('+me.facility_name+').','err');
   const members=await api('uhia_members?family_id=eq.'+id+'&select=*&order=created_at');
-  const docsRows=await api('uhia_documents?family_id=eq.'+id+'&select=*&order=created_at');
+  const docsRows=(await api('uhia_documents?family_id=eq.'+id+'&select=*&order=created_at')).filter(d=>d.doc_type!=='booking_archive');
   curMembers=members;curDocs=docsRows;
   const approvedBy=String(curFile.reviewed_by||'').replace(/\s*\(تحقق من ضهر البطاقة\)\s*$/,'').trim();
   const approvedDate=curFile.updated_at?new Date(curFile.updated_at).toLocaleDateString('ar-EG'):'';
@@ -1437,13 +1736,14 @@ async function deleteMember(id){
 let staffRowsCache=[],staffFacsCache=[],editingStaffId=null;
 async function loadStaffAccounts(){
  let rows;
- try{rows=await api('uhia_staff?select=id,username,name,is_admin,active,role,facility_id,facility_name&order=created_at')}
- catch(e){try{rows=await api('uhia_staff?select=id,username,name,is_admin,active,role&order=created_at')}
-  catch(e2){rows=await api('uhia_staff?select=id,username,name,is_admin,active&order=created_at')}}
+ try{rows=await api('uhia_staff?select=id,username,name,is_admin,active,role,facility_id,facility_name,salt,must_change_password,password_changed_at&order=created_at')}
+ catch(e){try{rows=await api('uhia_staff?select=id,username,name,is_admin,active,role,facility_id,facility_name,salt&order=created_at')}
+  catch(e2){try{rows=await api('uhia_staff?select=id,username,name,is_admin,active,role,salt&order=created_at')}
+   catch(e3){rows=await api('uhia_staff?select=id,username,name,is_admin,active,salt&order=created_at')}}}
  const facs=await loadFacilities(true);
  staffRowsCache=rows;staffFacsCache=facs||[];
  if($('nsFacility'))$('nsFacility').innerHTML=facilityOptionsHTML(facs,'');
- $('staffAccounts').innerHTML=rows.map(s=>`<div class="member"><b>${esc(s.name)}</b> — ${esc(s.username)} — ${esc(roleLabel(s))} — الوحدة التابع لها: <b>${esc(staffUnitLabel(s))}</b> ${s.active?'':'— <b style="color:#c0392b">موقوف</b>'}
+ $('staffAccounts').innerHTML=rows.map(s=>`<div class="member"><b>${esc(s.name)}</b> — ${esc(s.username)} — ${esc(roleLabel(s))} — الوحدة التابع لها: <b>${esc(staffUnitLabel(s))}</b> ${s.active?'':'— <b style="color:#c0392b">موقوف</b>'}<br>${s.is_admin?'':pwStatusHTML(s)}
  <div style="margin-top:8px"><button class="btn small alt" style="width:auto;display:inline-block" onclick="editStaff('${s.id}')">✏️ تعديل</button></div>
  ${s.is_admin?'':`<div style="margin-top:8px"><label style="display:inline">نوع الشغل:</label>
   <select onchange="updateStaffRole('${s.id}',this.value)" style="width:auto;display:inline-block;padding:8px">
@@ -1472,22 +1772,27 @@ async function createStaff(){
  const facSel=$('nsFacility'),facility_id=facSel&&facSel.value?facSel.value:null;
  const facility_name=facility_id?(facSel.options[facSel.selectedIndex].dataset.name||facSel.options[facSel.selectedIndex].textContent.trim()):'';
  if(!name||!user||pass.length<4)return msg('اكتب اسم الموظف واسم المستخدم وكلمة سر 4 حروف على الأقل','err');
- const s=salt(),base={name,username:user,salt:s,password_hash:hashPw(pass,s)};
+ const s=initialSalt(),base={name,username:user,salt:s,password_hash:hashPw(pass,s),must_change_password:true,password_changed_at:null};
  const clear=()=>{$('nsName').value=$('nsUser').value=$('nsPass').value='';if($('nsFacility'))$('nsFacility').value=''};
  try{
-  try{await api('uhia_staff',{method:'POST',body:JSON.stringify({...base,role,facility_id,facility_name})})}
+  const baseNoPw={...base};delete baseNoPw.must_change_password;delete baseNoPw.password_changed_at;
+ try{await api('uhia_staff',{method:'POST',body:JSON.stringify({...base,role,facility_id,facility_name})})}
   catch(e){
-   if(!/role|facility|schema cache|column/i.test(String(e&&e.message||e)))throw e;
-   try{await api('uhia_staff',{method:'POST',body:JSON.stringify({...base,role})})}
+   if(!/role|facility|must_change|password_changed|schema cache|column/i.test(String(e&&e.message||e)))throw e;
+   try{await api('uhia_staff',{method:'POST',body:JSON.stringify({...baseNoPw,role,facility_id,facility_name})})}
    catch(e2){
-    if(!/role|schema cache|column/i.test(String(e2&&e2.message||e2)))throw e2;
-    await api('uhia_staff',{method:'POST',body:JSON.stringify(base)});
+    if(!/role|facility|schema cache|column/i.test(String(e2&&e2.message||e2)))throw e2;
+    try{await api('uhia_staff',{method:'POST',body:JSON.stringify({...baseNoPw,role})})}
+    catch(e3){
+     if(!/role|schema cache|column/i.test(String(e3&&e3.message||e3)))throw e3;
+     await api('uhia_staff',{method:'POST',body:JSON.stringify(baseNoPw)});
+    }
    }
    clear();
    msg('⚠️ اتعمل الحساب، بس نوع الشغل أو الوحدة التابع لها ما اتحفظوش لأن أكواد setup-v3.sql / setup-v4.sql لسه ما اتشغّلتش. شغّلهم مرة واحدة في Supabase وبعدين عدّل الموظف من القائمة.','err');loadStaffAccounts();return;
   }
   clear();
-  msg('✅ اتعمل حساب '+roleLabelForValue(role)+' — الوحدة التابع لها: '+(facility_name||'كل المنشآت')+'.','ok');loadStaffAccounts();
+  msg('✅ اتعمل حساب '+roleLabelForValue(role)+' — الوحدة التابع لها: '+(facility_name||'كل المنشآت')+'. أول ما الموظف يدخل بكلمة السر المؤقتة هيتطلب منه يغيّرها.','ok');loadStaffAccounts();
  }catch(e){msg(friendly(e),'err')}
 }
 async function toggleStaff(id,active){
@@ -1528,7 +1833,7 @@ async function saveStaffEdit(){
   if(dup&&dup.length)return msg('اسم المستخدم «'+user+'» مستخدم قبل كده لحساب تاني، اختر اسم مستخدم مختلف.','err');
  }catch(e){/* لو التحقق فشل، قيد قاعدة البيانات هيمنع التكرار وقت الحفظ */}
  const base={name,username:user};
- if(pass){const ns=salt();base.salt=ns;base.password_hash=hashPw(pass,ns)}
+ if(pass){const ns=s.is_admin?changedSalt():initialSalt();base.salt=ns;base.password_hash=hashPw(pass,ns);base.must_change_password=!s.is_admin;base.password_changed_at=s.is_admin?new Date().toISOString():null}
  let body={...base},warn='';
  if(!s.is_admin){
   const facSel=$('esFacility'),facility_id=facSel&&facSel.value?facSel.value:null;
@@ -1538,13 +1843,19 @@ async function saveStaffEdit(){
  try{
   try{await api('uhia_staff?id=eq.'+s.id,{method:'PATCH',body:JSON.stringify(body)})}
   catch(e){
-   if(s.is_admin||!/role|facility|schema cache|column/i.test(String(e&&e.message||e)))throw e;
-   await api('uhia_staff?id=eq.'+s.id,{method:'PATCH',body:JSON.stringify({...base,active:body.active})});
-   warn=' بس نوع الشغل أو الوحدة ما اتحفظوش لأن أكواد setup-v3.sql / setup-v4.sql لسه ما اتشغّلتش.';
+   if(!/role|facility|must_change|password_changed|schema cache|column/i.test(String(e&&e.message||e)))throw e;
+   const noPw={...body};delete noPw.must_change_password;delete noPw.password_changed_at;
+   try{await api('uhia_staff?id=eq.'+s.id,{method:'PATCH',body:JSON.stringify(noPw)})}
+   catch(e2){
+    if(s.is_admin||!/role|facility|schema cache|column/i.test(String(e2&&e2.message||e2)))throw e2;
+    const baseNoPw={...base};delete baseNoPw.must_change_password;delete baseNoPw.password_changed_at;
+    await api('uhia_staff?id=eq.'+s.id,{method:'PATCH',body:JSON.stringify({...baseNoPw,active:body.active})});
+    warn=' بس نوع الشغل أو الوحدة ما اتحفظوش لأن أكواد setup-v3.sql / setup-v4.sql لسه ما اتشغّلتش.';
+   }
   }
-  if(me&&me.id===s.id){me.name=name;me.username=user;applyRoleUI()}
+  if(me&&me.id===s.id){me.name=name;me.username=user;if(pass){me.salt=base.salt;me.password_hash=base.password_hash;me.must_change_password=base.must_change_password;me.password_changed_at=base.password_changed_at}applyRoleUI()}
   cancelStaffEdit();
-  msg('✅ اتعدّل حساب «'+name+'» ('+user+')'+(pass?' واتغيّرت كلمة السر':'')+'.'+warn,warn?'err':'ok');
+  msg('✅ اتعدّل حساب «'+name+'» ('+user+')'+(pass?(s.is_admin?' واتغيّرت كلمة السر':' واتغيّرت كلمة السر المؤقتة — أول دخول للموظف هيتطلب منه يغيّرها'):'')+'.'+warn,warn?'err':'ok');
   loadStaffAccounts();
  }catch(e){
   if(/duplicate|unique/i.test(String(e&&e.message||e)))msg('اسم المستخدم «'+user+'» مستخدم قبل كده لحساب تاني، اختر اسم مستخدم مختلف.','err');
@@ -1739,7 +2050,8 @@ async function confirmBooking(){
    booking_date:bk.date,booking_time:bk.time,status:'محجوز',reference:ref,
    head_name:bk.family.head_name,national_id:bk.family.national_id,phone:bk.family.phone
   })}))[0];
-  msg('✅ تم الحجز بنجاح! رقم الحجز: '+row.reference+' — '+row.service+' في '+row.facility_name+' يوم '+row.booking_date+' الساعة '+row.booking_time+'. احتفظ برقم الحجز واعرضه عند الحضور.','ok');
+  await archiveBooking(row);
+   msg('✅ تم الحجز بنجاح! رقم الحجز: '+row.reference+' — '+row.service+' في '+row.facility_name+' يوم '+row.booking_date+' الساعة '+row.booking_time+'. احتفظ برقم الحجز واعرضه عند الحضور.','ok');
   bk.time='';loadBookingSlots();loadMyBookings();
  }catch(e){msg(friendly(e),'err')}finally{$('bkConfirmBtn').disabled=false}
 }
@@ -1765,7 +2077,8 @@ async function loadMyBookings(){
 async function cancelMyBooking(id){
  if(!confirm('متأكد إنك عايز تلغي الحجز ده؟'))return;
  try{
-  await api('uhia_bookings?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'ملغي',updated_at:new Date().toISOString()})});
+const cancelled=(await api('uhia_bookings?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status:'ملغي',updated_at:new Date().toISOString()})}))[0];
+  if(cancelled)await archiveBooking(cancelled);
   msg('✅ اتلغى الحجز.','ok');loadMyBookings();loadBookingSlots();
  }catch(e){msg(friendly(e),'err')}
 }
@@ -1773,12 +2086,14 @@ async function cancelMyBooking(id){
 function staffTab(tab,keep){
  if(tab==='files'&&!canSeeFiles())tab='bookings';
  if(tab==='facilities'&&!isAdmin())tab=canSeeFiles()?'files':'bookings';
+ if(tab==='report'&&!(isAdmin()||isReg()))tab='bookings';
  curStaffTab=tab;applyRoleUI();
- [['files','tabFiles','staffFilesCard'],['bookings','tabBookings','staffBookingsCard'],['facilities','tabFacilities','staffFacilitiesCard']]
+ [['files','tabFiles','staffFilesCard'],['bookings','tabBookings','staffBookingsCard'],['report','tabReport','staffReportCard'],['facilities','tabFacilities','staffFacilitiesCard']]
   .forEach(([t,btn,card])=>{$(btn).classList.toggle('on',t===tab);$(card).classList.toggle('hidden',t!==tab)});
  if($('adminCard'))$('adminCard').classList.toggle('hidden',!(me&&isAdmin()&&tab==='files'));
  if(!keep&&tab==='bookings')loadStaffBookings();
  if(!keep&&tab==='facilities')loadFacilitiesAdmin();
+ if(!keep&&tab==='report')loadReport();
 }
 async function loadStaffBookings(){
  try{
@@ -1810,8 +2125,9 @@ async function staffBookingStatus(id,status){
  if(bkRow&&myService()&&bkRow.service!==myService())return msg('الحجز ده مش من شغلك ('+bkRow.service+')، كل موظف يشتغل على حجوزات خدمته بس.','err');
  if(bkRow&&myFacilityId()&&bkRow.facility_id!==myFacilityId())return msg('الحجز ده مش في الوحدة التابع لها ('+staffUnitLabel()+')، كل موظف يشتغل على حجوزات منشأته بس.','err');
  try{
-  await api('uhia_bookings?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status,handled_by:me.name,updated_at:new Date().toISOString()})});
-  msg('✅ اتسجلت حالة الحجز: '+status,'ok');loadStaffBookings();
+const updated=(await api('uhia_bookings?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status,handled_by:me.name,updated_at:new Date().toISOString()})}))[0];
+  if(updated)await archiveBooking(updated);
+  msg('✅ اتسجلت حالة الحجز: '+status+' واتسجلت في أرشيف التقرير الشهري.','ok');loadStaffBookings();
  }catch(e){msg(friendly(e),'err')}
 }
 function facCategoryChanged(){
@@ -1885,6 +2201,6 @@ async function toggleFacility(id,active){
 renderHeadSlots();genderChanged();gotoStep(1);
 (async()=>{
  const sid=localStorage.getItem('uhia_staff');
- if(sid){try{const rows=await api('uhia_staff?id=eq.'+sid+'&select=*');if(rows.length&&rows[0].active){me=rows[0];return loadStaff()}}catch(e){}}
+ if(sid){try{const rows=await api('uhia_staff?id=eq.'+sid+'&select=*');if(rows.length&&rows[0].active){me=rows[0];if(mustChangePw(me))return showForcePassword();return loadStaff()}}catch(e){}}
 })();
 </script></body></html>
