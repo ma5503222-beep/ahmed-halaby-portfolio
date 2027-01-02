@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="36">
+<meta name="app-version" content="37">
 <title>حجز خدمات التأمين الصحي الشامل بالأقصر</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -490,12 +490,6 @@ table.reportTable tr:nth-child(even) td{background:#f7fbfb}
 </section>
 
 <section id="viewFile" class="hidden">
- <div class="staffTopbar">
-  <button type="button" class="menuBtn" onclick="openProfilePanel()" aria-label="فتح قائمة بيانات الموظف" aria-haspopup="true"><span></span><span></span><span></span></button>
-  <button type="button" class="staffAvatar staffAvatarInitial" onclick="openProfilePanel()" aria-label="فتح بيانات الموظف">👤</button>
-  <div class="staffBarText"><div class="staffBarName">الموظف</div><div class="staffBarRole"></div></div>
-  <div class="staffBarHint">بياناتي</div>
- </div>
  <button class="btn alt" onclick="show('viewStaff');loadStaff()">⬅ رجوع للقائمة</button>
  <div class="card" id="fileInfo" style="margin-top:14px"></div>
  <div class="card"><h2>الأفراد</h2><div id="fileMembers"></div></div>
@@ -590,7 +584,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function msg(t,kind='info'){const m=$('topMsg');m.textContent=t;m.className='msg '+kind;m.style.display=t?'block':'none';if(t)window.scrollTo({top:0,behavior:'smooth'})}
 function stepMsg(t,kind='err'){const m=$('stepMsg');m.textContent=t;m.className='msg '+kind;m.style.display=t?'block':'none';if(t)m.scrollIntoView({behavior:'smooth',block:'center'})}
-function show(id){['viewAuth','viewStaffLogin','viewForcePassword','viewLookup','viewRegister','viewBooking','viewFamily','viewStaff','viewFile'].forEach(v=>$(v).classList.toggle('hidden',v!==id));window.scrollTo({top:0,behavior:'smooth'})}
+function show(id){if(id!=='viewStaff')closeProfilePanel();['viewAuth','viewStaffLogin','viewForcePassword','viewLookup','viewRegister','viewBooking','viewFamily','viewStaff','viewFile'].forEach(v=>$(v).classList.toggle('hidden',v!==id));window.scrollTo({top:0,behavior:'smooth'})}
 async function api(path,opts={}){
  const r=await fetch(SB+'/rest/v1/'+path,{...opts,headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',Prefer:'return=representation',...(opts.headers||{})}});
  const txt=await r.text();let data=null;try{data=JSON.parse(txt)}catch(e){}
@@ -686,7 +680,7 @@ function renderProfilePanel(){
    <div class="profileRow"><span>حالة كلمة السر</span><b>${pwStatus(me).changed?'تم تغييرها بواسطتك':'لسه ما اتغيّرتش'}</b></div>
    <div style="margin-top:8px">${pwStatusHTML(me)}</div>`;
 }
-function openProfilePanel(){if(!me)return;renderProfilePanel();$('drawerOverlay').classList.add('open');$('profilePanel').classList.add('open')}
+function openProfilePanel(){if(!me||$('viewStaff').classList.contains('hidden'))return;renderProfilePanel();$('drawerOverlay').classList.add('open');$('profilePanel').classList.add('open')}
 function closeProfilePanel(){const o=$('drawerOverlay'),pn=$('profilePanel');if(o)o.classList.remove('open');if(pn)pn.classList.remove('open')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProfilePanel()});
 function compress(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,1100/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};img.onerror=rej;img.src=URL.createObjectURL(file)})}
