@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="37">
+<meta name="app-version" content="38">
 <title>حجز خدمات التأمين الصحي الشامل بالأقصر</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -212,8 +212,8 @@ table.reportTable tr:nth-child(even) td{background:#f7fbfb}
 <section id="viewStaffLogin" class="hidden">
  <div class="card">
   <h2>دخول <span class="gold">الموظفين</span></h2>
-  <label>اسم المستخدم</label><input id="slUser" autocomplete="username">
-  <label>كلمة السر</label><input id="slPass" type="password" autocomplete="current-password">
+  <label>اسم المستخدم</label><input id="slUser" autocomplete="username" onkeydown="if(event.key==='Enter'){event.preventDefault();staffLogin()}">
+  <label>كلمة السر</label><input id="slPass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();staffLogin()}">
   <button class="btn" onclick="staffLogin()">دخول</button>
   <button class="btn alt" onclick="show('viewAuth')">رجوع</button>
  </div>
@@ -225,9 +225,9 @@ table.reportTable tr:nth-child(even) td{background:#f7fbfb}
   <p class="sub" id="fpHello"></p>
   <div class="origAlert" role="alert">⚠️ <b>ده أول دخول ليك بالحساب ده.</b><br>لازم تغيّر كلمة السر لكلمة سر خاصة بيك قبل ما تدخل السيستم، ومحدش هيعرف كلمة سرك الجديدة.</div>
   <label>كلمة السر الحالية <span class="req">*</span></label>
-  <input id="fpCurrent" type="password" autocomplete="current-password">
+  <input id="fpCurrent" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();changeMyPassword(true)}">
   <label>كلمة السر الجديدة (6 حروف على الأقل) <span class="req">*</span></label>
-  <input id="fpNew" type="password" autocomplete="new-password">
+  <input id="fpNew" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();changeMyPassword(true)}">
   <label>تأكيد كلمة السر الجديدة <span class="req">*</span></label>
   <input id="fpConfirm" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')changeMyPassword(true)">
   <button class="btn gold" onclick="changeMyPassword(true)">✅ حفظ كلمة السر الجديدة والدخول</button>
@@ -239,8 +239,8 @@ table.reportTable tr:nth-child(even) td{background:#f7fbfb}
  <div class="card">
   <h2>متابعة <span class="gold">ملفي</span></h2>
   <p class="sub">اكتب الرقم القومي لرب الأسرة ورقم التليفون اللي سجلت بيه عشان تشوف حالة ملفك وتضيف تحديثات.</p>
-  <label>الرقم القومي (14 رقم)</label><input id="lkNid" inputmode="numeric" maxlength="14">
-  <label>رقم التليفون</label><input id="lkPhone" inputmode="tel" placeholder="01xxxxxxxxx">
+  <label>الرقم القومي (14 رقم)</label><input id="lkNid" inputmode="numeric" maxlength="14" onkeydown="if(event.key==='Enter'){event.preventDefault();familyLookup()}">
+  <label>رقم التليفون</label><input id="lkPhone" inputmode="tel" placeholder="01xxxxxxxxx" onkeydown="if(event.key==='Enter'){event.preventDefault();familyLookup()}">
   <button class="btn" onclick="familyLookup()">عرض ملفي</button>
   <button class="btn alt" onclick="show('viewAuth')">رجوع</button>
  </div>
@@ -340,8 +340,8 @@ table.reportTable tr:nth-child(even) td{background:#f7fbfb}
   <h2>حجز <span class="gold">موعد</span></h2>
   <p class="sub">الحجز للي سجّل ملف أسرته قبل كده. اكتب الرقم القومي ورقم التليفون اللي سجلت بيهم، واختار الخدمة والمكان والميعاد.</p>
   <div id="bkIdentify">
-   <label>الرقم القومي للمنتفع (14 رقم)</label><input id="bkNid" inputmode="numeric" maxlength="14">
-   <label>رقم التليفون</label><input id="bkPhone" inputmode="tel" placeholder="01xxxxxxxxx">
+   <label>الرقم القومي للمنتفع (14 رقم)</label><input id="bkNid" inputmode="numeric" maxlength="14" onkeydown="if(event.key==='Enter'){event.preventDefault();bookingIdentify()}">
+   <label>رقم التليفون</label><input id="bkPhone" inputmode="tel" placeholder="01xxxxxxxxx" onkeydown="if(event.key==='Enter'){event.preventDefault();bookingIdentify()}">
    <button class="btn" onclick="bookingIdentify()">متابعة الحجز</button>
   </div>
   <div id="bkForm" class="hidden">
@@ -467,9 +467,9 @@ table.reportTable tr:nth-child(even) td{background:#f7fbfb}
   <div id="staffEditPanel" class="hidden" style="border:2px solid var(--teal,#0e7c86);border-radius:14px;padding:14px;margin:14px 0;background:#f4fbfb">
    <h3 style="margin-top:0">✏️ تعديل حساب الموظف</h3>
    <div class="row">
-    <div><label>اسم الموظف</label><input id="esName"></div>
-    <div><label>اسم المستخدم</label><input id="esUser" autocomplete="off"></div>
-    <div><label>كلمة سر جديدة (سيبها فاضية لو مش عايز تغيّرها)</label><input id="esPass" type="password" autocomplete="new-password" placeholder="••••••"></div>
+    <div><label>اسم الموظف</label><input id="esName" onkeydown="if(event.key==='Enter'){event.preventDefault();saveStaffEdit()}"></div>
+    <div><label>اسم المستخدم</label><input id="esUser" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();saveStaffEdit()}"></div>
+    <div><label>كلمة سر جديدة (سيبها فاضية لو مش عايز تغيّرها)</label><input id="esPass" type="password" autocomplete="new-password" placeholder="••••••" onkeydown="if(event.key==='Enter'){event.preventDefault();saveStaffEdit()}"></div>
     <div><label>نوع الشغل (الدور)</label><select id="esRole"><option value="تحديث ملف">موظف التسجيل والإصدار</option><option value="خدمة عملاء">موظف خدمة عملاء</option><option value="مالية">موظف مالية</option></select></div>
     <div><label>الوحدة / المنشأة التابع لها</label><select id="esFacility"><option value="">كل المنشآت</option></select></div>
     <div><label>الحالة</label><select id="esActive"><option value="1">مفعّل</option><option value="0">موقوف</option></select></div>
@@ -478,9 +478,9 @@ table.reportTable tr:nth-child(even) td{background:#f7fbfb}
    <button class="btn alt" onclick="saveStaffEdit()">💾 حفظ التعديل</button>
    <button class="btn grey" onclick="cancelStaffEdit()">إلغاء</button>
   </div>
-  <div class="row"><div><label>اسم الموظف</label><input id="nsName"></div>
-  <div><label>اسم المستخدم</label><input id="nsUser"></div>
-  <div><label>كلمة السر</label><input id="nsPass" type="password" autocomplete="new-password"></div>
+  <div class="row"><div><label>اسم الموظف</label><input id="nsName" onkeydown="if(event.key==='Enter'){event.preventDefault();createStaff()}"></div>
+  <div><label>اسم المستخدم</label><input id="nsUser" onkeydown="if(event.key==='Enter'){event.preventDefault();createStaff()}"></div>
+  <div><label>كلمة السر</label><input id="nsPass" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();createStaff()}"></div>
   <div><label>نوع الشغل (الدور)</label><select id="nsRole"><option value="تحديث ملف">موظف التسجيل والإصدار</option><option value="خدمة عملاء">موظف خدمة عملاء</option><option value="مالية">موظف مالية</option></select></div>
   <div><label>الوحدة / المنشأة التابع لها</label><select id="nsFacility"><option value="">كل المنشآت</option></select></div></div>
   <p class="sub">كل موظف يشوف حجوزات خدمته بس: التسجيل والإصدار حجوزات تحديث الملف، وخدمة العملاء حجوزات خدمة العملاء، والمالية حجوزات الإدارة المالية. ولو اخترت للموظف وحدة أو منشأة، حجوزاته وعداداته هتبقى على منشأته بس. وملف الأسرة كامل مفتوح للكل، بس التعديل والموافقة لموظف التسجيل والإصدار بتاع وحدة الأسرة، وخدمة العملاء والمالية مشاهدة وتنزيل مستندات بس، من غير تعديل أو موافقة أو حذف.</p>
@@ -533,9 +533,9 @@ table.reportTable tr:nth-child(even) td{background:#f7fbfb}
   <div class="drawerSectionTitle">🔐 تغيير كلمة السر</div>
   <p class="sub">تقدر تغيّر كلمة سرك في أي وقت، ومحدش هيعرف كلمة سرك الجديدة.</p>
   <label>كلمة السر الحالية <span class="req">*</span></label>
-  <input id="cpCurrent" type="password" autocomplete="current-password">
+  <input id="cpCurrent" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();changeMyPassword(false)}">
   <label>كلمة السر الجديدة (6 حروف على الأقل) <span class="req">*</span></label>
-  <input id="cpNew" type="password" autocomplete="new-password">
+  <input id="cpNew" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();changeMyPassword(false)}">
   <label>تأكيد كلمة السر الجديدة <span class="req">*</span></label>
   <input id="cpConfirm" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')changeMyPassword(false)">
   <button class="btn gold" onclick="changeMyPassword(false)">✅ حفظ كلمة السر الجديدة</button>
@@ -638,7 +638,10 @@ function showForcePassword(){
  ['fpCurrent','fpNew','fpConfirm'].forEach(id=>{if($(id))$(id).value=''});
  show('viewForcePassword');
 }
+let _pwBusy=false;
 async function changeMyPassword(forced){
+ if(_pwBusy)return;_pwBusy=true;try{return await changeMyPasswordInner(forced)}finally{_pwBusy=false}}
+async function changeMyPasswordInner(forced){
  if(!me)return msg('سجّل دخولك الأول','err');
  const cur=$(forced?'fpCurrent':'cpCurrent').value;
  const nw=$(forced?'fpNew':'cpNew').value;
@@ -1503,7 +1506,10 @@ function applyRoleUI(){
  if(sv&&$('bfService'))$('bfService').value=sv;
 }
 const stBadge=s=>`<span class="badge ${s==='مقبول'?'st-ok':s==='مرفوض'?'st-no':s==='يحتاج استكمال'?'st-need':'st-review'}">${esc(s)}</span>`;
+let _lookupBusy=false;
 async function familyLookup(){
+ if(_lookupBusy)return;_lookupBusy=true;try{return await familyLookupInner()}finally{_lookupBusy=false}}
+async function familyLookupInner(){
  const nid=$('lkNid').value.trim(),phone=$('lkPhone').value.trim();
  if(nid.length!==14||!phone)return msg('اكتب الرقم القومي (14 رقم) ورقم التليفون اللي سجلت بيه','err');
  try{
@@ -1512,13 +1518,15 @@ async function familyLookup(){
   msg('');loadFamily(rows[0].id);
  }catch(e){msg(friendly(e),'err')}
 }
+let _loginBusy=false;
 async function staffLogin(){
+ if(_loginBusy)return;_loginBusy=true;
  try{
   const rows=await api('uhia_staff?username=eq.'+encodeURIComponent($('slUser').value.trim())+'&select=*');
   if(!rows.length||hashPw($('slPass').value,rows[0].salt)!==rows[0].password_hash)return msg('اسم المستخدم أو كلمة السر غلط','err');
   if(!rows[0].active)return msg('الحساب ده موقوف، كلّم المدير','err');
   me=rows[0];msg('');if(mustChangePw(me)){showForcePassword();return}localStorage.setItem('uhia_staff',me.id);loadStaff();
- }catch(e){msg(friendly(e),'err')}
+ }catch(e){msg(friendly(e),'err')}finally{_loginBusy=false}
 }
 function logout(){closeProfilePanel();localStorage.removeItem('uhia_staff');me=null;curStaffTab='files';allBookings=[];allFamilies=[];searchedFamilies=[];fileSearchNid='';fileSearchDone=false;showAllFiles=false;pendingFamilies=0;if($('searchBox'))$('searchBox').value='';myFamily=null;resetWizard();resetBooking();['lkNid','lkPhone','fmName','fmAge'].forEach(id=>{if($(id))$(id).value=''});if($('fdFile'))$('fdFile').value='';show('viewAuth');msg('')}
 async function loadFamily(id){
@@ -1619,7 +1627,10 @@ function renderStaffList(){
   <small>${esc(f.marital_status)} — قومي: ${esc(f.national_id)} — موبايل: ${esc(f.phone)} — ${new Date(f.created_at).toLocaleDateString('ar-EG')}</small></div>`).join('')
   ||'<p>مفيش ملف بالرقم القومي ده.</p>';
 }
+let _searchBusy=false;
 async function searchFamilyByNid(){
+ if(_searchBusy)return;_searchBusy=true;try{return await searchFamilyByNidInner()}finally{_searchBusy=false}}
+async function searchFamilyByNidInner(){
  const nid=$('searchBox').value.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');
  $('searchBox').value=nid;
  if(nid.length!==14)return msg('اكتب الرقم القومي لرب الأسرة كامل (14 رقم)','err');
@@ -1993,7 +2004,10 @@ async function startBooking(family){
  if(facilitiesMissing)msg('⚠️ خدمة الحجز لسه مش مفعّلة: المدير لازم يشغّل كود setup-v2.sql مرة واحدة في Supabase وبعدين الحجز يشتغل.','err');
  if(family){bk.family=family;showBookingForm()}
 }
+let _bkIdBusy=false;
 async function bookingIdentify(){
+ if(_bkIdBusy)return;_bkIdBusy=true;try{return await bookingIdentifyInner()}finally{_bkIdBusy=false}}
+async function bookingIdentifyInner(){
  const nid=$('bkNid').value.trim(),phone=$('bkPhone').value.trim();
  if(nid.length!==14||!phone)return msg('اكتب الرقم القومي (14 رقم) ورقم التليفون اللي سجلت بيه ملف الأسرة','err');
  try{
